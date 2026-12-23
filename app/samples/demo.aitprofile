@@ -1,0 +1,15 @@
+{
+  "format": "ait.profile",
+  "version": 2,
+  "data": {
+    "name": "当日园区演练计划",
+    "model": "云芽温室",
+    "place": "雾森体验馆",
+    "stage": "开放彩排（合成演示）",
+    "serial": "",
+    "defaultTeam": "",
+    "shift": "",
+    "workspaceName": "温室彩排",
+    "teamOptions": "花境布置、滴灌管网、雾森造景、天窗遮阳、步道照明、互动导览、客流引导、园区广播"
+  }
+}

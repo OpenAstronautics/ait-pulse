@@ -1,0 +1,21 @@
+[package]
+name = "ait-pulse"
+version = "0.4.2"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/OpenAstronautics/ait-pulse"
+publish = false
+[build-dependencies]
+tauri-build = "2.8.0"
+[dependencies]
+tauri = { version = "=2.13.0", features = ["custom-protocol","tray-icon"] }
+sha2 = "0.10"
+getrandom = "0.3"
+serde_json = "1"
+rfd = "0.17.2"
+windows-sys = {version="0.61",features=["Win32_Foundation","Win32_Security","Win32_System_JobObjects","Win32_System_Threading","Win32_UI_WindowsAndMessaging","Win32_UI_Shell"]}
+[profile.release]
+opt-level = 1
+strip = true
+codegen-units = 16
+

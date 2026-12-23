@@ -1,0 +1,89 @@
+
+:root[data-skin] {--paper:var(--ait-surface);--bg:var(--ait-base);--text:var(--ait-fg);--minor:var(--ait-subtle);--highlight:var(--ait-pick);--border:var(--ait-line);--teal:var(--ait-accent);--onchrome:var(--ait-fg)}
+:root:is([data-skin=nasa],[data-skin=oled]){--head:var(--ait-base);--chrome:var(--ait-base);--stripe:var(--ait-base);--rail:var(--ait-line);--faint:var(--ait-base);--soft:var(--ait-pick)}
+html[data-skin] body:is(.board,.control) .s0{--tone:var(--ait-neutral)}
+html[data-skin] body:is(.board,.control) .s1{--tone:var(--ait-progress)}
+html[data-skin] body:is(.board,.control) .s2{--tone:var(--ait-warning)}
+html[data-skin] body:is(.board,.control) .s3{--tone:var(--ait-danger)}
+html[data-skin] body:is(.board,.control) .s4{--tone:var(--ait-success)}
+html[data-skin] body #chart .bar{background-color:var(--tone);color:var(--ait-on-fill)}
+html[data-skin] body #chart .bar.picked{outline:2px solid var(--text);outline-offset:2px}
+html[data-skin] .board .pill{color:var(--tone)}
+html[data-theme=light] #statusLive.warning{color:#844006}
+html[data-theme=light] .board .s1 .namecell,html[data-theme=light] .board .gridrow.s1:not(.axis){background:var(--highlight)}
+html[data-skin=oled] .board .gridrow.s1:not(.axis){background:var(--highlight)}
+#workbar .suiteActions{display:flex;align-items:center;gap:10px}
+.aboutWindow{background:var(--paper);color:var(--text);border:1px solid var(--border);width:min(465px,95vw);border-radius:12px;padding:16px}
+.aboutWindow::backdrop{background:#07162466}
+.themebox>div{flex-wrap:wrap}.themebox .mini.nasa{background:#efe6d7}.themebox .mini.oled{background:black}
+#presetRows,#vaultRows{max-height:45vh;overflow:auto}
+#rail select{width:100%;min-width:0}
+#details .origin{margin-top:16px;border-top:1px solid var(--border);padding-top:10px;overflow-wrap:anywhere}
+#workbar button:focus-visible,.ait-records button:focus-visible{outline:2px solid var(--teal)}
+
+
+body.tool:has(#childTitle) #shade:not(.embedded),body.tool:has(#childTitle) #configPage{top:34px}
+#childTitle{position:relative;z-index:75;background:var(--chrome);color:var(--onchrome);text-align:left}
+#childTitle .ait-window-buttons button{height:33px;width:43px;color:inherit;background:transparent;border:0;border-radius:0;padding:0}
+#childTitle .ait-window-buttons button:hover{background:var(--highlight)}
+#childTitle .ait-window-buttons [data-win=close]:hover{color:#fff;background:#bc2432}
+body.boardOptions #childTitle{font-size:13px}
+:root[data-skin=nasa],:root[data-skin=oled]{--strip:var(--ait-base);--work:var(--ait-surface);--accent:var(--ait-accent)}
+
+#childTitle{padding:0 0 0 10px!important;line-height:1;gap:4px}
+#childTitle .ait-window-buttons{height:33px;align-items:center}
+body.about-page{display:block;overflow:auto;background:var(--paper);color:var(--text)}
+.about-page #childTitle{position:sticky;top:0}
+#versionCard{padding:16px;max-width:600px;margin:auto}
+
+#taskRows fieldset{border:1px solid var(--border);border-radius:8px;margin:10px 0;min-width:0}
+#taskRows .draftLine{display:flex;gap:10px;align-items:center;padding:6px 4px;overflow-wrap:anywhere}
+#taskRows input{width:16px;height:16px}
+
+/* AIT Meridian */
+body.version-view #dialog>.dialogTitle,body.version-view #dialog>#buttons,body.version-view #dialog>#err:empty{display:none}
+body.version-view #dialog #body{padding:0;flex:1;overflow:auto}
+body.version-view #versionCard{display:flex;flex-direction:column;min-height:100%;max-width:none}
+.meridian-about{display:flex;align-items:center;flex-direction:column;justify-content:center;text-align:center;gap:23px;min-height:min(396px,calc(100vh - 76px));flex:1;color:var(--text)}
+.product-id{margin-top:auto}.product-id img{display:block;margin:0 auto 12px}
+.meridian-about .product-id h1{font:650 25px/1.25 "Segoe UI",sans-serif;letter-spacing:-.55px;margin:0 0 5px}
+.version-number{color:var(--minor);font:14px/1.3 "Segoe UI",sans-serif}
+.product-links{display:grid;gap:4px;font-size:13px;overflow-wrap:anywhere;max-width:100%;line-height:1.55}
+.product-links span{color:var(--minor);font-size:12px}.product-links span:nth-of-type(2){margin-top:10px}
+.product-links a{color:var(--teal);text-decoration:none}.product-links a:hover{text-decoration:underline}
+.product-links strong{font-weight:500}
+.about-actions{margin-top:auto;align-self:flex-end}
+.about-actions button,.meridian-meta .about-back{border:0;background:transparent;color:var(--teal);padding:7px 12px;border-radius:7px;cursor:pointer}
+.meridian-meta .about-back{margin-bottom:10px}
+.about-actions button:hover,.meridian-meta .about-back:hover{background:var(--highlight)}
+#workspace #rail :is(button,select,input,summary){border:0;box-shadow:none;border-radius:7px;color:var(--text);background:transparent}
+#workspace #rail :is(button,select,input,summary):focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+#workspace #rail :is(button,select,summary):hover,#workspace #rail .dayItem:is(:hover,:focus-within,.active){background:var(--highlight)}
+#workspace #rail button.navAction{display:flex;align-items:center;gap:11px;width:100%;font-size:13.5px;padding:8px 10px;min-height:34px;font-weight:500}
+#workspace #rail #folder{font-weight:600;margin-top:10px;font-size:13px;padding:6px}
+#workspace #rail #dayFilter{background:var(--paper);margin:3px 0 7px}
+#workspace #rail #recent{flex:1;min-height:50px;overflow:auto}
+#recent summary{cursor:pointer;padding:7px 8px;font-size:12px;font-weight:600;user-select:none}
+#recent summary small{float:right;font-weight:400;margin-right:5px}
+#recent .emptyDays{display:block;margin:4px 0 10px 23px}
+#rail .dayItem{display:flex;align-items:center;border-radius:8px;margin:2px 0}
+#workspace #rail .dayItem button.dayCard{margin:0;flex:1;min-width:0;padding:7px 4px 7px 10px;background:transparent}
+#workspace #rail .dayItem button.dayCard.current>span{color:var(--teal)}
+#workspace #rail button.dayMore{width:28px;height:28px;line-height:1;margin-right:3px;padding:0;text-align:center;opacity:0}
+#workspace #rail .dayItem:is(:hover,:focus-within,.active) button.dayMore{opacity:1}
+#workspace #rail .dayItem button.dayMore:hover{background:var(--paper)}
+#workspace #rail #linkInfo{color:var(--minor);margin:0;padding:6px 10px}
+#rail .navFoot{padding-top:8px}
+#configPage #presetRows{max-height:none;overflow:visible;margin:8px 0;align-items:end}
+#configPage :is(#presetRows,.profileForm) button{margin-bottom:6px}
+#configPage #presetRows label{min-width:165px}
+#configPage #presetRows select{max-width:100%;width:100%;text-overflow:ellipsis}
+#configPage .profileForm .flex{align-items:end;gap:15px}
+#configPage .profileForm input{min-width:0;width:100%}
+.profileActions{margin:14px 0 22px}
+.profileActions #deleteProfile{color:var(--ait-danger)}
+.profileActions #profileStatus{font-size:12px;color:var(--teal)}
+.profileFallback summary{font-size:13px;color:var(--minor);cursor:pointer}
+#newTeamOptions,#preset_teamOptions{width:100%;resize:vertical;min-height:54px;line-height:1.55}
+#teams:empty{display:none}
+#teams button.chosen{color:var(--teal);border-color:var(--teal);background:var(--highlight)}

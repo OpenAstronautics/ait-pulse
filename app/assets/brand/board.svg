@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+<title id="title">Pulse Board</title>
+<rect x="1.8" y="1.8" width="60.4" height="60.4" rx="11.3" fill="#101923" stroke="#40708C" stroke-width="1.6"/>
+<path d="M13 53H22M27.5 53H36.5M42 53H51" fill="none" stroke="#6BD9EE" stroke-width="2.4" stroke-linecap="round"/>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#F2F7FF" stroke-width="2.65"><path d="M12 23V18Q12 15 15 15H49Q52 15 52 18V23M12 39V42Q12 45 15 45H49Q52 45 52 42V39" stroke="#F2F7FF" stroke-width="2.4"/><path d="M12 31H20L27 24L37 38L44 31H52"/><path d="M27 24L37 38" stroke="#ffcb78" stroke-width="3.2"/><g fill="#101923" stroke="#F2F7FF" stroke-width="2.7"><circle cx="12" cy="31" r="3.1"/><circle cx="52" cy="31" r="3.1"/></g><g fill="#ffcb78" stroke="none"><circle cx="27" cy="24" r="3.65"/><circle cx="37" cy="38" r="3.65"/></g></g></svg>

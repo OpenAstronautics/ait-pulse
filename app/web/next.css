@@ -1,0 +1,56 @@
+#mainBar #appName{width:auto;max-width:50%;font-size:13px;font-weight:500;overflow:hidden;display:block;text-overflow:ellipsis;white-space:nowrap;border-left:1px solid var(--border);padding:0 13px;margin-left:6px}
+#workbar .logo b{font:700 19px "Segoe UI",sans-serif;letter-spacing:-.4px;color:var(--text)}#workbar{gap:10px}#workbar img{height:27px;width:27px}
+#workspace{position:relative;overflow:hidden}#workspace aside{min-width:0;position:relative;top:0;overflow:hidden;transition:width .2s cubic-bezier(.2,.75,.25,1),transform .2s,opacity .17s,padding .2s;will-change:width}
+#workspace #rail{width:220px;padding:11px 9px;background:var(--strip)}
+.dayNav{display:flex;flex-direction:column;width:201px;height:100%;flex:none;transition:transform .2s}
+#dayFilter{width:100%;font-size:12px;margin:5px 0 6px;padding:6px 9px}#rail #newDay{font-weight:650;font-size:14px;padding:8px}
+#rail b{display:block;margin:15px 8px 6px;font-size:12px;font-weight:600}#rail .dayNav>b{color:var(--teal)}
+#rail .dayCard{display:flex;flex-direction:column;gap:3px;align-items:stretch;justify-content:center;color:var(--text);font-size:13px;line-height:1.4;margin-bottom:3px}
+#rail .dayCard>span{display:flex;justify-content:space-between;font-weight:600}#rail .dayCard small{font-size:11.7px;color:var(--minor);text-overflow:ellipsis;overflow:hidden;font-weight:400}
+#rail .dayCard.current,#rail button.dayCard:hover{background:var(--highlight);color:var(--teal)}#pinned .dayCard{border:1px solid var(--border)}#recent{min-height:0;overflow:auto;margin-top:2px;scrollbar-width:thin}
+#rail #linkInfo{border-top:1px solid var(--border);border-radius:0;font-size:12px;color:var(--minor);padding:11px 6px 4px;white-space:normal;overflow-wrap:anywhere}
+#workspace #inspector{width:265px;padding:10px 15px;transition-duration:.18s}#workspace #inspector>div{width:234px;min-width:234px}#details{overflow:auto;min-height:0;scrollbar-width:thin}#details>small{color:var(--minor)}
+#workspace aside.fold{width:0!important;padding-inline:0!important;opacity:0;pointer-events:none;border:0!important}#rail.fold .dayNav{transform:translateX(-100%)}
+#dayNotice{display:flex;align-items:center;gap:10px;padding:5px 10px;color:var(--teal);background:var(--highlight);font-size:12px;min-height:34px}#dayNotice span:not(.spacer){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dayNotice button{padding:2px 7px;font-size:12px}
+#options{white-space:nowrap;flex-wrap:nowrap;align-items:center;gap:5px;min-height:42px}#options :is(button,select,input),#options #add{height:29px;padding:3px 7px;font-size:12.5px}#options .sortLabel{display:flex;gap:0}
+#options #search{min-width:65px;width:98px}#unit{max-width:111px}#options #selectedCount{font-weight:600;min-width:46px;color:var(--teal);font-size:12px}#align:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.control #chart{--row:44px;--axis:33px}body.control[data-density=compact] #chart{--row:38px}
+#chart .gridrow>.ops{padding-inline:6px;gap:4px}#chart .ops select{width:93px;font-size:13px;padding:4px 6px;height:29px}#chart .ops .menu{font-size:11px;letter-spacing:.5px;padding:4px 5px;border:0;background:transparent;color:var(--minor)}
+#chart .namecell input[type=checkbox]{accent-color:var(--teal);margin:0 1px 0 0;padding:0;flex:none;width:14px;height:14px;cursor:pointer}
+.control #chart .namecell{gap:6px;padding:4px 7px}#chart .handle{font-size:17px;padding:1px 2px}
+.control #chart .item strong{font-size:13px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.37}#chart .num{font-size:12px;min-width:19px}#chart .bar{min-width:5px}
+.control #chart .item small{font-size:11.5px;line-height:1.4;margin-top:1px}#chart.multi .bar [data-edge],#chart.readonly .bar [data-edge]{display:none}#chart.readonly .handle{visibility:hidden}#chart.readonly .bar{cursor:default}
+.control #chart .gridrow.picked,.control #chart .gridrow.picked .namecell,.control #chart .gridrow.picked .ops{background:var(--highlight)}#chart .bar.picked{outline:2px solid var(--teal);outline-offset:2px}
+#chart .gridrow:focus-visible{outline:1px solid var(--teal);outline-offset:-1px}.selItem{display:flex;gap:7px;padding:10px 1px;border-bottom:1px solid var(--border);align-items:center;font-size:12.5px}.selItem>div{flex:1;overflow-wrap:anywhere}.selItem small{display:block;margin-top:4px;font-size:11.5px;color:var(--minor)}.selItem i{font-style:normal}
+#dropdown{max-height:calc(100vh - 12px);overflow:auto;z-index:50}#dropdown button{gap:16px;font-size:13px;min-height:32px;padding-block:6px;white-space:normal}#dropdown button:focus-visible{background:var(--highlight)}
+#statusLive,#rev{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}footer #undo,footer #redo{padding:1px 4px}
+#workbar .boardTitle{max-width:47%;min-width:0;flex-shrink:1}#workbar .boardTitle strong,#workbar .boardTitle span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#workbar .boardTitle strong{font-size:clamp(16px,1.52vw,32px)}.board #dropdown{font-size:13px}
+#offline{z-index:13;overflow-wrap:anywhere}
+.tool #mainBar,.tool #workspace,.tool #workbar,.tool #offline,.tool #close,.boardOptions #mainBar,.boardOptions #workbar,.boardOptions #offline{display:none!important}
+.tool #shade{position:fixed;inset:0;background:var(--paper);padding:0;display:block}
+.tool #dialog,.tool #dialog.wide{width:100%;height:100%;max-width:100%;max-height:100%;border-radius:0;box-shadow:none;background:var(--paper);border:0}
+.tool #dialogTitle,.tool .dialogTitle{padding:17px 22px 12px}.tool #body{flex:1;max-height:none;min-height:0;padding:10px 22px;user-select:text}.tool #body dl dd{margin:4px 0 12px}.tool #body dl dt{color:var(--minor)}.tool #buttons{padding:12px 22px}.tool #configPage{inset:0;grid-template-columns:clamp(145px,22vw,190px) minmax(0,1fr)}
+.tool #configPage article{padding:18px}.tool .settingsInner{padding:18px 20px}.tool #shade.embedded{position:static;min-height:100%;max-width:900px;margin:auto;border-radius:8px;overflow:hidden}.tool article:has(.embedded:not([hidden]))>.settingsInner{display:none}
+.tool #dialog.embedded{height:auto}#dialog.embedded #body{overflow:visible}#dialog.embedded .flex{flex-wrap:wrap}
+.tool .themegrid{gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.tool .themebox>div{flex-wrap:wrap}.tool .flex{flex-wrap:wrap}
+.tool #toast{z-index:70;max-width:90%;white-space:normal;overflow-wrap:anywhere}
+#testResult{color:var(--teal);font-weight:550;user-select:text}.buttons{gap:8px;flex-wrap:wrap}
+.boardOptions{font-size:14px;background:var(--bg)}.boardOptions main{margin:0;padding:16px;overflow:auto;display:block}
+#boardPage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:15px;text-align:left;color:var(--text)}
+#boardPage article{background:var(--paper);border:1px solid var(--border);border-radius:9px;padding:18px;min-width:0}
+#boardPage label,.settingsInner label:not(.check){display:flex;flex-direction:column;gap:6px;color:var(--minor);font-size:13px;padding:6px 0}
+#boardPage p,.settingsInner p{margin:9px 0;color:var(--minor);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+#boardPage .flex,.settingsInner .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#boardPage .flex label,.settingsInner .flex label{min-width:120px;flex:1}
+#boardPage label.check,.settingsInner label.check{display:flex;align-items:center;flex-direction:row;gap:7px;justify-content:flex-start;margin:7px 0}
+#boardPage input[type=checkbox]{width:auto}.boardOptions button{font-size:13px}.boardOptions #boardPage button{background:var(--paper);color:var(--text);border:1px solid var(--border)}.boardOptions #boardPage button.main{background:#087467;color:white}.boardOptions #boardPage button:hover{background:var(--highlight);color:var(--teal)}#boardPage input,#boardPage select{max-width:100%}
+@container(max-width:1100px){#options #zoom{display:none}#options #chartMode{max-width:92px}#options #unit{max-width:90px}#options :is(button,input,select),#options #add{padding-inline:5px;font-size:12px}#options #search{width:80px}#options{gap:4px}}
+@container(max-width:960px){#options #chartMode{display:none}#options .spacer{display:block}#options #unit{max-width:82px}#options #sortMode{max-width:90px}#options #filter{max-width:83px}#overview .ratio{min-width:42px}#overview .metric{white-space:nowrap}}
+@container(max-width:815px){#options{flex-wrap:wrap}#options #unit,#options #filter{max-width:77px}#options #search{width:64px}#options #selectedCount{padding:2px}#options .spacer{display:none}#options #add{padding-inline:4px}.control #overview{gap:8px;flex-wrap:wrap}}
+@media(max-width:1199px){
+ #workspace #rail,#workspace #inspector{position:absolute;top:0;bottom:0;z-index:12;box-shadow:0 4px 15px #020a1824}
+ #workspace #rail{left:0}#workspace #inspector{right:0}#workbar{gap:5px}#mainBar #appName{max-width:39%}
+}
+@media(max-width:720px){#boardPage{grid-template-columns:1fr}.tool #configPage{grid-template-columns:116px 1fr}.tool #configPage aside{padding:8px}.tool #configPage article{padding:6px}.tool #configPage aside button{padding-inline:5px}.tool .settingsInner{padding:12px}.tool .themegrid{display:block}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.control #mainBar #appName{pointer-events:auto}

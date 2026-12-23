@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+<title id="title">Pulse Server</title>
+<rect x="1.8" y="1.8" width="60.4" height="60.4" rx="11.3" fill="#101923" stroke="#40708C" stroke-width="1.6"/>
+<path d="M13 53H22M27.5 53H36.5M42 53H51" fill="none" stroke="#6BD9EE" stroke-width="2.4" stroke-linecap="round"/>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#F2F7FF" stroke-width="2.65"><path d="M12 31H19L26 19H42M19 31L26 43H42M52 31H38L26 19M38 31L26 43"/><g fill="#101923" stroke="#F2F7FF" stroke-width="2.7"><circle cx="12" cy="31" r="3.1"/><circle cx="52" cy="31" r="3.1"/></g><g fill="#6bd9ee" stroke="none"><circle cx="26" cy="19" r="3.65"/><circle cx="26" cy="43" r="3.65"/><circle cx="38" cy="31" r="3.65"/></g></g></svg>

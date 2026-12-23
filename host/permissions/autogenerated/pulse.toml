@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pulse"
+description = "Enables the pulse command without any pre-configured scope."
+commands.allow = ["pulse"]
+
+[[permission]]
+identifier = "deny-pulse"
+description = "Denies the pulse command without any pre-configured scope."
+commands.deny = ["pulse"]

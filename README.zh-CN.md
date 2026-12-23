@@ -1,0 +1,68 @@
+<p align="center"><img src="app/assets/brand/ait-pulse.svg" width="96" height="96" alt="AIT Pulse"></p>
+
+<h1 align="center">AIT Pulse</h1>
+<p align="center"><em>本地优先的试验计划编排、实时甘特指挥与只读大厅进度看板</em></p>
+
+<p align="center">简体中文 · <a href="README.md">English</a></p>
+
+## 当前状态
+
+公开版本 **v0.4.2**（`Apache-2.0`），隶属 [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。指挥端（**AIT Pulse**）、同步服务管理端（**AIT Pulse Server**）与只读看板（**AIT Pulse Board**）三端共用统一版本 `0.4.2`。
+
+> **验证边界：** 已在 Windows 10/11 x64 上验证源码构建、单元/接口/并发测试、内置 16 项合成演示流程，以及隔离环境下的用户会话模式三端联动。Windows SCM 系统服务注册（`PulseService.cs`）与签名安装包交付仍需按目标环境单独完成管理员级验证。
+
+## 功能范围
+
+- **指挥端（`AIT-Pulse`）**：导入四列 `.xlsx` 工作计划、可视化编排任务时段与共享并行组、管理可复用 `.aitprofile` 场景名单与 `.aitseq` 序列、支持五种执行状态与撤销重做，并内置 16 项虚构温室彩排合成演示。
+- **同步中心（`AIT-Pulse-Server`）**：本机 HTTPS/TLS 同步中心，支持配对码签发、证书指纹校验、总指挥/操作员/只读三类角色授权、并发推送与 JSON/SQLite 备份恢复。
+- **独立看板（`AIT-Pulse-Board`）**：面向第二屏幕或大厅投影的只读看板，在原生 IPC 与服务端接口双层强制拒绝写操作。
+
+## 明确不做
+
+- 不向外部云端上传试验计划或运行数据。
+- 不向只读看板授予任何计划修改或备份导出权限。
+- 不在 Git 历史中提交第三方 Python 运行时或安装器二进制（构建期按 `app/THIRD-PARTY.txt` 准备）。
+
+## 从源码构建（Windows x64）
+
+前置工具：PowerShell 7+、Node.js 20+、Rust 1.85+（MSVC）、Python 3.11+（含 `openpyxl`、`defusedxml`，Server 另需 `cryptography`）、.NET Framework 4.x `csc.exe`（可选 SCM 工作进程）与 NSIS 3.x（可选安装包）。
+
+1. **准备公开共享包（`@ait/ait-ui@0.1.0` 与 `@ait/ait-sdk@0.1.0`）**：
+
+```powershell
+# 在线获取（从 OpenAstronautics GitHub Releases 下载并按 libraries.json 校验 SHA-256）：
+./bootstrap.ps1
+
+# 离线导入（使用已下载的共享包目录并校验 SHA-256）：
+./bootstrap.ps1 -VendorDir <共享包目录>
+
+# 或直接从干净的 ait-ui / ait-sdk 公开源码检出构建：
+./bootstrap.ps1 -SharedRoot <两库共同父目录>
+```
+
+2. **构建前端共享包并运行确定性测试**：
+
+```powershell
+node bundle.mjs
+node --test qa/exchange.test.mjs
+cargo test --manifest-path host/Cargo.toml --locked
+```
+
+3. **准备本地 Python 运行时（`app/runtime` 与 `app/server-extra`）**：按 `app/THIRD-PARTY.txt` 从 python.org 与 PyPI 准备运行环境后，执行 `./build.ps1 -RunTests` 构建三端桌面程序。
+
+## 依赖说明
+
+- `@ait/ait-ui` `0.1.0`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
+- `@ait/ait-sdk` `0.1.0`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
+- Windows 10/11 x64 系统共享 Evergreen WebView2 运行时
+- 第三方组件许可清单：[app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
+
+## 架构与文档
+
+- [ARCHITECTURE.md](ARCHITECTURE.md)（AIT-4L v0.3.0，固定标准提交 `26a4ace93a57`）
+- [docs/AIT-MERIDIAN.md](docs/AIT-MERIDIAN.md)
+- [user/USER-MODE.md](user/USER-MODE.md)
+
+## 许可证与数据边界
+
+本仓库采用 [Apache License 2.0](LICENSE) 开源许可，详见 [NOTICE](NOTICE)。所有内置演示（`app/samples/demo.*`）、空表模板与测试夹具均使用完全虚构的合成数据。

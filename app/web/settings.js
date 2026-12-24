@@ -24,7 +24,7 @@ for(const id of ids){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dropdown,nav'))dismiss()});
 window.addEventListener('blur',dismiss);window.addEventListener('resize',dismiss);
-function showHelp(){modal('使用说明 · AIT Pulse 0.4.2',
+function showHelp(){modal('使用说明 · AIT Pulse 0.4.3',
  '<h3>早班准备</h3><p>文件 → 下载空模板。只填写序号、测试内容、参加单位、备注。序号留空会自动补齐。文件 → 导入工作内容，预览后确认日期。也可直接新增任务。</p>'+
  '<h3>参加单位</h3><p>在「场景配置」填写可选分系统名单，每行一个或用顿号分隔。默认参加单位只用于新任务。给已有计划换名单，请在「当天测试」选择配置并保存。临时参加单位仅写入该任务。</p>'+
  '<h3>现场指挥</h3><p>上下拖行首调整排序，左右拖条身平移，拖动两端改时长。方向键微调，Shift 加方向键调整时长，按住 Alt 暂停吸附。锁定时段不可拖动。勾选或按 Ctrl 零散多选，Shift 连续选择。多选拖动保持间隔，对齐会让所有任务同时开始。状态操作免确认，Ctrl+Z 撤销。共享时段一起移动，进度逐项登记。</p>'+

@@ -4,15 +4,15 @@
 - **Product level:** L2 Engineering App
 - **Repository:** `https://github.com/OpenAstronautics/ait-pulse`
 - **License:** Apache-2.0
-- **AIT-4L standard commit:** `26a4ace93a57af8e35d4872b6b0fd541b0fd33d2` ([AIT-4L v0.3.0](https://github.com/OpenAstronautics/AITSoftwareCollection/blob/26a4ace93a57af8e35d4872b6b0fd541b0fd33d2/standards/FOUR-LAYER-APPLICATION-ARCHITECTURE.md))
+- **AIT-4L standard commit:** `dc5ba6feebb8302187e3bece629d9853be0b6353` ([AIT-4L v0.3.0](https://github.com/OpenAstronautics/AITSoftwareCollection/blob/dc5ba6feebb8302187e3bece629d9853be0b6353/standards/FOUR-LAYER-APPLICATION-ARCHITECTURE.md))
 
 ## Layer map
 
 | AIT-4L Layer | Source Paths / Packages | Notes |
 | --- | --- | --- |
 | **PRODUCT** | `app/*.py`, `app/web/*.{html,js,css}`, `exchange.js`, `app/samples/demo.*`, `app/templates/` | Test-day scheduling model, Excel/JSON/`.aitseq`/`.aitprofile` exchange, SQLite persistence, TLS sync center, and role authorization. |
-| **UI** | `@ait/ait-ui` (`v0.1.0`) via `desktop.jsx` -> `app/web/shared.{js,css}` | Frameless window chrome, theme tokens, about panel, record list, and menu primitives. |
-| **PLATFORM** | `@ait/ait-sdk` (`v0.1.0`) via `desktop.jsx` | Window caption/role adapters, system color observer, duration parsing, and scoped preference IDs. |
+| **UI** | `@ait/ait-ui` (`v0.1.1`) via `desktop.jsx` -> `app/web/shared.{js,css}` | Frameless window chrome, theme tokens, about panel, record list, and menu primitives. |
+| **PLATFORM** | `@ait/ait-sdk` (`v0.1.1`) via `desktop.jsx` | Window caption/role adapters, system color observer, duration parsing, and scoped preference IDs. |
 | **HOST** | `host/`, `user/`, `PulseService.cs` | Tauri 2 / Rust desktop hosts with strict per-window command allowlists, SHA-256 payload verification, and Windows Job Object sidecar supervision. |
 
 ## Roles and deployment boundaries

@@ -6,7 +6,7 @@ if(Test-Path -LiteralPath $folder){throw 'Fresh verification directory required'
 New-Item -ItemType Directory -Path $folder |Out-Null
 $files=@{control="AIT-Pulse";manager="AIT-Pulse-Server";standalone="AIT-Pulse-Board"}
 foreach($k in 'control','manager','standalone'){
- $f=Get-Item -LiteralPath ("dist/"+$files[$k]+"-0.4.2-x64-Setup.exe")
+ $f=Get-Item -LiteralPath ("dist/"+$files[$k]+"-0.4.3-x64-Setup.exe")
  $dst=Join-Path $folder $k
  $proc=Start-Process -FilePath $f.FullName -ArgumentList "/S /VERIFYONLY /D=$dst" -WindowStyle Hidden -Wait -PassThru
  if($proc.ExitCode -ne 0){throw "Install $k exit $($proc.ExitCode)"}

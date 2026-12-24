@@ -7,7 +7,7 @@
 
 ## Status
 
-Public release **v0.4.2** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.4.2`.
+Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.4.3`.
 
 > **Verification boundary:** Source builds, unit/API/concurrency tests, synthetic demo workflows, and isolated user-session Control / Server / Board coordination are verified on Windows 10/11 x64. Windows SCM system-service installation (`PulseService.cs`) and code-signed enterprise deployment require separate administrator/environment qualification.
 
@@ -27,7 +27,7 @@ Public release **v0.4.2** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 Prerequisites: PowerShell 7+, Node.js 20+, Rust 1.85+ (MSVC toolchain), Python 3.11+ (with `openpyxl`, `defusedxml`; plus `cryptography` for Server), .NET Framework 4.x `csc.exe` (for optional SCM worker), and NSIS 3.x (for optional installers).
 
-1. **Provision public shared packages (`@ait/ait-ui@0.1.0` and `@ait/ait-sdk@0.1.0`)**:
+1. **Provision public shared packages (`@ait/ait-ui@0.1.1` and `@ait/ait-sdk@0.1.1`)**:
 
 ```powershell
 # Online (downloads pinned GitHub Release tarballs and verifies SHA-256 against libraries.json):
@@ -52,14 +52,14 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## Dependencies
 
-- `@ait/ait-ui` `0.1.0` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
-- `@ait/ait-sdk` `0.1.0` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
+- `@ait/ait-ui` `0.1.1` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
+- `@ait/ait-sdk` `0.1.1` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
 - Shared Evergreen WebView2 runtime on Windows 10/11 x64
 - Third-party component licenses: [app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
 
 ## Architecture & docs
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) (AIT-4L v0.3.0 pinned at `26a4ace93a57`)
+- [ARCHITECTURE.md](ARCHITECTURE.md) (AIT-4L v0.3.0 pinned at `dc5ba6feebb8`)
 - [docs/AIT-MERIDIAN.md](docs/AIT-MERIDIAN.md)
 - [user/USER-MODE.md](user/USER-MODE.md)
 

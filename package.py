@@ -9,7 +9,7 @@ def package(role):
  exe=roles[role];name=titles[role];admin=role=='manager'
  mutex='Local\\AITPulse.Collection.Desktop.02'+('' if role=='control' else '.'+role)
  source=Path('setup.nsi').read_text('utf-8-sig')
- head=source[:source.index('Function .onInit')].replace('AIT Pulse 0.4.2',name+' 0.4.2').replace('AIT-Pulse-0.4.2-x64-Setup.exe',f'dist\\{exe}-0.4.2-x64-Setup.exe').replace('"ProductName" "AIT Pulse"','"ProductName" "'+name+'"').replace('"FileDescription" "AIT Pulse Desktop x64"','"FileDescription" "'+name+' Desktop x64"').replace('$LOCALAPPDATA\\Programs\\AIT Pulse',('$PROGRAMFILES64\\' if admin else '$LOCALAPPDATA\\Programs\\')+name).replace('host\\icons\\icon.ico','app\\assets\\brand\\'+icons[role]+'.ico').replace('Local\\AITPulse.Collection.Desktop.02',mutex).replace('AIT-Pulse.exe',exe+'.exe').replace('打开 AIT Pulse','打开 '+name).replace('退出正在运行的 AIT Pulse','退出正在运行的 '+name).replace('Uninstall\\AITPulse','Uninstall\\'+exe.replace('-',''))
+ head=source[:source.index('Function .onInit')].replace('AIT Pulse 0.4.3',name+' 0.4.3').replace('AIT-Pulse-0.4.3-x64-Setup.exe',f'dist\\{exe}-0.4.3-x64-Setup.exe').replace('"ProductName" "AIT Pulse"','"ProductName" "'+name+'"').replace('"FileDescription" "AIT Pulse Desktop x64"','"FileDescription" "'+name+' Desktop x64"').replace('$LOCALAPPDATA\\Programs\\AIT Pulse',('$PROGRAMFILES64\\' if admin else '$LOCALAPPDATA\\Programs\\')+name).replace('host\\icons\\icon.ico','app\\assets\\brand\\'+icons[role]+'.ico').replace('Local\\AITPulse.Collection.Desktop.02',mutex).replace('AIT-Pulse.exe',exe+'.exe').replace('打开 AIT Pulse','打开 '+name).replace('退出正在运行的 AIT Pulse','退出正在运行的 '+name).replace('Uninstall\\AITPulse','Uninstall\\'+exe.replace('-',''))
  head+=r'''
 Var Verify
 !define APP "@TITLE@"
@@ -53,7 +53,7 @@ Section "#{APP}"
  CreateShortCut "$SMPROGRAMS\#{SH}" "$INSTDIR\#{BIN}"
  CreateShortCut "$DESKTOP\#{SH}" "$INSTDIR\#{BIN}"
  WriteRegStr #{REG} "#{UA}" "DisplayName" "#{APP}"
- WriteRegStr #{REG} "#{UA}" "DisplayVersion" "0.4.2"
+ WriteRegStr #{REG} "#{UA}" "DisplayVersion" "0.4.3"
  WriteRegStr #{REG} "#{UA}" "DisplayIcon" "$INSTDIR\#{BIN}"
  WriteRegStr #{REG} "#{UA}" "InstallLocation" "$INSTDIR"
  WriteRegStr #{REG} "#{UA}" "UninstallString" '"$INSTDIR\#{UN}"'

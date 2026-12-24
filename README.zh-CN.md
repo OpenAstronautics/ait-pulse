@@ -7,7 +7,7 @@
 
 ## 当前状态
 
-公开版本 **v0.4.2**（`Apache-2.0`），隶属 [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。指挥端（**AIT Pulse**）、同步服务管理端（**AIT Pulse Server**）与只读看板（**AIT Pulse Board**）三端共用统一版本 `0.4.2`。
+公开版本 **v0.4.3**（`Apache-2.0`），隶属 [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。指挥端（**AIT Pulse**）、同步服务管理端（**AIT Pulse Server**）与只读看板（**AIT Pulse Board**）三端共用统一版本 `0.4.3`。
 
 > **验证边界：** 已在 Windows 10/11 x64 上验证源码构建、单元/接口/并发测试、内置 16 项合成演示流程，以及隔离环境下的用户会话模式三端联动。Windows SCM 系统服务注册（`PulseService.cs`）与签名安装包交付仍需按目标环境单独完成管理员级验证。
 
@@ -27,7 +27,7 @@
 
 前置工具：PowerShell 7+、Node.js 20+、Rust 1.85+（MSVC）、Python 3.11+（含 `openpyxl`、`defusedxml`，Server 另需 `cryptography`）、.NET Framework 4.x `csc.exe`（可选 SCM 工作进程）与 NSIS 3.x（可选安装包）。
 
-1. **准备公开共享包（`@ait/ait-ui@0.1.0` 与 `@ait/ait-sdk@0.1.0`）**：
+1. **准备公开共享包（`@ait/ait-ui@0.1.1` 与 `@ait/ait-sdk@0.1.1`）**：
 
 ```powershell
 # 在线获取（从 OpenAstronautics GitHub Releases 下载并按 libraries.json 校验 SHA-256）：
@@ -52,14 +52,14 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## 依赖说明
 
-- `@ait/ait-ui` `0.1.0`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
-- `@ait/ait-sdk` `0.1.0`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
+- `@ait/ait-ui` `0.1.1`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
+- `@ait/ait-sdk` `0.1.1`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
 - Windows 10/11 x64 系统共享 Evergreen WebView2 运行时
 - 第三方组件许可清单：[app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
 
 ## 架构与文档
 
-- [ARCHITECTURE.md](ARCHITECTURE.md)（AIT-4L v0.3.0，固定标准提交 `26a4ace93a57`）
+- [ARCHITECTURE.md](ARCHITECTURE.md)（AIT-4L v0.3.0，固定标准提交 `dc5ba6feebb8`）
 - [docs/AIT-MERIDIAN.md](docs/AIT-MERIDIAN.md)
 - [user/USER-MODE.md](user/USER-MODE.md)
 

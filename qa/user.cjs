@@ -61,7 +61,7 @@ async function autoColor(p,label){
 async function productInfo(d,p,id,title){
  await p.click('#'+id)
  const info=await d.get('about');await info.waitForSelector('#childTitle [data-win=max]')
- await info.waitForFunction(title=>document.body.innerText.includes(title)&&document.body.innerText.includes('0.4.2'),title,{timeout:5000})
+ await info.waitForFunction(title=>document.body.innerText.includes(title)&&document.body.innerText.includes('0.4.3'),title,{timeout:5000})
  await autoColor(info,title+' about');await scan(info,title+'-about')
  await info.locator('[data-win=close]').click();await until(()=>info.isClosed())
 }

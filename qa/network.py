@@ -35,7 +35,7 @@ def test():
  a=pair(0,'lead');b=pair(1,'operator');v=pair(2,'viewer')
  s=change(a,read(a),'demo');ids=[t['id'] for t in s['plan']['tasks']];assert len(ids)==16
  assert set(read(v)['plan'])=={'day','title','sample','stage','model','place','tasks'}
- assert set(read(v)['plan']['tasks'][0])=={'id','group','team','minutes','start','status','actual','done','source','name'}
+ assert set(read(v)['plan']['tasks'][0])=={'id','group','team','minutes','start','status','actual','done','source','name','sequenceState','highlight','pinned','risk','warning','observedEnd'}
  expect(lambda:change(v,s,'status',id=ids[0],status=1))
  expect(lambda:change(b,s,'publish'))
  expect(lambda:v.call('/api/export?mode=backup'))
@@ -72,9 +72,9 @@ def test():
  print('publish + backup + restore + restart PASS',flush=True)
  x=read(a)
  x=change(a,x,'screen',showPlace=False)
- assert read(v)['plan']['place']=='' and read(a)['plan']['place']=='B'
+ assert read(v)['plan']['place']=='B' and read(a)['plan']['place']=='B'
  assert read(b)['teams']==['组甲','组乙'] and 'teamOptions' not in read(v)['plan'] and 'teams' not in read(v)
- print('showPlace=false and viewer task whitelist + private roster PASS')
+ print('independent location display and viewer task whitelist + private roster PASS')
  users=[a,b]+[pair(i,'operator') for i in range(3,6)]
  views=[v]+[pair(i,'viewer') for i in range(6,25)]
  def wait(c,s):

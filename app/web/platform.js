@@ -54,8 +54,9 @@ const platform=(()=>{
   }
  }
  function apply(x){
-  if(role==='board')x=Object.fromEntries(Object.entries(x).filter(([k])=>k==='boardHours'||k==='boardTheme'))
+  if(role==='board')x=Object.fromEntries(Object.entries(x).filter(([k])=>k==='boardHours'||k==='boardTheme'||k==='language'))
   Object.assign(local,x)
+  if(x.language&&typeof I18n!=='undefined')I18n.adopt(x.language);
   if(role==='manager'||(role==='about'&&!initial.board)){pref=local.controlTheme||'system';update()}
   else if(typeof state!=='undefined'&&state){appearance(state.prefs,display);if(!tool)render();else clocks()}
  }

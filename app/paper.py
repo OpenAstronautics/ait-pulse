@@ -11,7 +11,7 @@ HEAD=['序号','测试内容','参加单位','备注']
 BJ=dt.timezone(dt.timedelta(hours=8))
 def today():return dt.datetime.now(BJ).date()
 SECTIONS=['前日工作完成情况','测试前准备及状态设置','工作内容','飞行工程师工作内容','测试后状态设置及恢复工作','测试中关键状态设置及安全点','参加单位','保障条件','注意事项及要求','每日多器并行测试影响']
-STATES=['未开始','进行中','部分完成','受阻','已完成']
+STATES=['未开始','进行中','部分完成','受阻','已完成','未安排','延后']
 def fresh():
  return dict(day=today().isoformat(),title='当日测试执行计划',stage='',place='',serial='',sample=False,tasks=[],sections={k:[] for k in SECTIONS if k!='工作内容'})
 def txt(v):return '' if v is None else str(v).strip()

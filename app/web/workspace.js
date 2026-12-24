@@ -71,7 +71,7 @@ function refreshWorkspace(){
   }
  }
  for(const k of ['chartMode','sortMode','add','undo','redo'])$(k).disabled=!editable();
- $('chartMode').disabled=!editable()||!isLead();$('newDay').disabled=!isLead();$('undo').disabled=!editable()||!state.rev;
+ $('chartMode').disabled=false;$('sortMode').disabled=false;$('newDay').disabled=!isLead();$('undo').disabled=!editable()||!state.rev;
  $('clockEdit').disabled=!onAir()||!isLead();
  listDays();paintSelection()
 }
@@ -125,6 +125,7 @@ function renderDetails(){
  $('details').insertAdjacentHTML('beforeend','<div class="origin"><small>工作区 · '+esc(state.plan.workspaceName||'默认工作区')+'　'+esc(state.plan.shift||'')+'</small><details><summary>任务标识</summary>'+esc(AIT.scopedId(state.workspace||'local',state.sid,t.id))+'</details>'+(ref?'<p>来源　'+esc(ref.sid)+' / R'+ref.rev+'</p>'+(ref.workspace===state.workspace&&state.days.some(x=>x.sid===ref.sid)?'<button id="sourcePlan">查看原计划</button>':'<small>来源计划不在本库</small>'):'')+'<button id="taskLog">变更记录</button></div>')
  if($('sourcePlan'))$('sourcePlan').onclick=()=>visit(ref.sid)
  $('taskLog').onclick=()=>platform.open('audit')
+ if(typeof PulseTools!=='undefined')PulseTools.details(t);
  if($('detailsEdit'))$('detailsEdit').onclick=()=>editWindow(t);if($('locate'))$('locate').onclick=()=>send('screen',{focus:t.id})
 }
 function editWindow(t,at=null){if(editable())platform.open('task',{id:t?.id||'',at})}
@@ -139,7 +140,7 @@ function menu(at,items){
  m.style.left=clamp(p?p.left:at.clientX,3,innerWidth-m.offsetWidth-4)+'px';m.style.top=clamp(p?p.bottom+2:at.clientY,3,innerHeight-m.offsetHeight-4)+'px';
  m.querySelector('button:enabled')?.focus({preventScroll:true})
 }
-function statusAt(at,targets){const rev=state.rev;menu(at,labels.map((s,i)=>[s+'　·　'+targets.length+' 项',()=>batch('status',targets,{status:i},rev)]))}
+function statusAt(at,targets){const rev=state.rev;menu(at,labels.slice(0,state.contract?7:5).map((s,i)=>[s+'　·　'+targets.length+' 项',()=>batch('status',targets,{status:i},rev)]))}
 function period(targets,start=null){platform.open('period',{ids:targets,start})}
 async function copy(value){try{await navigator.clipboard.writeText(value);note('已复制')}catch{note('剪贴板不可用')}}
 function commands(at,t,single=false){
@@ -149,7 +150,7 @@ function commands(at,t,single=false){
  if(editable()){
   if(isLead())a.push(['归档任务'+scope,()=>send('fileTask',{ids:list},rev)],['删除到回收站'+scope,()=>{if(confirm('移入回收站？可在软件设置中恢复。'))send('delete',{ids:list},rev)}],['任务归档与回收…',()=>platform.open('settings',{tab:'removed'})])
   const locked=list.some(i=>task(i)?.locked);
-  if(single||list.length===1)a.push(['编辑任务…',()=>editWindow(t)]);
+  if(single||list.length===1){a.push(['编辑任务…',()=>editWindow(t)]);if(state.contract?.capabilities?.includes('sequence-state'))a.push(['程序状态、干涉与警告…',()=>PulseTools.meta(t)],[t.pinned?'取消置顶':'置顶任务',()=>send('taskMeta',{id:t.id,changes:{pinned:!t.pinned}})])}
   if(lane&&!bar){let n=minuteAt(at,lane);a.push(['排到 '+hh(n)+scope,()=>period(list,n)],['在 '+hh(n)+' 新增工作…',()=>editWindow(null,n)])}
   a.push(null,['排入时段'+scope,!locked&&(()=>period(list)),'先解除时段锁定']);
   if(onAir())a.push(['对齐到当前时间'+scope,!locked&&(()=>batch('align',list,{},rev)),'先解除时段锁定'],['设置状态为'+scope+'  ›',()=>statusAt(at,list)]);
@@ -187,7 +188,7 @@ function context(e){
  if(target.closest('#inspector'))return menu(e,[['复制字段',()=>copy($('details').innerText)],['独立打开',()=>$('popDetail').click()],['关闭右栏',()=>panel('inspector',false)]]);
  if(target.closest('#workbar,#mainBar'))return menu(e,[['查看当天测试',()=>$('meta').click()],['打开大厅',()=>$('open').click()]]);
  if(target.closest('.axis .lane'))return menu(e,[['定位北京时间',()=>{const r=$('chart').querySelector('.now:not([hidden])');if(r)r.scrollIntoView({inline:'center',block:'nearest'});else note('当前时刻在显示范围外') }],...Array.from($('zoom').options,o=>[o.textContent,()=>{$('zoom').value=o.value;chart()}])]);
- menu(e,[['全选当前结果',()=>selectAll(true)],['清空选择',()=>selectAll(false)],['清除筛选',clearFilter],null,...Object.entries(sortNames).map(([mode,name])=>[name,editable()&&(()=>send('order',{mode}))]),['新增任务…',editable()&&(()=>editWindow(null))]])
+ menu(e,[['全选当前结果',()=>selectAll(true)],['清空选择',()=>selectAll(false)],['清除筛选',clearFilter],null,...Object.entries(sortNames).map(([mode,name])=>[name,editable()&&(()=>PulseView.set({sort:mode}))]),['新增任务…',editable()&&(()=>editWindow(null))]])
 }
 function shortcuts(e){
  if(e.key==='Escape'){

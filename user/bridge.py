@@ -33,7 +33,7 @@ class Bridge:
    except Exception:self.current={}
  def info(self):
   with self.guard:
-   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.4.2',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
+   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.0',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
  def manager(self):
   path=Path(os.environ['LOCALAPPDATA'])/'AIT-Pulse'/'UserServer'/'manager.json'
   if not path.exists():raise ValueError('当前用户的中心尚未启动')
@@ -52,7 +52,7 @@ class Bridge:
    ctx.load_verify_locations(cadata=cert);self.ctx=(ident,ctx)
   else:ctx=cached[1]
   timeout=15 if path.startswith('/api/state') or path=='/api/admin' else 6
-  headers={'Content-Type':'application/json','X-Display':'yes' if view else 'no'}
+  headers={'Content-Type':'application/json','X-Pulse-Protocol':'1.1','X-Pulse-Schema':'1.1','X-Display':'yes' if view else 'no'}
   if cfg.get('secret'):headers['Authorization']='Bearer '+cfg['secret']
   # A poll and an interactive edit may run concurrently. Never share an in-flight socket.
   c=None

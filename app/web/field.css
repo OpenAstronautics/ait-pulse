@@ -1,0 +1,70 @@
+/* Field display. The navigator and axis share one grid and one coordinate space. */
+#chart .pv-sticky{position:sticky;top:0;z-index:9;background:var(--head)}
+#chart .pv-sticky .axis{position:relative;top:auto}
+#chart .pv-navigator{height:calc(48px * var(--pv-timeScale,1));min-height:calc(48px * var(--pv-timeScale,1));background:var(--head);align-items:stretch;border-top:0}
+#chart .pv-navigator .namecell,#chart .pv-navigator .ops{padding:3px 5px;display:flex;align-items:center;gap:4px;min-width:0}
+#chart .pv-navigator :is(select,button,input){font-size:calc(11px * var(--pv-controls,1));padding:5px;min-width:0}
+#chart .pv-nav-left,#chart .pv-nav-right{flex-wrap:wrap;overflow:hidden}
+#chart .pv-nav-right input{width:80px}
+#chart .pv-track{height:100%;min-height:0;position:relative;overflow:hidden;cursor:grab;border:1px solid var(--border);border-radius:4px;background:var(--paper);margin-inline:0}
+#chart .lane{margin-inline:0;min-width:0}
+#chart .pv-track canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--minor)}
+#pv-track-now{position:absolute;inset-block:0;z-index:3;width:2px;background:#f6ce63;pointer-events:none}
+.pv-range{position:absolute;right:9px;top:2px;pointer-events:none;font:10px Consolas,monospace;color:var(--minor);background:var(--paper);padding:1px 3px}
+.pv-grab{position:absolute;inset-block:0;width:8px;background:#55b9b2;opacity:.9;cursor:ew-resize;z-index:4}.pv-start{left:0;border-radius:3px}.pv-end{right:0;border-radius:3px}
+.pv-grabbing,.pv-grabbing *{cursor:grabbing!important;user-select:none}
+#chart .pv-risk{position:absolute;inset-block:0;border-inline:1px dashed #e2aa32;background:repeating-linear-gradient(135deg,transparent 0 5px,#ecb33e40 5px 8px);z-index:0;pointer-events:none}
+#chart .axis .pv-risk{z-index:-1}
+#chart .axis .namecell,#chart .axis .ops{position:relative}
+.pv-col-resize{position:absolute;top:0;bottom:0;width:9px;cursor:col-resize;z-index:9;touch-action:none}.pv-col-resize.name{right:0}.pv-col-resize.ops{left:0}.pv-col-resize:hover,.pv-col-resize:focus-visible{background:#43ab9e80}
+#chart .bar{height:clamp(12px,calc(var(--row)*.51),60px);max-height:82%}
+#chart .gridrow .lane{overflow:hidden}
+#chart .gridrow.s5,#chart .s5{--tone:#8997aa}.s6{--tone:#ad8ebd}
+.pv-program-running{outline:2px solid #00d6c2;outline-offset:1px}
+.pv-program-running:after{content:"";position:absolute;inset:-3px;border-radius:7px;padding:3px;background:conic-gradient(from var(--pv-angle),#f24d5b,#ffdb57,#6feab3,#63b4ff,#b98cf6,#f24d5b);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:pv-spin 1.6s linear infinite;pointer-events:none}
+@property --pv-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes pv-spin{to{--pv-angle:360deg}}
+.pv-program-finished{outline:2px solid var(--tone);outline-offset:3px;animation:pv-pulse 1.15s ease-out infinite}
+@keyframes pv-pulse{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 75%,transparent)}55%{box-shadow:0 0 0 9px color-mix(in srgb,var(--tone) 25%,transparent)}}
+.pv-program-paused{outline:3px dashed #e9b64d}.pv-program-aborted{outline:3px dashed #e67c71}
+.pv-highlight-attention{outline:3px solid #e1b64d}.pv-highlight-verify{outline:3px dotted #54cba0}.pv-highlight-anomaly{outline:3px dashed #e47e78}
+.pulse-no-motion *,.pulse-no-motion *:after{animation:none!important}
+@media(prefers-reduced-motion:reduce){.pv-program-running:after,.pv-program-finished{animation:none}}
+body.board #chart .gridrow:not(.axis):not(.pv-navigator){height:var(--row);min-height:var(--row)}
+body.board #chart .item,body.board #chart .ops>div{min-width:0;max-height:100%;overflow:hidden}
+body.board #chart .item strong,body.board #chart .ops strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.23;font-size:clamp(12px,calc(var(--row)*.27*var(--pv-font,1)),32px);max-width:100%}
+body.board #chart .item small,body.board #chart .stamp{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.22;font-size:clamp(10px,calc(var(--row)*.17*var(--pv-font,1)),21px)}
+body.board #chart .ops .pill{font-size:clamp(12px,calc(var(--row)*.26*var(--pv-font,1)),30px);line-height:1.1;white-space:nowrap}
+body.control #chart .item strong{font-size:calc(13px * var(--pv-font,1));white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+body.control #chart .item small{font-size:calc(11.5px * var(--pv-font,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chart .axis{font-size:calc(12px * var(--pv-axisScale,1))!important}
+#mainBar{min-height:calc(34px * var(--pv-titleScale,1));font-size:calc(13px * var(--pv-titleScale,1))}
+#workbar{min-height:calc(42px * var(--pv-headerScale,1))}
+#workbar .clocks{font-size:calc(12px * var(--pv-headerScale,1))}
+#overview .metric{font-size:calc(13px * var(--pv-metricScale,1))}
+#options{font-size:calc(12px * var(--pv-toolbarScale,1))}
+footer{font-size:calc(12px * var(--pv-statusScale,1))}
+#rail{font-size:calc(13px * var(--pv-sidebarScale,1))}
+#inspector{font-size:calc(13px * var(--pv-tabScale,1))}
+#options #zoom{display:none!important}#viewBtn{display:none!important}
+.pv-display-dialog,.pv-task-dialog{color:var(--ink);background:var(--paper);border:1px solid var(--border);border-radius:8px;width:min(610px,92vw);max-height:85vh;padding:18px;overflow:auto}
+.pv-display-dialog::backdrop,.pv-task-dialog::backdrop{background:#0006}.pv-display-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px}
+.pv-display-grid label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;font-size:12px}
+.pv-display-grid input[type=range]{width:100%;accent-color:var(--teal)}.pv-display-grid label select{max-width:100%}
+.pv-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pv-profile-container{border:1px solid var(--border);border-radius:6px;margin:12px 0;padding:8px}.pv-profile-list{max-height:190px;overflow:auto}.pv-profile-list table{border-collapse:collapse;width:100%;font-size:13px}.pv-profile-list tr{border-bottom:1px solid var(--border)}.pv-profile-list td{padding:5px;cursor:pointer}.pv-profile-list tr.selected{background:var(--highlight)}
+.pv-profile-toolbar,.pv-tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.pv-tabs{border-bottom:1px solid var(--border);padding:4px}.pv-tabs button.active{background:var(--highlight);color:var(--teal)}.pv-tab{display:flex;gap:2px;align-items:center;max-width:160px}.pv-tab button:first-child{max-width:125px;overflow:hidden;text-overflow:ellipsis}.pv-tab button{padding:4px;border:0}
+.pv-launcher{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}.pv-launcher button{min-height:6em;white-space:normal}.pv-tab-panel{padding:10px;min-width:0;overflow:auto;flex:1}.pv-tab-panel input[type=search],.pv-tab-panel textarea{width:100%}.pv-chat{display:flex;flex-direction:column;gap:8px}.pv-chat p{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;border:1px solid var(--border);border-radius:6px}.pv-chat .user{text-align:right;background:var(--highlight)}.pv-library-row{display:block;padding:7px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.pv-task-dialog label{display:block;margin:8px 0}.pv-task-dialog textarea{width:100%;min-height:55px}.pv-task-dialog select{max-width:100%}
+body{zoom:var(--pv-uiScale,1)}
+#chart .axis .tick.pv-last-tick{transform:translateX(-100%)}
+#chart .axis .tick:not(.pv-last-tick):not(:first-child){transform:translateX(-50%)}
+#chart .pv-range b{font:600 10px "Segoe UI",sans-serif}
+#workspace #rail{width:var(--pv-rail,220px)}
+#workspace #rail .dayNav{width:calc(var(--pv-rail,220px) - 19px)}
+#workspace #inspector{width:var(--pv-inspector,265px)}
+#workspace #inspector>div,#workspace #inspector>section{width:calc(var(--pv-inspector,265px) - 31px);min-width:0}
+#workspace #inspector>.pv-tabs{width:100%;min-width:0;flex-shrink:0}
+#chart .bar.pv-extended:before{content:"";position:absolute;top:0;bottom:0;left:var(--pv-planned);right:0;border-left:1px dashed currentColor;background:repeating-linear-gradient(135deg,transparent 0 6px,#fff2 6px 9px);pointer-events:none}
+#chart .gridrow.s5{--ink:#526475;--chip:#e5eaf1}.gridrow.s6{--ink:#785889;--chip:#f0e7f4}
+#chart .pv-navigator{border-bottom:1px solid var(--border)}

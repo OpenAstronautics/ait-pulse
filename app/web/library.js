@@ -36,6 +36,20 @@ function presetsPage(el,selected=''){
  '<p>名单用于多选。默认参加单位留空时，新任务不预选任何单位。两项都会保存到 .aitprofile。</p>'+input('defaultTeam')+'</div>'+
  '<div class="flex profileActions"><button class="main" id="storeCombo">保存配置</button><button id="defaultProfile" data-operation="default">'+(saved&&pref.defaultPreset===selected?'取消默认':'设为默认')+'</button><button id="deleteProfile">删除</button><span role="status" id="profileStatus"></span></div>'+
  '<details class="profileFallback"><summary>通用默认值和位置候选</summary><p>未选择场景配置时使用。位置候选可在当天测试中选取。</p><div class="flex">'+field('defaultModel','默认型号',pref.defaultModel||'')+field('placeList','常用位置（顿号分隔）',pref.locations||'')+'</div><button id="fallbackSave">保存通用默认值</button></details>'
+ const chosen=new Set(selected?[selected]:[]);
+ const container=document.createElement('section');container.className='pv-profile-container';
+ container.innerHTML='<div class="pv-profile-toolbar"><button id="pv-profile-add">＋ 新建</button><button id="pv-profile-edit">编辑</button><button id="pv-profile-delete">删除所选</button><button id="pv-profile-activate">启用</button><button id="pv-profile-import">导入</button><button id="pv-profile-export">导出</button></div><div class="pv-profile-list"><table><thead><tr><th><input id="pv-profile-all" type="checkbox"></th><th>配置名称</th><th>型号 / 位置</th><th>启用</th></tr></thead><tbody>'+list.map(x=>'<tr data-id="'+esc(x.id)+'"><td><input type="checkbox"></td><td>'+esc(x.name)+'</td><td>'+esc(x.model)+' / '+esc(x.place)+'</td><td>'+(x.id===pref.defaultPreset?'●':'')+'</td></tr>').join('')+'</tbody></table></div>';
+ $('presetRows').before(container);$('presetRows').hidden=true;
+ const rows=[...container.querySelectorAll('tbody tr')];let anchor=-1;
+ function paint(){for(const r of rows){const on=chosen.has(r.dataset.id);r.classList.toggle('selected',on);r.querySelector('input').checked=on}}
+ for(const [i,r] of rows.entries()){r.onclick=e=>{e.preventDefault();if(e.shiftKey&&anchor>=0){for(let n=Math.min(anchor,i);n<=Math.max(anchor,i);n++)chosen.add(rows[n].dataset.id)}else{if(chosen.has(r.dataset.id))chosen.delete(r.dataset.id);else chosen.add(r.dataset.id);anchor=i}paint()};r.ondblclick=()=>change(r.dataset.id);r.oncontextmenu=e=>{e.preventDefault();if(!chosen.has(r.dataset.id)){chosen.clear();chosen.add(r.dataset.id);paint()}menu(e,[['编辑',()=>change(r.dataset.id)],['启用',()=>save({defaultPreset:r.dataset.id},r.dataset.id,'已启用')],['删除所选',()=>removeChosen()]])}}
+ $('pv-profile-all').onchange=e=>{chosen.clear();if(e.target.checked)rows.forEach(r=>chosen.add(r.dataset.id));paint()};
+ function single(){if(chosen.size!==1){note('请选择一项配置');return null}return [...chosen][0]}
+ function removeChosen(){if(chosen.size&&confirm('删除所选 '+chosen.size+' 项配置？'))save({presets:list.filter(x=>!chosen.has(x.id)),defaultPreset:chosen.has(pref.defaultPreset)?'':pref.defaultPreset||''},'','已删除')}
+ $('pv-profile-add').onclick=()=>change('');$('pv-profile-edit').onclick=()=>{const id=single();if(id)change(id)};$('pv-profile-delete').onclick=removeChosen;
+ $('pv-profile-activate').onclick=()=>{const id=single();if(id&&switchable())save({defaultPreset:id},id,'已启用')};
+ $('pv-profile-import').onclick=()=>$('profileInput').click();$('pv-profile-export').onclick=()=>{const id=single();if(id)saveExchange('profilefile',()=>AIT.profileFile(list.find(x=>x.id===id)))};
+ paint();
  const current=()=>$('profileSelect').value
  const page=id=>presetsPage(el,id)
  const fill=x=>{for(const [k] of presetFields)$('preset_'+k).value=x[k]||'';markDirty(true)}

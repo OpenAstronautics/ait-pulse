@@ -1,7 +1,7 @@
 param([string[]]$Products=@('control','standalone','manager'),[switch]$RunTests,[switch]$CheckDesktop)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$env:PULSE_BUILD=if($env:PULSE_BUILD){$env:PULSE_BUILD}else{'0.4.3-public'}
+$env:PULSE_BUILD=if($env:PULSE_BUILD){$env:PULSE_BUILD}else{'0.5.0-public'}
 node bundle.mjs
 if($LASTEXITCODE){throw 'shared frontend build failed'}
 New-Item -Force -Type Directory -Path 'binaries'|Out-Null
@@ -26,7 +26,7 @@ foreach($product in $Products){
  cargo build --locked --release --manifest-path host/Cargo.toml *> $log
  if($LASTEXITCODE){Get-Content $log -Tail 14;throw "cargo $product failed"}
  $dest=Join-Path 'binaries' ($files[$product]+'.exe')
- Copy-Item -LiteralPath host/target/release/ait-pulse.exe -Destination $dest -Force
+ Copy-Item -LiteralPath (Join-Path $(if($env:CARGO_TARGET_DIR){$env:CARGO_TARGET_DIR}else{'host/target'}) 'release/ait-pulse.exe') -Destination $dest -Force
  Write-Output "Built $dest"
  if($product -eq 'control'){
   Copy-Item -LiteralPath $dest -Destination app/AIT-Pulse.exe -Force

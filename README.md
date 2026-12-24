@@ -11,6 +11,10 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 > **Verification boundary:** Source builds, unit/API/concurrency tests, synthetic demo workflows, and isolated user-session Control / Server / Board coordination are verified on Windows 10/11 x64. Windows SCM system-service installation (`PulseService.cs`) and code-signed enterprise deployment require separate administrator/environment qualification.
 
+## Current development candidate
+
+The 0.5.0 candidate implements independent display settings, aligned time navigation, concurrency curves, seven task statuses, sequence events, project libraries, dock tabs, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
+
 ## What it does
 
 - **Control console (`AIT-Pulse`)**: Import 4-column `.xlsx` plans, edit task durations/intervals/parallel groups, manage reusable `.aitprofile` scene rosters and `.aitseq` sequences, track five execution states with undo/redo, and explore the built-in 16-task synthetic conservatory demo.
@@ -19,7 +23,7 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 ## What it does not do
 
-- Does not upload operational plans or telemetry to external cloud services.
+- The default workflow stays local. An explicitly configured assistant model receives a question and an optional user-approved session summary.
 - Does not grant write authority to Board/Viewer clients.
 - Does not bundle third-party Python or Microsoft Visual C++ runtimes inside Git history (provisioned cleanly at build time per `app/THIRD-PARTY.txt`).
 

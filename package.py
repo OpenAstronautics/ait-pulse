@@ -3,13 +3,15 @@ from payload import roles,sha
 import subprocess,sys,os
 nsis=Path(os.environ['LOCALAPPDATA'])/'tauri/NSIS-3.13/makensis.exe'
 dist=Path('dist');dist.mkdir(exist_ok=True)
+user_setup=os.environ.get('PULSE_USER_SETUP')=='1'
 titles={'control':'AIT Pulse','manager':'AIT Pulse Server','standalone':'AIT Pulse Board'}
 icons={'control':'ait-pulse','manager':'server','standalone':'board'}
 def package(role):
- exe=roles[role];name=titles[role];admin=role=='manager'
+ exe=roles[role];name=titles[role];admin=role=='manager' and not user_setup
+ if role=='manager' and user_setup:name='AIT Pulse Server (User)'
  mutex='Local\\AITPulse.Collection.Desktop.02'+('' if role=='control' else '.'+role)
  source=Path('setup.nsi').read_text('utf-8-sig')
- head=source[:source.index('Function .onInit')].replace('AIT Pulse 0.4.3',name+' 0.4.3').replace('AIT-Pulse-0.4.3-x64-Setup.exe',f'dist\\{exe}-0.4.3-x64-Setup.exe').replace('"ProductName" "AIT Pulse"','"ProductName" "'+name+'"').replace('"FileDescription" "AIT Pulse Desktop x64"','"FileDescription" "'+name+' Desktop x64"').replace('$LOCALAPPDATA\\Programs\\AIT Pulse',('$PROGRAMFILES64\\' if admin else '$LOCALAPPDATA\\Programs\\')+name).replace('host\\icons\\icon.ico','app\\assets\\brand\\'+icons[role]+'.ico').replace('Local\\AITPulse.Collection.Desktop.02',mutex).replace('AIT-Pulse.exe',exe+'.exe').replace('打开 AIT Pulse','打开 '+name).replace('退出正在运行的 AIT Pulse','退出正在运行的 '+name).replace('Uninstall\\AITPulse','Uninstall\\'+exe.replace('-',''))
+ head=source[:source.index('Function .onInit')].replace('AIT Pulse 0.5.0',name+' 0.5.0').replace('AIT-Pulse-0.5.0-x64-Setup.exe',f'dist\\{exe}-0.5.0-x64-Setup.exe').replace('"ProductName" "AIT Pulse"','"ProductName" "'+name+'"').replace('"FileDescription" "AIT Pulse Desktop x64"','"FileDescription" "'+name+' Desktop x64"').replace('$LOCALAPPDATA\\Programs\\AIT Pulse',('$PROGRAMFILES64\\' if admin else '$LOCALAPPDATA\\Programs\\')+name).replace('host\\icons\\icon.ico','app\\assets\\brand\\'+icons[role]+'.ico').replace('Local\\AITPulse.Collection.Desktop.02',mutex).replace('AIT-Pulse.exe',exe+'.exe').replace('打开 AIT Pulse','打开 '+name).replace('退出正在运行的 AIT Pulse','退出正在运行的 '+name).replace('Uninstall\\AITPulse','Uninstall\\'+exe.replace('-','')+('User' if role=='manager' and user_setup else ''))
  head+=r'''
 Var Verify
 !define APP "@TITLE@"
@@ -53,7 +55,7 @@ Section "#{APP}"
  CreateShortCut "$SMPROGRAMS\#{SH}" "$INSTDIR\#{BIN}"
  CreateShortCut "$DESKTOP\#{SH}" "$INSTDIR\#{BIN}"
  WriteRegStr #{REG} "#{UA}" "DisplayName" "#{APP}"
- WriteRegStr #{REG} "#{UA}" "DisplayVersion" "0.4.3"
+ WriteRegStr #{REG} "#{UA}" "DisplayVersion" "0.5.0"
  WriteRegStr #{REG} "#{UA}" "DisplayIcon" "$INSTDIR\#{BIN}"
  WriteRegStr #{REG} "#{UA}" "InstallLocation" "$INSTDIR"
  WriteRegStr #{REG} "#{UA}" "UninstallString" '"$INSTDIR\#{UN}"'

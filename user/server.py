@@ -4,7 +4,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 BASE=Path(__file__).resolve().parent
 sys.path.insert(0,str(BASE))
-import paper,center,http.client
+import paper,center,http.client,field
 from bridge import Bridge
 from plans import Plans
 from paper import SECTIONS,STATES,team_options,fresh,txt
@@ -90,7 +90,8 @@ def verify(p):
   if not re.fullmatch(r'[a-zA-Z0-9_-]{0,70}',t['group']):raise ValueError('共享分组无效')
   if not t['name'].strip() or not re.fullmatch(r'[\da-zA-Z_-]{1,70}',t['id']) or t['id'] in ids:raise ValueError('工作内容为空或任务标识重复')
   ids.add(t['id'])
-  if type(t['status'])!=int or t['status'] not in range(5):raise ValueError('执行状态无效')
+  field.normalize_task(t)
+  if type(t['status'])!=int or t['status'] not in range(len(STATES)):raise ValueError('执行状态无效')
   if type(t.get('ver',0))!=int or t.get('ver',0)<0:raise ValueError('无效任务版本')
   if t.get('locked',False) not in (True,False):raise ValueError('锁定标志错误')
   for k,lo,hi in [('start',0,1439),('minutes',1,1440)]:
@@ -180,30 +181,28 @@ def change(state,d):
     seen.add(key);g=members(tasks,t)
     if t['start']!=None:
      last=t['start'];cursor=max(cursor,last+(t['minutes'] or 0));continue
-    if not t['minutes'] or any(safe(x) for x in g):continue
+    if not t['minutes'] or any(safe(x) or x['status']==6 for x in g):continue
     if '串行' in t['note']:a=cursor
     elif '并行' in t['note'] and d.get('parallel'):a=base
     else:continue
     if a>=1440:continue
-    for x in g:x['start']=a
+    for x in g:x['start']=a;field.scheduled(x)
     cursor=max(cursor,a+t['minutes']);n+=1
    if not n:raise ValueError('没有可顺排的时段。请核对时长、串并行备注或手动设置开始。')
    action=f'按指定起点排入 {n} 个时段'
   else:
    if op=='create':
-    t=dict(source=max([x['source'] for x in tasks]+[0])+1,id=uuid.uuid4().hex,status=0,group='',actual='',done='',locked=False,name='',team='',note='',short='',minutes=None,start=None);tasks.append(t);p['manual'].append(t['id'])
+    t=dict(source=max([x['source'] for x in tasks]+[0])+1,id=uuid.uuid4().hex,status=5,group='',actual='',done='',locked=False,name='',team='',note='',short='',minutes=None,start=None);tasks.append(t);p['manual'].append(t['id'])
    else:
     t=next((x for x in tasks if x['id']==d.get('id')),None)
     if not t:raise ValueError('找不到原任务，请刷新')
    group=members(tasks,t);focus=t['id']
    if op=='status':
     st=d['status'];before=t['status']
-    if type(st)!=int or st not in range(5):raise ValueError('状态无效')
+    if type(st)!=int or st not in range(len(STATES)):raise ValueError('状态无效')
     if st==before:return s,'状态未变'
-    t['status']=st
-    if st==0:t['actual']=''
-    elif st==1 and not t['actual']:t['actual']=at
-    t['done']=at if st==4 else ''
+    if st in (5,6) and len(group)>1:raise ValueError('请先拆分共享时段或选择整组')
+    field.schedule_status(t,st,at)
     action=t['name'][:70]+' · '+STATES[before]+' → '+STATES[st]
    elif op in ('create','edit','move'):
     a,m=d['start'],d['minutes']
@@ -211,7 +210,7 @@ def change(state,d):
     if changed and any(safe(x) for x in group):raise ValueError('该时段内有锁定项，请先解除保护')
     prev=timebar(t);prior_minutes=t['minutes']
     for x in group:
-     x.update(start=a,minutes=m)
+     x.update(start=a,minutes=m);field.scheduled(x)
      if op!='move':
       x['team']=txt(d['team']);x['note']=txt(d['note'])
      if m and m!=prior_minutes and paper.length(x['note'])!=m:
@@ -244,13 +243,13 @@ def summary(full,sid=''):
   s.update(workspace=plans.workspace,sourceRef=src.get('sourceRef'),removed=src.get('removed',[]),plan=p,log=src['log'],teams=team_options(p),days=plans.index(),event=plans.counter)
  else:
   s['prefs']={'boardTheme':plans.live['prefs']['boardTheme']}
-  slim=dict(day=p['day'],title=p['title'],sample=p['sample'],stage=p['stage'],model=p.get('model',''),place=p['place'] if s['screen']['showPlace'] else '',tasks=[])
+  slim=dict(day=p['day'],title=p['title'],sample=p['sample'],stage=p['stage'],model=p.get('model',''),place=p['place'],tasks=[])
   for t in p['tasks']:
-   q={k:t[k] for k in ('id','group','team','minutes','start','status','actual','done','source')}
+   q={k:t[k] for k in ('id','group','team','minutes','start','status','actual','done','source','sequenceState','highlight','pinned','risk','warning','observedEnd')}
    q['name']=t['short'] or t['name'];slim['tasks'].append(q)
   s['plan']=slim
  if hub:s['prefs']=dict(s['prefs'],boardTheme='system',**({'controlTheme':'system'} if full else {}))
- return dict(**s,run=run,epoch=time.time())
+ return dict(**s,run=run,epoch=time.time(),contract=field.contract())
 def live():
  with lock:
   active=[v for v in boards.values() if time.monotonic()-v['when']<5.5]
@@ -289,8 +288,8 @@ class Handler(BaseHTTPRequestHandler):
    if not post and path in ('/icon.svg','/favicon.ico'):
     icon='ait-pulse' if cfg.role=='control' and not hub else 'server' if cfg.role=='manager' else 'board'
     return self.send((BASE/'assets'/'brand'/(icon+'.svg')).read_bytes(),'image/svg+xml')
-   if not post and path in ['/shared.js','/shared.css','/desktop.css','/app.js','/control.js','/files.js','/style.css','/platform.js','/shell.css','/settings.js','/workspace.js','/library.js','/tools.js','/next.css','/connection.js','/manager.js','/admin.css','/board.js','/login.js']:
-    if hub and path not in ['/shared.js','/shared.css','/desktop.css','/app.js','/style.css','/platform.js','/shell.css','/next.css','/board.js','/login.js']:raise PermissionError('仅可访问看板')
+   if not post and path in ['/shared.js','/shared.css','/desktop.css','/app.js','/control.js','/files.js','/style.css','/platform.js','/shell.css','/settings.js','/workspace.js','/library.js','/tools.js','/next.css','/connection.js','/manager.js','/admin.css','/board.js','/login.js','/field-view.js','/field-tools.js','/field.css','/i18n.js']:
+    if hub and path not in ['/shared.js','/shared.css','/desktop.css','/app.js','/style.css','/platform.js','/shell.css','/next.css','/board.js','/login.js','/field-view.js','/field.css','/i18n.js']:raise PermissionError('仅可访问看板')
     return self.send((BASE/'web'/path[1:]).read_bytes(),'text/css; charset=utf-8' if path.endswith('css') else 'text/javascript; charset=utf-8')
    if not post and path in ['/','/control','/board','/standalone','/manager']+['/'+x for x in tools]:
     if hub:
@@ -307,13 +306,17 @@ class Handler(BaseHTTPRequestHandler):
      pref=json.loads(localfile.read_text('utf8')) if localfile.exists() else {}
      if page=='about':pref={}
      if page=='board' and cfg.role=='control':pref={k:pref[k] for k in ['boardTheme','boardHours'] if k in pref}
+     if page=='board':
+      display_role='standalone' if cfg.role=='standalone' else 'board'
+      language=field.read_json(cfg.data/('view-'+display_role+'.json'),{}).get('language')
+      if language:pref['language']=language
      data=data.replace(b'<head>',b'<head><meta name="appearance" content="'+html.escape(encode(pref)).encode()+b'">')
     if hub:data=data.replace(b'<script defer src="/connection.js"></script>',b'')
     return self.send(data,'text/html; charset=utf-8')
    if path=='/health':return self.send(dict(product='AIT-Pulse',run=run))
-   actor='本机指挥';owner='local';level='lead'
+   if path=='/api/hello':return self.send(dict(name='AIT Pulse Server',at=now(),**field.contract()))
+   actor='本机指挥';owner='local';level='lead';modern=field.modern(self.headers)
    if hub:
-    if path=='/api/hello':return self.send(dict(name='AIT Pulse Server',version='0.4.3',at=now()))
     if post and path in ('/api/pair','/api/browser'):
      if self.headers.get_content_type()!='application/json':raise PermissionError('需要 JSON')
      browser=path.endswith('browser');info=hub.pair(json.loads(raw),who,browser)
@@ -343,13 +346,39 @@ class Handler(BaseHTTPRequestHandler):
       f=cfg.data/'desktop.json'
       prefs0=json.loads(f.read_text('utf8')) if f.exists() else {}
       for k in new:
-       if k not in ('controlTheme','boardTheme','density','snap','defaultModel','locations','hours','boardHours','presets','defaultPreset','folder'):raise ValueError('未知偏好')
+       if k not in ('controlTheme','boardTheme','density','snap','defaultModel','locations','hours','boardHours','presets','defaultPreset','folder','language'):raise ValueError('未知偏好')
+       if k=='language' and new[k] not in field.LANGUAGES:raise ValueError('语言选项无效')
        if k in ('hours','boardHours') and type(new[k])!=bool:raise ValueError('时间格式无效')
        if k=='presets' and (not isinstance(new[k],list) or len(new[k])>100 or any(not isinstance(a,dict) or any(not isinstance(t,str) or len(t)>800 for t in a.values()) for a in new[k])):raise ValueError('常用信息无效')
       for scene in new.get('presets',[]):team_options(scene)
       prefs(new);prefs0.update(new)
       center.atom(f,prefs0)
      return self.send({'ok':True})
+    if path=='/api/viewprefs':
+     role= q.get('role','control')
+     expected={'control':('control','board'),'manager':('manager',),'standalone':('standalone',)}[cfg.role]
+     if role not in expected or (not full and role!='board' and cfg.role!='standalone'):raise PermissionError('显示设置权限不足')
+     f=cfg.data/('view-'+role+'.json')
+     with lock:
+      if post:center.atom(f,field.validate_view({**field.read_json(f,{}),**json.loads(raw)}))
+      return self.send(field.read_json(f,{}))
+    if path=='/api/assistant' and post and full and cfg.role=='control':
+     return self.send(field.ask_model(json.loads(raw)))
+    if path=='/api/library' and full and cfg.role=='control':
+     f=cfg.data/'test-library.json'
+     with lock:
+      items=field.read_json(f,[])
+      if post:
+       imported=field.read_library_archive(raw)
+       if isinstance(imported,dict):imported=imported['items']
+       byid={x['id']:x for x in items}
+       for item in imported:
+        if item['id'] in byid and byid[item['id']]!=item:raise ValueError('项目库 ID 冲突，请为不同项目使用独立 ID')
+        byid[item['id']]=item
+       items=list(byid.values())
+       if len(items)>2000:raise ValueError('项目库最多 2000 项')
+       center.atom(f,items)
+     return self.send(items)
     if cfg.role=='manager':
      if not full:raise PermissionError('需要管理员')
      if path=='/api/service' and post:return self.send(bridge.service(json.loads(raw)['cmd']))
@@ -373,12 +402,14 @@ class Handler(BaseHTTPRequestHandler):
      return self.send(json.loads(f.read_text('utf8')) if f.exists() else {})
     if bridge.remote:
      if not full and path not in ('/api/state','/api/live','/api/ack'):raise PermissionError('只读看板')
-     if path not in ('/api/live','/api/ack','/api/state','/api/change','/api/history','/api/import','/api/export','/template','/api/admin'):raise PermissionError('请求不可用')
+     if path not in ('/api/live','/api/ack','/api/state','/api/change','/api/history','/api/events','/api/import','/api/export','/template','/api/admin'):raise PermissionError('请求不可用')
      if path=='/api/admin' and cfg.role!='manager':raise PermissionError('非管理端')
      generation=bridge.generation
      try:status,data,mime,disp=bridge.request(self.command,self.path,raw,view=not full)
      except (OSError,ValueError,http.client.HTTPException) as e:return self.send({'error':'中心连接失败 · '+str(e)[:130]},code=503)
      if bridge.generation!=generation:raise RuntimeError('数据源已切换')
+     if path in ('/api/state','/api/change') and status==200 and not modern:
+      return self.send(field.compatible_data(json.loads(data),False))
      return self.send(data,mime,status,disp=disp)
    if path=='/api/live' and not post:return self.send(live())
    if path=='/api/ack' and post:
@@ -397,8 +428,12 @@ class Handler(BaseHTTPRequestHandler):
      if hub:hub.identity(bearer or self.cookie(),who)
      data=summary(full,sid) if not same() else dict(same=True,epoch=time.time(),run=run,rev=plans.get(sid)['rev'])
      if full:data['role']=level
-    return self.send(data)
+    return self.send(field.compatible_data(data,modern))
    if not full:raise PermissionError('只读看板不能进行此操作')
+   if path=='/api/events' and not post:
+    with lock:
+     after=max(0,int(q.get('after','0')));rows=db.execute('SELECT id,detail FROM events WHERE id>? ORDER BY id LIMIT 100',(after,)).fetchall()
+    return self.send({'events':[dict(id=i,**json.loads(detail)) for i,detail in rows]})
    if path=='/api/history':
     with lock:rows=db.execute('SELECT rev,day,updated,number FROM archives ORDER BY rev DESC').fetchall()
     return self.send(rows)
@@ -417,8 +452,10 @@ class Handler(BaseHTTPRequestHandler):
    if path=='/api/change' and post:
     with lock:
      if hub and getattr(hub,'stopping',False):raise RuntimeError('中心正在停止，未保存本次操作。')
-     s=plans.apply(json.loads(raw),actor,level,run);data=summary(True,s['sid']);data['role']=level;lock.notify_all()
-    return self.send(data)
+     d=json.loads(raw)
+     if not modern:field.check_legacy_write(plans.get(d.get('sid',''))['plan'],d)
+     s=plans.apply(d,actor,level,run);data=summary(True,s['sid']);data['role']=level;lock.notify_all()
+    return self.send(field.compatible_data(data,modern))
    return self.send({},code=404)
   except PermissionError as e:return self.send({'error':str(e)[:140]},code=403)
   except RuntimeError as e:return self.send({'error':str(e)[:140]},code=409)
@@ -455,7 +492,7 @@ if __name__=='__main__':
   server=Server(('127.0.0.1',cfg.port),Handler)
  host='127.0.0.1:'+str(server.server_port);origin='http://'+host
  if cfg.desktop:print('PULSE '+str(server.server_port),flush=True)
- else:print('AIT Pulse 0.4.3',host,flush=True)
+ else:print('AIT Pulse 0.5.0',host,flush=True)
  if cfg.managed:
   def supervisor():
    sys.stdin.readline()

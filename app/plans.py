@@ -1,6 +1,6 @@
 """Transactional session library and multi-operator command log."""
 import json,uuid,copy,time,datetime as dt,re,sqlite3,hashlib
-import paper
+import paper,field
 def enc(x):return json.dumps(x,ensure_ascii=False,separators=(',',':'))
 def unique():return uuid.uuid4().hex
 def title(p):return ' · '.join([p['day'].replace('-','.'),p.get('model') or '型号待确认',p['place'] or '位置待确认'])
@@ -52,7 +52,7 @@ class Plans:
   if not sid or sid==self.live['sid']:return self.live
   r=self.db.execute('SELECT payload FROM shelf WHERE sid=?',(sid,)).fetchone()
   if not r:raise ValueError('测试日不存在，请返回现场')
-  return json.loads(r[0])
+  s=json.loads(r[0]);self.verify(s['plan']);return s
  def store(self,s):
   if s['kind']=='live':
    self.db.execute('INSERT INTO versions VALUES(?,?)',(s['rev'],enc(s)))
@@ -73,11 +73,11 @@ class Plans:
    return self.get(cached[1])
   op=d['op'];sid=d.get('sid','');before=self.get(sid)
   if level not in ['lead','operator','admin']:raise PermissionError('只读终端')
-  if level=='operator' and op not in ['status','batch','create','edit','move','order','arrange','undo','redo','section','detach']:
+  if level=='operator' and op not in ['status','batch','create','edit','move','order','arrange','undo','redo','section','detach','taskMeta','libraryAdd']:
    raise PermissionError('此操作需要总指挥权限')
   if not sid or d.get('kind')!=before['kind']:raise RuntimeError('场次已变化，请重新打开')
   if before['kind'] in ('old','archived','trash') and op not in ('new','import','archive','restore','demo','filePlan','trashPlan','recoverPlan'):raise ValueError('历史场次只读')
-  if before['kind']=='draft' and (op in ('status','clock','prefs') or (op=='batch' and d['mode']=='status')):raise ValueError('草稿不能改变执行状态或现场校时')
+  if before['kind']=='draft' and (op in ('status','clock','prefs','sequenceEvent') or (op=='batch' and d['mode']=='status')):raise ValueError('草稿不能改变执行状态或现场校时')
   ids=d.get('ids') or [d.get('id')]
   if not isinstance(ids,list) or len(ids)>500 or len(set(ids))!=len(ids):raise ValueError('选区无效')
   current=before['plan']['tasks'];lookup={r['id']:r for r in current}
@@ -97,7 +97,7 @@ class Plans:
     if op=='new':
      if d.get('copy'):
       s['plan']=copy.deepcopy(p)
-      for t in s['plan']['tasks']:t.update(status=0,actual='',done='',locked=False,ver=0)
+      for t in s['plan']['tasks']:field.reset_execution(t);t.update(locked=False,ver=0)
       mapping={t['id']:unique() for t in s['plan']['tasks']}
       for t in s['plan']['tasks']:t['id']=mapping[t['id']]
       s['plan']['manual']=[mapping[i] for i in p['manual']]
@@ -115,7 +115,7 @@ class Plans:
      if op=='restore':
       s.update(clocks=self.change(before,dict(op='restore',plan=s['plan'],clocks=d['clocks']))[0]['clocks'])
      if op=='import':
-      for t in s['plan']['tasks']:t.update(status=0,actual='',done='')
+      for t in s['plan']['tasks']:field.reset_execution(t)
     if before['kind']=='draft' and op=='import' and d.get('overwrite'):
      if before.get('removed'):raise ValueError('草稿含归档或回收任务，请另建草稿')
      s.update(sid=sid,rev=before['rev'],log=before['log'])
@@ -156,7 +156,7 @@ class Plans:
      action='还原任务'
     else:
      chosen=[t for t in rows if t['id'] in ids]
-     if len(chosen)!=len(ids) or any(t.get('locked') or t['status']!=0 or t['actual'] or t['done'] for t in chosen):raise ValueError('锁定或已有执行记录的任务须保留')
+     if len(chosen)!=len(ids) or any(t.get('locked') or t['status'] not in (0,5,6) or t['actual'] or t['done'] for t in chosen):raise ValueError('锁定或已有执行记录的任务须保留')
      if any(t['group'] and any(y['group']==t['group'] and y not in chosen for y in rows) for t in chosen):raise ValueError('请先拆出共享时段或选择全组')
      if len(removed)+len(chosen)>500:raise ValueError('归档与回收记录已满，请另建草稿')
      for t in chosen:removed.append(dict(task=t,index=rows.index(t),position=p['manual'].index(t['id']),kind='trash' if op=='delete' else 'archived'))
@@ -193,13 +193,9 @@ class Plans:
     chosen=[t for t in rows if t['id'] in ids];mode=d['mode']
     if mode=='status':
      st=d['status']
-     if type(st)!=int or st not in range(5):raise ValueError('无效状态')
-     for t in chosen:
-      if t['status']==st:continue
-      t['status']=st
-      if st==0:t['actual']=''
-      if st==1 and not t['actual']:t['actual']=now
-      t['done']=now if st==4 else ''
+     if type(st)!=int or st not in range(len(paper.STATES)):raise ValueError('无效状态')
+     if st in (5,6) and any(t['group'] and any(o['group']==t['group'] and o not in chosen for o in rows) for t in chosen):raise ValueError('请先选择整组共享时段')
+     for t in chosen:field.schedule_status(t,st,now)
      v.update(focus='' if p['order']=='running' else ids[0],page=0,seq=v['seq']+1)
      action='设置状态 · '+paper.STATES[st]
     elif mode=='sort':
@@ -230,10 +226,27 @@ class Plans:
       else:a=base if d.get('parallel') else cursor
       if t['group']:a=groupStarts.setdefault(t['group'],a)
       if a<0 or a>=1440:raise ValueError('开始超出测试日，整组未更改')
-      t['start']=a;cursor=max(cursor,a+t['minutes'])
+      t['start']=a;field.scheduled(t);cursor=max(cursor,a+t['minutes'])
      action={'align':'对齐到北京时间','shift':'平移时段','plan':'排入时段'}[mode]
     else:raise ValueError('不支持的批量操作')
     action+=' · '+str(len(chosen))+' 项'
+   elif op in ('taskMeta','sequenceEvent'):
+    t=next((x for x in rows if x['id']==d.get('id')),None)
+    if not t:raise ValueError('任务不存在')
+    if op=='taskMeta':field.metadata(t,d['changes']);action='修改任务扩展信息'
+    else:
+     field.sequence_event(t,d['event'],now);action='外部序列事件 · '+t['sequenceState'];track=False
+     self.db.execute('DELETE FROM history WHERE sid=?',(sid,))
+   elif op=='libraryAdd':
+    items=d.get('items',[])
+    if not isinstance(items,list) or not 1<=len(items)<=100 or len(rows)+len(items)>500:raise ValueError('项目数量无效')
+    source=max([t['source'] for t in rows]+[x['task']['source'] for x in s.get('removed',[])]+[0])
+    for item in items:
+     item=field.library_item(item)
+     source+=1
+     t=dict(id=unique(),source=source,name=item['name'],short='',team=item['team'],note=item['note'],minutes=item['minutes'],start=None,group='',status=5,actual='',done='',locked=False,libraryRef=item['id'])
+     field.normalize_task(t);rows.append(t);p['manual'].append(t['id'])
+    action='从项目库添加 · '+str(len(items))
    elif op in ['info','status','move','edit','order','create','screen','prefs','clock','unlock','detach','delete','arrange','section']:
     s,action=self.change(before,d)
     if op=='info':

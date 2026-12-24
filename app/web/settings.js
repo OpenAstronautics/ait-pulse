@@ -8,7 +8,7 @@ const menus={
 const m=$('dropdown'),ids=Object.keys(menus);
 function dismiss(){m.hidden=true;for(const id of ids)$(id).setAttribute('aria-expanded','false')}
 function handleMenu(k){
- dismiss(); if(['tasks','shared','swim'].includes(k))return $('chartMode').disabled?note('只读视图'):send('screen',{layout:{tasks:'task',shared:'group',swim:'team'}[k]});
+ dismiss(); if(['tasks','shared','swim'].includes(k))return PulseView.set({layout:{tasks:'task',shared:'group',swim:'team'}[k]});
  if(k==='template')return download(k);
  if(k==='empty')return platform.open('plan');
  if(k==='help'||k==='about')return platform.open('guide',{about:k==='about'});
@@ -24,7 +24,7 @@ for(const id of ids){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dropdown,nav'))dismiss()});
 window.addEventListener('blur',dismiss);window.addEventListener('resize',dismiss);
-function showHelp(){modal('使用说明 · AIT Pulse 0.4.3',
+function showHelp(){modal('使用说明 · AIT Pulse 0.5.0',
  '<h3>早班准备</h3><p>文件 → 下载空模板。只填写序号、测试内容、参加单位、备注。序号留空会自动补齐。文件 → 导入工作内容，预览后确认日期。也可直接新增任务。</p>'+
  '<h3>参加单位</h3><p>在「场景配置」填写可选分系统名单，每行一个或用顿号分隔。默认参加单位只用于新任务。给已有计划换名单，请在「当天测试」选择配置并保存。临时参加单位仅写入该任务。</p>'+
  '<h3>现场指挥</h3><p>上下拖行首调整排序，左右拖条身平移，拖动两端改时长。方向键微调，Shift 加方向键调整时长，按住 Alt 暂停吸附。锁定时段不可拖动。勾选或按 Ctrl 零散多选，Shift 连续选择。多选拖动保持间隔，对齐会让所有任务同时开始。状态操作免确认，Ctrl+Z 撤销。共享时段一起移动，进度逐项登记。</p>'+
@@ -37,7 +37,7 @@ function settingsPage(tab,record=true){
  toolClean();
  document.body.append($('shade'));$('shade').classList.remove('embedded');$('dialog').classList.remove('embedded');
  const c=$('configPage'),p=state.prefs,v=state.screen,rev=state.rev;
- const sections={plan:'当天测试',clock:'时间与校时',connect:'连接与协同',appearance:'外观与操作',screen:'大厅展示',presets:'场景配置',removed:'任务归档与回收',data:'数据与恢复'};
+ const sections={plan:'当天测试',clock:'时间与校时',connect:'连接与协同',appearance:'外观与操作',screen:'大厅展示',presets:'场景配置',removed:'任务归档与回收',data:'数据与恢复',language:'语言',interfaces:'接口与 MCP'};
  const select=(id,title,opts,val)=>'<label>'+title+'<select id="'+id+'">'+opts.map(([k,n])=>opt(k,n,k===val)).join('')+'</select></label>';
  const check=(id,title,value)=>'<label class="check"><input type="checkbox" id="'+id+'" '+(value?'checked':'')+'>'+title+'</label>';
  const themes=AIT.themes;
@@ -50,6 +50,9 @@ function settingsPage(tab,record=true){
  c.hidden=false;c.innerHTML='<aside><button id="back">关闭窗口</button><h2>设置</h2>'+Object.entries(sections).map(([k,n])=>'<button data-tab="'+k+'" class="'+(tab===k?'selected':'')+'">'+n+'</button>').join('')+'</aside><article><div class="settingsInner"><h2>'+sections[tab]+'</h2>'+html+'</div></article>';
  $('back').onclick=()=>{close()};$('back').focus();
  for(const b of c.querySelectorAll('[data-tab]'))b.onclick=()=>settingsPage(b.dataset.tab);
+ if(tab==='language')return I18n.panel(c.querySelector('.settingsInner'));
+ if(tab==='interfaces')return PulseTools.interfaces(c.querySelector('.settingsInner'));
+ if(tab==='screen')return PulseView.settings(c.querySelector('.settingsInner'));
  if(tab==='presets')return presetsPage(c.querySelector('.settingsInner'))
  if(tab==='removed')return removedPage(c.querySelector('.settingsInner'))
  if(tab==='connect'){connectionPanel(c.querySelector('.settingsInner'));return}

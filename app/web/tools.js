@@ -2,7 +2,7 @@
 function startDrag(e){
  if(e.button!==0||!editable()||writing||drag||e.ctrlKey||e.shiftKey||e.metaKey)return;
  if(e.target.closest('.handle')){
-  if(state.order!=='manual'){note('请先切换到「手动排序」再拖动行首');return}
+  if(PulseView.v.sort!=='manual'){note('请先切换到「手动排序」再拖动行首');return}
   if($('search').value||$('unit').value||$('filter').value){note('手动调序前请先清除筛选');return}
   startRow(e);return
  }
@@ -53,7 +53,7 @@ async function commitDrag(e){
  const d=finishDrag();
  if(!d.moved){if(d.sort)platform.open('position',{id:d.t.id});return}
  suppressUntil=Date.now()+240;
- if(d.sort){if(d.valid)await batch('sort',d.ids,{to:d.to},d.rev);return}
+ if(d.sort){if(d.valid)PulseView.move(d.ids,d.to);return}
  if(d.a===d.t.start&&d.m===d.t.minutes){chart();return}
  const ok=d.ids.length>1?await batch('shift',d.ids,{delta:d.a-d.t.start},d.rev):await send('move',{id:d.t.id,start:d.a,minutes:d.m},d.rev);
  if(!ok)chart()
@@ -62,7 +62,7 @@ function keysChart(e){
  if(!editable())return;
  const t=getRow(e.target);if(!t)return;
  if(e.target.closest('.handle')&&e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){
-  e.preventDefault();if(state.order!=='manual')return note('请先切换手动排序');
+  e.preventDefault();if(PulseView.v.sort!=='manual')return note('请先切换手动排序');
   shiftRow(t,clamp(state.sequence.indexOf(t.id)+(e.key==='ArrowUp'?-1:1),0,state.sequence.length-1),state.rev);return
  }
  const bar=e.target.closest('.bar');if(!bar)return;

@@ -16,13 +16,13 @@ async function displaySettings(){
  '<label>主题<select id="boardTheme">'+AIT.themes.map(([k,n])=>opt(k,n,(local.theme||'system')===k)).join('')+'</select></label>'+
  '<label>轮播间隔（秒）<input type="number" min="5" max="120" id="period" value="'+Number(local.period||15)+'"></label>'+
  [['total','累计时间用总小时',local.total!==false],['auto','登录后启动',auto],['full','自动全屏',local.full],['dense','紧凑行高',local.dense],['rotate','自动轮播',local.rotate!==false],['running','运行置顶',local.running]].map(([id,label,v])=>'<label class="check"><input id="'+id+'" type="checkbox" '+(v?'checked':'')+'>'+label+'</label>').join('')+
- '<button id="displayApply" class="main">保存显示设置</button> <button id="aboutBoard">关于</button>';$('aboutBoard').onclick=platform.about;platform.appearance({boardTheme:local.theme||'system'},true);
+ '<label>语言<select id="boardLanguage"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label><button id="displayApply" class="main">保存显示设置</button> <button id="aboutBoard">关于</button>';$('aboutBoard').onclick=platform.about;$('boardLanguage').value=I18n.preference;$('boardLanguage').onchange=e=>I18n.set(e.target.value);platform.appearance({boardTheme:local.theme||'system'},true);
  $('displayApply').onclick=async()=>{
   if(!$('period').checkValidity()||!$('period').value)return note('请设置 5 至 120 秒');
   if(auto!==$('auto').checked&&await platform.run('autorun',$('auto').checked?'yes':'no')==='error')return;
   const x={monitor:$('project').value,theme:$('boardTheme').value,period:+$('period').value};
   for(const k of ['total','full','dense','rotate','running'])x[k]=$(k).checked;
-  await api('/api/display',x);platform.channel.postMessage({action:'reload'});platform.run('close')
+  await api('/api/display',x);await api('/api/viewprefs?role=standalone',{period:x.period,rotate:x.rotate,dense:x.dense,sort:x.running?'running':'source',language:I18n.preference});platform.channel.postMessage({action:'reload'});platform.run('close')
  }
 }
 async function bootBoard(){
@@ -48,7 +48,7 @@ async function bootBoard(){
 document.addEventListener('contextmenu',e=>{
  if(e.target.closest('input,textarea'))return;
  e.preventDefault();if(preferences)return;menuBox.innerHTML='';menuBox.hidden=false;
- const list=[[$('fs').textContent,()=>$('fs').click()],['上一页',()=>$('prev').click()],['下一页',()=>$('next').click()],[window.boardPaused?'恢复轮播':'暂停轮播',()=>{window.boardPaused=!window.boardPaused;chart();note(window.boardPaused?'已暂停轮播':'已恢复轮播')}],['跟随现场',()=>{window.boardPaused=false;lastSeq=-1;chart();beat()}]];
+ const list=[['显示设置…',()=>PulseView.settings()],[$('fs').textContent,()=>$('fs').click()],['上一页',()=>$('prev').click()],['下一页',()=>$('next').click()],[window.boardPaused?'恢复轮播':'暂停轮播',()=>{window.boardPaused=!window.boardPaused;chart();note(window.boardPaused?'已暂停轮播':'已恢复轮播')}],['跟随现场',()=>{window.boardPaused=false;lastSeq=-1;chart();beat()}]];
  list.push(['关于…',()=>AIT.info()]);if(standalone)list.push(['连接与显示…',()=>settings.click()]);
  for(const [k,f] of list){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{hide();f()};menuBox.append(b)}
  menuBox.style.left=Math.min(innerWidth-menuBox.offsetWidth-5,e.clientX)+'px';menuBox.style.top=Math.min(innerHeight-menuBox.offsetHeight-5,e.clientY)+'px'

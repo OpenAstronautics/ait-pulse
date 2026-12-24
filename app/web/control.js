@@ -22,8 +22,8 @@ $('ok').onclick=async()=>{
 };
 function clearFilter(){$('unit').value='';$('search').value='';$('filter').value='';chart()}
 $('filter').innerHTML=opt('','全部状态')+labels.map((l,n)=>opt(n,l)).join('');
-$('chartMode').onchange=async()=>{if(!await send('screen',{layout:$('chartMode').value}))overview()};
-$('sortMode').onchange=async()=>{if(!await send('order',{mode:$('sortMode').value}))overview()};
+$('chartMode').onchange=()=>PulseView.set({layout:$('chartMode').value});
+$('sortMode').onchange=()=>PulseView.set({sort:$('sortMode').value});
 $('filter').onchange=$('unit').onchange=$('zoom').onchange=chart;$('search').oninput=chart;
 $('open').onclick=()=>{if(platform.desktop){platform.run('board');return}const b=window.open('/board','pulse_board_'+state.run,'popup,width=1330,height=825');if(!b)note('弹窗被阻止。请复制大屏控制中的地址，在新窗口打开。');else b.focus()};
 $('meta').onclick=()=>{
@@ -95,7 +95,7 @@ function edit(t=null,at=null){
  $('teams').onclick=e=>{if(e.target.tagName==='BUTTON')e.target.classList.toggle('chosen')};
  const calc=()=>{$('end').value=text('start')&&text('minutes')?hh(readTime(text('start'))+Number(text('minutes'))):'待排时'};
  $('start').oninput=$('minutes').oninput=calc;calc();
- if(!original){$('taskName').focus();return}
+ if(!original){const button=document.createElement('button');button.textContent='从项目库快速添加…';button.onclick=()=>PulseTools.openLibrary();$('body').prepend(button);$('taskName').focus();return}
  const single=async(op,params)=>{if(await send(op,params,formRev))close()};
  $('setLock').onclick=()=>single('unlock',{id:t.id});$('focusBoard').disabled=state.kind!=='live';$('focusBoard').onclick=()=>single('screen',{focus:t.id});
  $('del').onclick=()=>{if(confirm('删除这项工作？'))single('delete',{id:t.id})};
@@ -115,7 +115,7 @@ function toggle(t){if(opened.has(t.group))opened.delete(t.group);else opened.add
 let suppressUntil=0;
 $('chart').onchange=e=>{if(e.target.tagName==='SELECT')mark(getRow(e.target),Number(e.target.value))};
 function clamp(x,min,max){return Math.min(max,Math.max(min,x))}
-async function shiftRow(t,to,rev){return send('order',{mode:'manual',id:t.id,to},rev)}
+async function shiftRow(t,to,rev){return PulseView.move([t.id],to)}
 function positionDialog(t){
  const i=state.sequence.indexOf(t.id),n=state.sequence.length;
  modal('调整两屏顺序','<div class="note">原序号 '+pad(t.source)+'　'+esc(t.name)+'</div><p>当前位于第 '+(i+1)+' 行，共 '+n+' 项。按完整列表定位，保持计划时段和原表序号不变。</p>'+

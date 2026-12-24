@@ -2,16 +2,16 @@ from pathlib import Path
 import hashlib
 base=Path('app')
 roles={'control':'AIT-Pulse','manager':'AIT-Pulse-Server','standalone':'AIT-Pulse-Board'}
-common={'about.html','shared.js','shared.css','desktop.css','style.css','shell.css','next.css','platform.js'}
-pages={'manager':common|{'manager.js','admin.css','manager.html'},'standalone':common|{'board.js','app.js','board.html','connection.js'},'control':common|{'app.js','board.js','board.html','connection.js','settings.js','workspace.js','library.js','tools.js','control.html','control.js','files.js'}}
+common={'about.html','shared.js','shared.css','desktop.css','style.css','shell.css','next.css','platform.js','i18n.js','field.css'}
+pages={'manager':common|{'manager.js','admin.css','manager.html'},'standalone':common|{'board.js','app.js','field-view.js','board.html','connection.js'},'control':common|{'app.js','field-view.js','board.js','board.html','connection.js','settings.js','workspace.js','library.js','tools.js','field-tools.js','control.html','control.js','files.js'}}
 # Only reviewed application assets can accompany the runtime.
-product={'THIRD-PARTY.txt','bridge.py','center.py','paper.py','plans.py','server.py',
+product={'THIRD-PARTY.txt','bridge.py','center.py','paper.py','plans.py','field.py','mcp.py','server.py',
          'samples/demo.aitprofile','samples/demo.json','templates/AIT-Pulse-工作内容空表.xlsx'}
 product.update(f'assets/brand/{brand}.{ext}' for brand in ('ait-pulse','board','server') for ext in ('ico','svg'))
 product.update(f'assets/brand/png/ait-pulse-{size}.png' for size in (16,20,24,32,40,48,64,128,256))
 def files(role):
  required=product|{'web/'+name for name in pages[role]}
- if role=='manager':required.update('web/'+n for n in ('app.js','board.js','board.html','login.html','login.js'))
+ if role=='manager':required.update('web/'+n for n in ('app.js','field-view.js','board.js','board.html','login.html','login.js'))
  for n in sorted(required):
   if not (base/n).is_file():raise FileNotFoundError(n)
   yield n

@@ -301,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
    if path=='/health':return self.send(dict(product='AIT-Pulse',run=run))
    actor='本机指挥';owner='local';level='lead'
    if hub:
-    if path=='/api/hello':return self.send(dict(name='AIT Pulse Server',version='0.4.2',at=now()))
+    if path=='/api/hello':return self.send(dict(name='AIT Pulse Server',version='0.4.3',at=now()))
     if post and path in ('/api/pair','/api/browser'):
      if self.headers.get_content_type()!='application/json':raise PermissionError('需要 JSON')
      browser=path.endswith('browser');info=hub.pair(json.loads(raw),who,browser)
@@ -433,7 +433,7 @@ if __name__=='__main__':
   server=Server(('127.0.0.1',cfg.port),Handler)
  host='127.0.0.1:'+str(server.server_port);origin='http://'+host
  if cfg.desktop:print('PULSE '+str(server.server_port),flush=True)
- else:print('AIT Pulse 0.4.2',host,flush=True)
+ else:print('AIT Pulse 0.4.3',host,flush=True)
  if cfg.managed:
   def supervisor():
    sys.stdin.readline()

@@ -28,7 +28,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const about=await show('guide',{about:true});await about.waitForSelector('.meridian-about')
   await about.waitForFunction(()=>document.querySelector('.product-id img').naturalWidth>0)
   assert.equal(await about.innerText('.product-id h1'),'AIT Pulse')
-  assert.equal(await about.innerText('.version-number'),'v0.4.2')
+  assert.equal(await about.innerText('.version-number'),'v0.4.3')
   await shot(about,'meridian-about');await about.click('.about-actions button');await about.waitForSelector('.meridian-meta');await about.click('.about-back');await close(about)
   console.log('About + details PASS')
   await p.click('#railProfile');let s=await desk.get('settings');await s.waitForSelector('#comboName')

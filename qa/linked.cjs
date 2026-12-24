@@ -60,7 +60,7 @@ async function aboutPage(d,title){
  await d.page.evaluate(()=>platform.about())
  const p=await d.get('about')
  await p.waitForFunction(t=>document.querySelector('.product-id h1')?.textContent===t&&document.querySelector('.product-id img')?.naturalWidth>0,title)
- assert.equal(await p.innerText('.version-number'),'v0.4.2')
+ assert.equal(await p.innerText('.version-number'),'v0.4.3')
  assert.equal(await p.locator('.product-links a').getAttribute('href'),'https://github.com/OpenAstronautics/AITSoftwareCollection')
  await shot(p,'meridian-'+title.split(' ').pop())
  await p.click('.about-actions button');await p.waitForSelector('.meridian-meta');await p.click('.about-back')

@@ -4,7 +4,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$env:PULSE_BUILD="0.4.2-$Run"
+$env:PULSE_BUILD="0.4.3-$Run"
 & ./build.ps1 -RunTests
 $stage=Join-Path $WorkRoot "$Run-session"
 python -X utf8 stage.py $stage

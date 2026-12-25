@@ -35,7 +35,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await page.mouse.move(r.x+r.width/2+ratio*w,r.y+r.height/2,{steps:6});await page.mouse.up();await page.waitForTimeout(180);
   };
   for(const pg of [p,q]){
-   await pg.bringToFront();await pg.evaluate(()=>I18n.set('zh-CN'));await pg.waitForTimeout(420);
+   await pg.bringToFront();await pg.evaluate(()=>{I18n.set('zh-CN');PulseView.set({timeMode:'auto'})});await pg.waitForTimeout(420);
    const prefix=pg===p?'cmd':'hall';
    let info=await size(pg);
    assert.ok(info.ratio<1&&info.delta.every(x=>x<1),JSON.stringify(info));
@@ -61,10 +61,10 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await clickDrag(pg,'.pv-end',-.1);const right=await size(pg);
    assert.ok(right.start===left.start&&right.end<left.end);
    await pg.dblclick('#pv-track');assert.equal(await pg.inputValue('#pv-mode'),'auto');
-   await pg.selectOption('#pv-horizon','12');
-   await pg.click('#pv-settings');await pg.fill('[data-pv=hours]','3');await pg.click('#pv-done');
+   await pg.selectOption('#pv-horizon','command');
+   await pg.click('#pv-settings');await pg.fill('[data-clock=spanMinutes]','3');await pg.click('#pv-done');
    const past=await size(pg);assert.equal(past.span,720);assert.ok(Math.abs(past.ratio-.25)<.002,JSON.stringify(past));
-   if(pg===p)assert.equal(await q.inputValue('#pv-horizon'),'0');
+   if(pg===p)assert.notEqual(await q.inputValue('#pv-mode'),'manual');
    await pg.waitForTimeout(550);await pg.reload();await pg.waitForSelector('#pv-selection');await pg.waitForTimeout(350);
    assert.ok(Math.abs((await size(pg)).ratio-.25)<.002);
    await shot(pg,prefix+'-past');
@@ -80,22 +80,22 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    console.log(prefix,'pan, edges, reset, overview, charging, persistence, 3 views PASS')
   }
   await p.bringToFront();await p.waitForTimeout(400);
-  assert.equal(await p.locator('#pv-tabs,#pv-newtab,.ait-tabs').count(),0);
-  assert.equal(await p.locator('#pv-tools button').count(),5);
-  assert.equal(await q.locator('#pv-tools').count(),0);
+  assert.equal(await p.locator('#pv-tabs,#pv-newtab').count(),2);
+  assert.equal(await p.locator('#pv-tools').count(),0);
+  assert.equal(await q.locator('#pv-tools,#pv-tabs').count(),0);
   for(const key of ['summary','history','library','ai']){
-   await p.click('[data-tool='+key+']');await p.waitForSelector('#pv-pane-'+key);
+   await p.click('#pv-newtab');await p.click('[data-open='+key+']');await p.waitForSelector('#pv-pane-'+key);
    if(key==='library')await p.fill('#pv-lib-search','D03');
    if(key==='ai'){await p.fill('#pv-question','干涉');await p.click('#pv-ask');await p.waitForSelector('.ait-message.assistant')}
    await p.waitForTimeout(270);await shot(p,'pane-'+key)
   }
-  await p.click('#pv-create');await p.fill('.pv-assistant:not([hidden]) textarea','draft');
+  await p.click('#pv-newtab');await p.click('[data-open=ai]');await p.fill('.pv-assistant:not([hidden]) textarea','draft');
   await p.click('[data-tool=library]');assert.equal(await p.inputValue('#pv-lib-search'),'D03');
-  await p.click('[data-tool=ai]');assert.equal(await p.inputValue('.pv-assistant:not([hidden]) textarea'),'draft');
-  await p.selectOption('#pv-session','1');assert.match(await p.innerText('#pv-chat-history'),/D03/);
-  await p.click('[data-tool=ai]');await p.waitForSelector('#inspector.fold',{state:'attached'});
-  await p.click('[data-tool=details]');await p.waitForSelector('#details');await p.waitForTimeout(350);
-  await p.setViewportSize({width:960,height:600});await p.waitForTimeout(400);await p.click('[data-tool=summary]');await p.waitForTimeout(350);
+  await p.locator('[data-tool=ai]').last().click();assert.equal(await p.inputValue('.pv-assistant:not([hidden]) textarea'),'draft');
+  await p.locator('[data-tool=ai]').first().click();assert.match(await p.innerText('#pv-chat-history'),/D03/);
+  await p.click('#inspectorClose');await p.waitForSelector('#inspector.fold',{state:'attached'});
+  await p.click('#detailsToggle');await p.click('[data-tool=details]');await p.waitForSelector('#details');await p.waitForTimeout(350);
+  await p.setViewportSize({width:960,height:600});await p.waitForTimeout(400);await p.click('#detailsToggle');await p.click('[data-tool=summary]');await p.waitForTimeout(350);
   await shot(p,'compact');assert.ok(await p.isVisible('#pv-pane-summary'));
   assert.deepEqual(errors,[]);console.log('Persistent tools, sessions, compact pane PASS');
  }finally{child.kill();if(browser)await browser.close()}

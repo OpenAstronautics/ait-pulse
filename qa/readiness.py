@@ -47,4 +47,16 @@ for value in [-1, 25, True, 1.5]:
     except ValueError:
         continue
     raise AssertionError('Invalid overview range accepted')
+window = dict(timeMode='relative', beforeMinutes=480, afterMinutes=240, linked=True, spanMinutes=180,
+              pastMinutes=120, autoResume=False, resumeSeconds=60, autoPad=True, edgePan=True, padMinutes=0)
+assert validate_view(window) == window
+for invalid in [dict(beforeMinutes=0, afterMinutes=0), dict(spanMinutes=15), dict(pastMinutes=181),
+                dict(afterMinutes=30), dict(spanMinutes=750), dict(linked=1), dict(frozenLo=50, frozenHi=40),
+                dict(resumeSeconds=9), dict(beforeMinutes=1441), dict(padMinutes=-1)]:
+    try:
+        validate_view({**window, **invalid})
+    except ValueError:
+        continue
+    raise AssertionError(f'Invalid window accepted: {invalid}')
+print('Relative window, frozen range and padding limits PASS')
 print('Session startup phases, role separation and display migration PASS')

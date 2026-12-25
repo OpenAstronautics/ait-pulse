@@ -1,7 +1,7 @@
 'use strict';
 /* Local display state. The time navigator lives in the same grid as the timeline. */
 const PulseView=(()=>{
- const defaults={layout:'task',sort:'running',timeMode:'auto',hours:4,priority:[3,2,0,5,6,4],rotate:true,period:15,dense:false,showPlace:true,showRisk:true,overviewHours:0,showNotes:true,motion:true,usePins:true,uiScale:100,font:100,controls:100,titleScale:100,headerScale:100,metricScale:100,toolbarScale:100,timeScale:100,axisScale:100,statusScale:100,sidebarScale:100,tabScale:100,name:null,ops:null,row:null,manual:[]};
+ const defaults={layout:'task',sort:'running',timeMode:'relative',beforeMinutes:480,afterMinutes:240,spanMinutes:180,pastMinutes:120,linked:true,autoResume:false,resumeSeconds:60,autoPad:true,edgePan:true,padMinutes:0,priority:[3,2,0,5,6,4],rotate:true,period:15,dense:false,showPlace:true,showRisk:true,showNotes:true,motion:true,usePins:true,uiScale:100,font:100,controls:100,titleScale:100,headerScale:100,metricScale:100,toolbarScale:100,timeScale:100,axisScale:100,statusScale:100,sidebarScale:100,tabScale:100,name:null,ops:null,row:null,manual:[]};
  const role=['/standalone','/boardprefs'].includes(location.pathname)?'standalone':location.pathname==='/board'?'board':'control';
  const key='Pulse-view-'+role;
  const channel=new BroadcastChannel('pulse-display-'+role);
@@ -9,24 +9,54 @@ const PulseView=(()=>{
  try{Object.assign(current,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
  async function load(){
   if(loaded)return;loaded=true;
-  if(platform.desktop||role==='control')try{Object.assign(current,await api('/api/viewprefs?role='+role));if(current.language&&role!=='control')I18n.adopt(current.language);if(state&&!platform.tool)render()}catch{}
+  if(platform.desktop||role==='control')try{Object.assign(current,await api('/api/viewprefs?role='+role));normalize(current);if(current.language&&role!=='control')I18n.adopt(current.language);if(state&&!platform.tool)render()}catch{}
  }
  function save(){
   delete current.showCurve;
   localStorage.setItem(key,JSON.stringify(current));channel.postMessage(current);clearTimeout(timer);
   if(platform.desktop||role==='control')timer=setTimeout(()=>api('/api/viewprefs?role='+role,current).catch(e=>note(e.message)),300)
  }
- channel.onmessage=e=>{Object.assign(current,e.data);if(current.language&&role!=='control'&&current.language!==I18n.preference)I18n.adopt(current.language);if(state&&!platform.tool)render()};
- function set(p,redraw=true){
-  if(p.timeMode==='auto'||p.timeMode==='day')p.overviewHours=0;
-  else if('overviewHours' in p&&!p.timeMode){
-   p.timeMode=p.overviewHours?'past':'auto';
-   if(p.overviewHours&&current.hours>=p.overviewHours)p.hours=Math.max(1,Math.floor(p.overviewHours/2))
+ channel.onmessage=e=>{Object.assign(current,e.data);normalize(current);pausedAt=Date.now();if(current.language&&role!=='control'&&current.language!==I18n.preference)I18n.adopt(current.language);if(state&&!platform.tool)render()};
+ const presets={
+  command:['现场指挥',480,240,180],next:['即将执行',120,360,120],
+  review:['历史回顾',720,0,180],fine:['精细调度',120,120,60],day:['全天计划']
+ };
+ let pausedAt=Date.now();
+ function normalize(v){
+  if(v.timeMode==='past'){
+   v.timeMode='relative';v.beforeMinutes=Math.max(v.hours||4,v.overviewHours||12)*60;v.afterMinutes=0;
+   v.spanMinutes=(v.hours||4)*60;v.linked=true
   }
-  else if(p.timeMode==='past'&&!current.overviewHours)p.overviewHours=Math.max(12,p.hours||current.hours);
-  if(p.hours&&!p.overviewHours&&current.timeMode==='past'&&p.hours>current.overviewHours)p.overviewHours=p.hours;
-  if(p.timeMode==='manual'&&!Number.isFinite(p.start)){p.start=Math.floor(zoomMin);p.end=Math.ceil(zoomMax)}
-  Object.assign(current,p);save();if(redraw&&state&&!platform.tool)render()
+  if(v.beforeMinutes+v.afterMinutes<30)v.afterMinutes=30-v.beforeMinutes;
+  const total=v.beforeMinutes+v.afterMinutes;
+  v.spanMinutes=Math.max(30,Math.min(total,v.spanMinutes));
+  const before=v.linked?Math.round(v.spanMinutes*v.beforeMinutes/total):v.pastMinutes;
+  v.pastMinutes=Math.min(v.beforeMinutes,v.spanMinutes,Math.max(0,v.spanMinutes-v.afterMinutes,before))
+ }
+ function set(p,redraw=true){
+  if(p.timeMode==='manual'&&!Number.isFinite(p.start)){
+   if(!state)return;
+   const [a,b]=bounds();return manual(a,b)
+  }
+  if(p.timeMode==='manual')pausedAt=Date.now();
+  Object.assign(current,p);normalize(current);save();
+  if(redraw&&state&&!platform.tool)render()
+ }
+ function preset(key){
+  if(key==='day')return set({timeMode:'day'});
+  if(!presets[key])return;
+  const [,beforeMinutes,afterMinutes,spanMinutes]=presets[key];
+  set({timeMode:'relative',linked:true,beforeMinutes,afterMinutes,spanMinutes})
+ }
+ function matchingPreset(){
+  if(current.timeMode==='day')return 'day';
+  if(current.timeMode==='auto')return 'custom';
+  return Object.keys(presets).find(k=>{const [,a,b,c]=presets[k];return current.linked&&a===current.beforeMinutes&&b===current.afterMinutes&&c===current.spanMinutes})||'custom'
+ }
+ function resume(){
+  if(!state)return;
+  if(minute()<0||minute()>=1440){note(I18n.t('当前时间不在此测试日内'));return}
+  set({timeMode:'relative'})
  }
  const compact=()=>innerWidth<1200||innerWidth/(current.uiScale/100)<1200;
  let compactBefore=false;
@@ -45,10 +75,10 @@ const PulseView=(()=>{
  function apply(){
   fitViewport();
   load();if(!state)return;
-  if(current.timeMode==='past'&&!current.overviewHours)current.overviewHours=Math.max(12,current.hours);
+  normalize(current);
   state.screen={...state.screen,layout:current.layout,rotate:current.rotate,period:current.period,dense:current.dense,showPlace:current.showPlace};
   const root=document.documentElement;for(const k of ['uiScale','font','controls','titleScale','headerScale','metricScale','toolbarScale','timeScale','axisScale','statusScale','sidebarScale','tabScale'])root.style.setProperty('--pv-'+k,current[k]/100);
-  root.classList.toggle('pulse-no-motion',!current.motion);root.style.setProperty('--pv-rail', (current.rail||220)+'px');root.style.setProperty('--pv-inspector',(current.inspector||320)+'px');
+  root.classList.toggle('pulse-no-motion',!current.motion);root.style.setProperty('--pv-rail', (current.rail||220)+'px');root.style.setProperty('--pv-inspector',(current.inspector||390)+'px');
  }
  const minute=()=> (Date.now()+clockOffset-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;
  function end(t){
@@ -73,17 +103,30 @@ const PulseView=(()=>{
  }
  function move(ids,to){const all=sorted().map(t=>t.id),selected=all.filter(id=>ids.includes(id)),remaining=all.filter(id=>!ids.includes(id));remaining.splice(Math.max(0,Math.min(to,remaining.length)),0,...selected);set({sort:'manual',manual:remaining})}
  // The full track and detailed axis share edges, never a time transform.
+ function padding(span){
+  return current.autoPad?(current.padMinutes||Math.max(5,Math.min(60,Math.round(span*.1)))):0
+ }
  function planBounds(){
   const valid=state.plan.tasks.filter(timed);
-  const lo=valid.length?Math.max(0,Math.floor((Math.min(...valid.map(t=>t.start))-12)/60)*60):480;
-  const hi=valid.length?Math.ceil((Math.max(...valid.map(end))+12)/60)*60:1080;
-  return [lo,Math.max(lo+180,hi)]
+  if(!valid.length)return [480,1080];
+  const first=Math.min(...valid.map(t=>t.start)),last=Math.max(...valid.map(end));
+  const pad=padding(last-first),step=last-first>360?30:last-first>120?10:5;
+  const lo=Math.max(-1440,Math.floor((first-pad)/step)*step);
+  const hi=Math.min(2880,Math.ceil((last+pad)/step)*step);
+  return [lo,Math.max(lo+30,hi)]
+ }
+ function relative(){
+  return current.timeMode==='relative'&&minute()>=0&&minute()<1440
  }
  function overview(){
   if(rangeDrag)return rangeDrag.domain;
-  if(current.overviewHours){
-   const now=Math.ceil(minute());return [now-current.overviewHours*60,now]
+  if(drag?.domain)return drag.domain;
+  if(relative()){
+   const now=Math.ceil(minute());
+   return [now-current.beforeMinutes,now+current.afterMinutes]
   }
+  if(current.timeMode==='manual'&&Number.isFinite(current.frozenLo)&&Number.isFinite(current.frozenHi))
+   return [current.frozenLo,current.frozenHi];
   const [lo,hi]=planBounds();
   return [Math.min(0,lo,current.timeMode==='manual'?current.start||0:0),Math.max(1440,hi,current.timeMode==='manual'?current.end||0:0)]
  }
@@ -93,12 +136,38 @@ const PulseView=(()=>{
   return [start,start+span]
  }
  function bounds(){
-  if(current.timeMode==='auto')return planBounds();
-  const domain=overview();
-  if(current.timeMode==='day')return domain;
-  if(current.timeMode==='past')return constrain(domain[1]-current.hours*60,domain[1],domain);
-  if(Number.isFinite(current.start)&&Number.isFinite(current.end))return constrain(current.start,current.end,domain);
-  return domain
+  if(drag?.viewport)return drag.viewport;
+  if(relative()){
+   const start=Math.ceil(minute())-current.pastMinutes;return [start,start+current.spanMinutes]
+  }
+  if(current.timeMode==='day')return overview();
+  if(current.timeMode==='manual'&&Number.isFinite(current.start)&&Number.isFinite(current.end))return constrain(current.start,current.end,overview());
+  return planBounds()
+ }
+ function manual(a,b,domain=overview(),resize=false){
+  const [start,end]=constrain(a,b,domain);
+  const next={timeMode:'manual',start,end,frozenLo:domain[0],frozenHi:domain[1]};
+  if(resize){
+   const span=Math.min(2880,end-start),old=current.spanMinutes;
+   next.spanMinutes=span;
+   next.pastMinutes=Math.round(span*current.pastMinutes/old);
+   // A selection made from Fit or All day may outgrow the last rolling overview.
+   const total=current.beforeMinutes+current.afterMinutes;
+   if(span>total){
+    const before=Math.min(1440,span-current.afterMinutes,Math.max(Math.round(span*current.beforeMinutes/total),current.beforeMinutes,span-1440));
+    next.beforeMinutes=before;next.afterMinutes=span-before
+   }
+  }
+  set(next)
+ }
+ function afterEdit(lo,hi,view,domain){
+  const span=view[1]-view[0],pad=padding(span);
+  const width=Math.min(4320,Math.max(span,hi-lo+2*pad));
+  let start=view[0];
+  if(hi+pad>start+width)start=hi+pad-width;
+  if(lo-pad<start)start=lo-pad;
+  const [a,b]=constrain(start,start+width,[-1440,2880]);
+  manual(a,b,[Math.min(domain[0],a),Math.max(domain[1],b)])
  }
  function widths(area){
   const total=Math.max(510,area.clientWidth),defaultName=board?Math.round(total*.29):Math.max(225,Math.min(390,Math.round(total*.33))),defaultOps=board?Math.round(total*.20):178;
@@ -124,11 +193,10 @@ const PulseView=(()=>{
  function header(){
   const [lo,hi]=overview(),range=hhmm(zoomMin)+' – '+hhmm(zoomMax);
   const at=n=>(n-lo)/(hi-lo)*100+'%';
-  const horizons=[...new Set([0,3,6,12,24,current.overviewHours])].sort((a,b)=>a-b);
   const title=I18n.t('并行测试数量')+' · '+hhmm(lo)+' – '+hhmm(hi);
   return '<div class="gridrow pv-navigator" style="--nav-height:'+navHeight()+'px">'+
-   '<div class="namecell pv-nav-left"><div class="pv-nav-row"><select id="pv-horizon" aria-label="负载总览" title="'+title+'">'+horizons.map(n=>opt(n,n?I18n.t('过去')+' '+n+' h':I18n.t('全天总览'),current.overviewHours===n)).join('')+'</select><small id="pv-peak"></small></div>'+
-   '<div class="pv-nav-row"><select id="pv-mode" aria-label="时间视窗"><option value="auto">自适应</option><option value="day">全天</option><option value="manual">手动视窗</option><option value="past">'+I18n.t('跟随')+' '+current.hours+' h</option></select>'+
+   '<div class="namecell pv-nav-left"><div class="pv-nav-row"><select id="pv-horizon" aria-label="负载总览" title="'+title+'">'+presetOptions()+'</select><small id="pv-peak"></small></div>'+
+   '<div class="pv-nav-row"><select id="pv-mode" aria-label="时间视窗">'+modes()+'</select>'+
    '<button id="pv-settings" title="显示设置" aria-label="显示设置"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h4m4 0h8M2 10h10m4 0h2M2 15h5m4 0h7"/><circle cx="8" cy="5" r="1.9"/><circle cx="14" cy="10" r="1.9"/><circle cx="9" cy="15" r="1.9"/></svg></button>'+
    '<span class="pv-window" title="'+range+'">'+range+'</span></div></div>'+
    '<div class="lane pv-track" id="pv-track" tabindex="0" data-lo="'+lo+'" data-hi="'+hi+'" title="拖动平移，两端调整范围，双击恢复自适应" aria-label="'+title+'">'+
@@ -191,21 +259,17 @@ const PulseView=(()=>{
   const badge=document.getElementById('pv-peak'),label=I18n.t('并行峰值')+' '+peak;
   if(badge.textContent!==label)badge.textContent=label
  }
- function manual(a,b){
-  const [start,end]=constrain(a,b,overview());
-  if(start < -1440||end>2880){set({timeMode:'auto'});return}
-  set({timeMode:'manual',start,end})
- }
  function pan(delta){manual(zoomMin+delta,zoomMax+delta)}
  function bind(){
-  const mode=document.getElementById('pv-mode');if(!mode)return;mode.value=current.timeMode;
-  mode.onchange=()=>{if(mode.value==='manual')set({timeMode:'manual',start:Math.floor(zoomMin),end:Math.ceil(zoomMax)});else set({timeMode:mode.value})};
+  const mode=document.getElementById('pv-mode');if(!mode)return;mode.value=drag?.moved?'manual':current.timeMode;
+  document.getElementById('pv-now').classList.toggle('pv-following',relative()&&!drag?.moved);
+  mode.onchange=()=>set({timeMode:mode.value});
   document.getElementById('pv-settings').onclick=()=>settings();
   document.getElementById('pv-prev').onclick=()=>pan(-60);
   document.getElementById('pv-next').onclick=()=>pan(60);
-  document.getElementById('pv-now').onclick=()=>current.overviewHours?set({timeMode:'past'}):pan(minute()-(zoomMax+zoomMin)/2);
+  document.getElementById('pv-now').onclick=resume;
   const track=document.getElementById('pv-track'),search=document.getElementById('pv-search');
-  document.getElementById('pv-horizon').onchange=e=>set({overviewHours:+e.target.value});
+  document.getElementById('pv-horizon').onchange=e=>e.target.value==='custom'?settings():preset(e.target.value);
   if(search){search.value=boardSearch;search.onchange=()=>{boardSearch=search.value;page=0;chart()}}
   track.ondblclick=()=>set({timeMode:'auto'});
   track.onkeydown=e=>{
@@ -237,9 +301,9 @@ const PulseView=(()=>{
   if(m===d.last||(!m&&d.last===undefined))return;
   if(d.last===undefined)document.getElementById('chart').setPointerCapture(e.pointerId);
   d.last=m;
-  if(d.edge==='select')manual(Math.min(d.anchor,d.anchor+m),Math.max(d.anchor,d.anchor+m));
-  else if(d.edge==='start')manual(Math.max(d.domain[0],Math.min(d.lo+m,d.hi-30)),d.hi);
-  else if(d.edge==='end')manual(d.lo,Math.min(d.domain[1],Math.max(d.hi+m,d.lo+30)));
+  if(d.edge==='select')manual(Math.min(d.anchor,d.anchor+m),Math.max(d.anchor,d.anchor+m),d.domain,true);
+  else if(d.edge==='start')manual(Math.max(d.domain[0],Math.min(d.lo+m,d.hi-30)),d.hi,d.domain,true);
+  else if(d.edge==='end')manual(d.lo,Math.min(d.domain[1],Math.max(d.hi+m,d.lo+30)),d.domain,true);
   else{const shift=d.edge==='axis'?-m:m;manual(d.lo+shift,d.hi+shift)}
  });
  function release(e){
@@ -251,14 +315,71 @@ const PulseView=(()=>{
   rangeDrag=resizeDrag=null;document.body.classList.remove('pv-grabbing')
  }
  for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,release);
+ function clockSettings(){
+  const hours=(key,label,max=24)=>'<label><span>'+label+'</span><input data-clock="'+key+'" type="number" min="0" max="'+max+'" step="any"></label>';
+  const check=(key,label)=>'<label><input type="checkbox" data-clock="'+key+'"><span>'+label+'</span></label>';
+  return '<fieldset class="pv-clock"><legend>时间轴与跟随</legend>'+
+   '<label>快捷预设<select id="pv-preset">'+presetOptions()+'</select></label>'+
+   '<label>时间模式<select data-clock="timeMode">'+modes()+'</select></label>'+
+   '<strong>负载总览</strong>'+hours('beforeMinutes','之前（小时）')+hours('afterMinutes','之后（小时）')+
+   '<strong>图表显示范围</strong>'+check('linked','保持当前时间位置一致')+hours('spanMinutes','显示总时长（小时）',48)+
+   hours('pastMinutes','之前（小时）')+hours('future','之后（小时）')+
+   check('follow','自动跟随当前时间')+(board?check('autoResume','暂停后自动恢复跟随')+
+   '<label>恢复等待（秒）<input type="number" min="10" max="3600" data-clock="resumeSeconds"></label>':'')+
+   '<strong>任务编辑</strong>'+check('autoPad','自动预留编辑空间')+
+   '<label>单侧留白（分钟，0 为自动）<input type="number" min="0" max="120" data-clock="padMinutes"></label>'+
+   (board?'':check('edgePan','拖动到边缘时自动滚动'))+
+   '<small id="pv-range-preview"></small></fieldset>'
+ }
+ function presetOptions(){
+  return Object.entries({...presets,custom:['自定义']}).map(([k,[n]])=>opt(k,n,matchingPreset()===k)).join('')
+ }
+ function modes(){
+  return [['relative','跟随中'],['manual','已暂停跟随'],['auto','自适应'],['day','全天']].map(([k,n])=>opt(k,n,current.timeMode===k)).join('')
+ }
+ function bindClock(box){
+  const inputs=[...box.querySelectorAll('[data-clock]')],pick=box.querySelector('#pv-preset');
+  function sync(skip){
+   pick.value=matchingPreset();
+   for(const el of inputs){
+    const k=el.dataset.clock;
+    el.disabled=(['pastMinutes','future'].includes(k)&&current.linked)||(k==='spanMinutes'&&!current.linked)||(k==='padMinutes'&&!current.autoPad)||(k==='resumeSeconds'&&!current.autoResume);
+    if(el===skip)continue;
+    if(el.type==='checkbox')el.checked=k==='follow'?current.timeMode==='relative':current[k];
+    else if(k==='timeMode'||k==='padMinutes'||k==='resumeSeconds')el.value=current[k];
+    else el.value=+((k==='future'?current.spanMinutes-current.pastMinutes:current[k])/60).toFixed(3)
+   }
+   const x=current.pastMinutes,y=current.spanMinutes-x;
+   box.querySelector('#pv-range-preview').textContent=I18n.t('视窗')+'  −'+x+' min  /  +'+y+' min  ·  '+(100*current.spanMinutes/(current.beforeMinutes+current.afterMinutes)).toFixed(1)+'%'
+  }
+  pick.onchange=()=>{preset(pick.value);sync()};
+  for(const el of inputs){
+   el.oninput=()=>{
+    if(!el.checkValidity()||el.value==='')return;
+    const k=el.dataset.clock,m=Math.round(+el.value*60);
+    if(k==='timeMode')set({timeMode:el.value});
+    else if(k==='follow')set({timeMode:el.checked?'relative':'manual'});
+    else if(k==='padMinutes'||k==='resumeSeconds')set({[k]:+el.value});
+    else if(el.type==='checkbox')set({[k]:el.checked});
+    else if(k==='future'||k==='pastMinutes'){
+     const pastMinutes=k==='future'?current.pastMinutes:m;
+     const future=k==='future'?m:current.spanMinutes-current.pastMinutes;
+     set({pastMinutes,spanMinutes:pastMinutes+future,beforeMinutes:Math.max(current.beforeMinutes,pastMinutes),afterMinutes:Math.max(current.afterMinutes,future),timeMode:'relative'})
+    }else set({[k]:m,timeMode:'relative'});
+    sync(el.type==='number'?el:null)
+   };
+   el.onchange=()=>sync()
+  }
+  sync()
+ }
  async function settings(root){
   await load();let box=root;if(!box){box=document.createElement('dialog');box.className='pv-display-dialog';document.body.append(box)}
-  const sliders=[['name','左侧列宽',140,1000,300],['ops','右侧列宽',145,650,178],['row','任务行高',32,170,48],['rail','导航栏宽度',140,650,220],['inspector','侧边栏宽度',200,1000,320],['uiScale','整体界面',70,150,100],['font','任务文字',70,160,100],['controls','控件',70,160,100],['titleScale','标题栏',70,160,100],['headerScale','时钟和顶栏',70,160,100],['metricScale','统计',70,160,100],['toolbarScale','操作栏',70,160,100],['timeScale','时间导航',70,160,100],['axisScale','时间轴',70,160,100],['statusScale','状态栏',70,160,100],['sidebarScale','导航栏',70,160,100],['tabScale','右侧工具栏',70,160,100]];
-  box.innerHTML='<h2>显示设置</h2><div class="pv-display-grid"><label>时间模式<select data-pv="timeMode">'+[['auto','自适应'],['day','全天'],['manual','手动视窗'],['past','过去 X 小时']].map(([v,n])=>opt(v,n,current.timeMode===v)).join('')+'</select></label><label>总览小时数（0 为全天）<input type="number" data-pv="overviewHours" min="0" max="24" value="'+current.overviewHours+'"></label><label>跟随视窗小时数<input type="number" data-pv="hours"  min="1" max="24" value="'+current.hours+'"></label><label>视图<select data-pv="layout">'+[['task','任务甘特图'],['group','合并共享时段'],['team','分系统泳道']].map(([v,n])=>opt(v,n,current.layout===v)).join('')+'</select></label><label>排序<select data-pv="sort">'+[['source','导入序号'],['running','运行在前'],['time','时间顺序'],['manual','手动排序'],['custom','自定义状态优先']].map(([v,n])=>opt(v,n,current.sort===v)).join('')+'</select></label><label>语言<select id="pv-language"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label>'+sliders.map(([k,n,min,max,d])=>'<label>'+n+' <output>'+ (current[k]??d)+'</output><input type="range" data-pv="'+k+'" min="'+min+'" max="'+max+'" value="'+(current[k]??d)+'"></label>').join('')+Object.entries({rotate:'自动轮播',dense:'紧凑行高',showRisk:'干涉警示',showPlace:'显示地点',motion:'动态高亮',usePins:'任务置顶'}).map(([k,n])=>'<label><input type="checkbox" data-pv="'+k+'" '+(current[k]?'checked':'')+'>'+n+'</label>').join('')+'<label>轮播秒数<input type="number" data-pv="period" min="5" max="120" value="'+current.period+'"></label><label>状态优先级<select id="pv-priority" size="6">'+current.priority.map(n=>opt(n,labels[n])).join('')+'</select><span><button id="pv-up">↑</button> <button id="pv-down">↓</button></span></label></div><div class="pv-dialog-actions"><button id="pv-reset">恢复默认</button><button id="pv-done" class="main">完成</button></div>';
+  const sliders=[['name','左侧列宽',140,1000,300],['ops','右侧列宽',145,650,178],['row','任务行高',32,170,48],['rail','导航栏宽度',140,650,220],['inspector','侧边栏宽度',260,1000,390],['uiScale','整体界面',70,150,100],['font','任务文字',70,160,100],['controls','控件',70,160,100],['titleScale','标题栏',70,160,100],['headerScale','时钟和顶栏',70,160,100],['metricScale','统计',70,160,100],['toolbarScale','操作栏',70,160,100],['timeScale','时间导航',70,160,100],['axisScale','时间轴',70,160,100],['statusScale','状态栏',70,160,100],['sidebarScale','导航栏',70,160,100],['tabScale','右侧标签栏',70,160,100]];
+  box.innerHTML='<h2>显示设置</h2>'+clockSettings()+'<div class="pv-display-grid"><label>视图<select data-pv="layout">'+[['task','任务甘特图'],['group','合并共享时段'],['team','分系统泳道']].map(([v,n])=>opt(v,n,current.layout===v)).join('')+'</select></label><label>排序<select data-pv="sort">'+[['source','导入序号'],['running','运行在前'],['time','时间顺序'],['manual','手动排序'],['custom','自定义状态优先']].map(([v,n])=>opt(v,n,current.sort===v)).join('')+'</select></label><label>语言<select id="pv-language"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label>'+sliders.map(([k,n,min,max,d])=>'<label>'+n+' <output>'+ (current[k]??d)+'</output><input type="range" data-pv="'+k+'" min="'+min+'" max="'+max+'" value="'+(current[k]??d)+'"></label>').join('')+Object.entries({rotate:'自动轮播',dense:'紧凑行高',showRisk:'干涉警示',showPlace:'显示地点',motion:'动态高亮',usePins:'任务置顶'}).map(([k,n])=>'<label><input type="checkbox" data-pv="'+k+'" '+(current[k]?'checked':'')+'>'+n+'</label>').join('')+'<label>轮播秒数<input type="number" data-pv="period" min="5" max="120" value="'+current.period+'"></label><label>状态优先级<select id="pv-priority" size="6">'+current.priority.map(n=>opt(n,labels[n])).join('')+'</select><span><button id="pv-up">↑</button> <button id="pv-down">↓</button></span></label></div><div class="pv-dialog-actions"><button id="pv-reset">恢复默认</button><button id="pv-done" class="main">完成</button></div>';
+  bindClock(box);
   box.querySelector('#pv-language').value=I18n.preference;
   box.querySelector('#pv-language').onchange=e=>{I18n.set(e.target.value);if(role!=='control')set({language:e.target.value},false)};
   for(const input of box.querySelectorAll('[data-pv]'))input.oninput=()=>{const k=input.dataset.pv,value=input.type==='checkbox'?input.checked:input.type==='number'||input.type==='range'?Number(input.value):input.value;if(!input.checkValidity()||input.value==='')return;if(input.previousElementSibling?.tagName==='OUTPUT')input.previousElementSibling.value=value;set({[k]:value});
-   for(const prop of ['timeMode','overviewHours','hours'])if(prop!==k)box.querySelector('[data-pv='+prop+']').value=current[prop]
   };
   for(const [id,delta] of [['pv-up',-1],['pv-down',1]])box.querySelector('#'+id).onclick=()=>{const s=box.querySelector('#pv-priority'),i=s.selectedIndex,j=i+delta;if(i<0||j<0||j>=current.priority.length)return;const p=[...current.priority];[p[i],p[j]]=[p[j],p[i]];set({priority:p,sort:'custom'});s.innerHTML=p.map(n=>opt(n,labels[n])).join('');s.selectedIndex=j};
   box.querySelector('#pv-reset').onclick=()=>{set({...defaults});if(!root){box.close();box.remove();settings()}};
@@ -267,11 +388,12 @@ const PulseView=(()=>{
  }
  function tick(){
   if(!state||platform.tool||drag||rangeDrag||resizeDrag)return;
+  if(board&&current.autoResume&&current.timeMode==='manual'&&Date.now()-pausedAt>=current.resumeSeconds*1000&&minute()>=0&&minute()<1440&&!document.querySelector('dialog[open]')){resume();return}
   const b=bounds(),track=document.getElementById('pv-track');
   if((track&&+track.dataset.hi!==overview()[1])||b[0]!==zoomMin||b[1]!==zoomMax){chart();return}
   document.querySelectorAll('#chart .bar[data-pv-id]').forEach(el=>{const raw=state.plan.tasks.find(t=>t.id===el.dataset.pvId),group=el.dataset.pvGroup?state.plan.tasks.filter(x=>x.group===el.dataset.pvGroup):[];const t=group.find(x=>x.status===1)||raw;if(t?.status===1&&timed(t)){el.style.left=pct(Math.max(zoomMin,t.start));el.style.width=clip(t)/(zoomMax-zoomMin)*100+'%';el.style.setProperty('--pv-planned',Math.min(100,Math.max(0,(t.start+t.minutes-Math.max(zoomMin,t.start))/Math.max(.001,clip(t))*100))+'%');el.classList.toggle('pv-extended',end(t)>t.start+t.minutes);el.title=tooltip(t)+' · '+hhmm(end(t));if(el.nextElementSibling?.classList.contains('barTime'))el.nextElementSibling.textContent=Math.ceil(duration(t))+' 分';}});
   for(const el of document.querySelectorAll('[data-pv-stamp]')){const t=state.plan.tasks.find(x=>x.id===el.dataset.pvStamp);if(t?.status===1&&timed(t))el.textContent=times(t)+(end(t)>t.start+t.minutes?' · → '+hhmm(end(t)):'')}
   draw()
  }
- return {get v(){return current},compact,load,apply,set,sorted,move,bounds,widths,minute,end,duration,clip,header,navHeight,overview,bind,riskHTML,tooltip,effect,seqLabel,settings,filter,tick,hhmm}
+ return {get v(){return current},compact,load,apply,set,sorted,move,bounds,afterEdit,widths,minute,end,duration,clip,header,navHeight,overview,bind,riskHTML,tooltip,effect,seqLabel,settings,filter,tick,hhmm}
 })();

@@ -40,6 +40,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await pg.bringToFront();await pg.evaluate(()=>I18n.set('zh-CN'));await pg.waitForTimeout(370);
    const role=pg===p?'control':'board';
    await pg.screenshot({path:path.join(shots,role+'-zh.png')});
+   await pg.evaluate(()=>PulseView.set({timeMode:'auto'})); // Both synthetic warnings are in the full plan.
    for(const layout of ['team','group','task']){
     await pg.evaluate(layout=>PulseView.set({layout}),layout);await pg.waitForTimeout(180);
     const n=await pg.evaluate(()=>[...document.querySelectorAll('.gridrow:not(.axis):not(.pv-navigator) .lane')].map(el=>[!!el.querySelector('.pv-risk-all'),!!el.querySelector('.pv-risk-selected')]));
@@ -69,10 +70,10 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   await p.waitForFunction(()=>document.querySelector('#rail').clientWidth>=210&&document.querySelector('#newDay').clientWidth>150,null,{timeout:5000});
   await inspect(p,'navigation-expanded',true);
   await p.evaluate(()=>panel('rail',false));await p.click('#pv-settings');await inspect(p,'display-en',true);await p.click('#pv-done');
-  await p.evaluate(()=>panel('inspector',true));await p.click('[data-tool=ai]');await p.fill('#pv-question','risk');await p.click('#pv-ask');
+  await p.evaluate(()=>panel('inspector',true));await p.click('#pv-newtab');await inspect(p,'new-tab-en',true);await p.click('[data-open=ai]');await p.fill('#pv-question','risk');await p.click('#pv-ask');
   await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('Local query'));await inspect(p,'assistant-en',true);
-  await p.click('#pv-create');await p.fill('.pv-assistant:not([hidden]) textarea','status');
-  await p.selectOption('#pv-session','1');assert.ok((await p.innerText('#pv-chat-history')).includes('Local query'));
+  await p.click('#pv-newtab');await p.click('[data-open=ai]');await p.fill('.pv-assistant:not([hidden]) textarea','status');
+  await p.locator('[data-tool=ai]').first().click();assert.ok((await p.innerText('#pv-chat-history')).includes('Local query'));
   const id=await p.evaluate(()=>state.plan.tasks[0].id);
   await p.evaluate(()=>{const t=state.plan.tasks[0];PulseTools.meta(t)});
   await inspect(p,'warnings-en',true);await p.click('.pv-task-dialog [data-close]');

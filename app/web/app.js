@@ -193,8 +193,9 @@ function byTeam(gs){
  }
  return result
 }
-function chart(){
- if(!state||drag||platform.tool)return;
+function chart(editPreview=false){
+ if(!state||(drag&&editPreview!==true)||platform.tool)return;
+ const editing=t=>editPreview===true&&drag?.moved&&dragIncludes(drag,t);
  const p=state.plan,area=$('chart'),merged=groups(),mode='1';
  const flat=state.screen.layout==='task',lanes=state.screen.layout==='team';
  const members=new Map(merged.flatMap(g=>g.entries.map(t=>[t.id,g.entries])));
@@ -252,7 +253,7 @@ function chart(){
      const canEdit=!board&&!x.entries.some(protectedItem);
      if(!timed(x))return '<div class="pending" '+attr+' title="'+ttl+'">待排时 · '+esc(x.name)+'</div>';
      const wide=width*PulseView.clip(x)/length,tag=(x.parent?'组':'')+pad(x.index+1);
-     if(!PulseView.clip(x))return '';
+     if(!PulseView.clip(x)&&!editing(x))return '';
      return '<div data-pv-id="'+esc(x.id)+'" data-pv-group="'+esc(x.parent?x.group:'')+'" class="bar s'+x.status+PulseView.effect(x)+(canEdit?'':' fixed')+(wide<18?' short':'')+'" '+attr+(board?'':'tabindex="0" role="button"')+' title="'+ttl+'" style="left:'+pct(Math.max(zoomMin,x.start))+';width:'+PulseView.clip(x)/length*100+'%">'+(canEdit?'<i data-edge="start"></i>':'')+'<b>'+(wide>28?esc(tag+(wide>115?' '+x.name:'')):'')+'</b>'+(canEdit?'<i data-edge="end"></i>':'')+'</div>'
     }).join('');
     return '<div class="gridrow teamrow"><div class="namecell"><span class="num">'+pad(i+1)+'</span><div class="item"><strong>'+esc(t.team)+(t.number>1?'（续）':'')+'</strong><small>'+t.entries.length+' 项　已完成 '+t.entries.filter(x=>x.status===4).length+'</small></div></div><div class="lane">'  +background+PulseView.riskHTML(t.entries,t.team)+bars+'</div><div class="ops s'+fg.status+'"><div class="item"><strong title="'+esc(fg.name)+'">'+esc(fg.name)+'</strong><small>'+labels[fg.status]+'　'+esc(times(fg))+'</small></div></div></div>'
@@ -264,7 +265,7 @@ function chart(){
    const label='<div class="namecell" '+(!board?'data-action="select"':'')+'>'+(!board?'<input class="pick" type="checkbox" aria-label="选择第 '+num+' 行">':'')+grip+button+'<div class="item"><strong title="'+esc(title)+'">'+esc(t.name)+(t.pinned?' ◆':'')+(t.warning||t.risk?' ⚠':'')+'</strong><small>'+(flat&&t.family?.length>1?'<span class="shared">共享 '+esc(t.group)+'</span> ':'')+esc(teams(t.team).join('、')||'未指定分系统')+(!board?'　<em>'+esc(times(t))+'</em>':'')+(lock&&!board?'　已保护':'')+'</small></div></div>';
    let bar='';
    if(t.child)bar='<span class="subnote">共用 '+esc(times(t))+'　'+esc(t.group)+'</span>';
-   else if(timed(t)&&PulseView.clip(t)>0){
+   else if(timed(t)&&(PulseView.clip(t)>0||editing(t))){
     const w=PulseView.clip(t)/length*100,px=width*w/100,show=px>(board?145:111),at=(PulseView.end(t)-zoomMin)/length*100;
     const handle=(!board&&!lock);
     bar='<div data-pv-id="'+esc(t.id)+'" data-pv-group="'+esc(t.parent?t.group:'')+'" class="bar'+PulseView.effect(t)+(handle?'':' fixed')+(px<18?' short':'')+'" '+(board?'':'tabindex="0" role="button"')+' aria-label="'+esc(t.name+' '+times(t))+'" title="'+esc(PulseView.tooltip(t))+'" style="left:'+pct(Math.max(zoomMin,t.start))+';width:'+w+'%">'+(handle?'<i data-edge="start"></i>':'')+'<b>'+(show?esc(times(t)):px>55?t.minutes+'m':'')+'</b>'+(handle?'<i data-edge="end"></i>':'')+'</div>';

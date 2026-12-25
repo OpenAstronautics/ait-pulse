@@ -289,28 +289,59 @@ body #chart .pv-sticky .axis{height:var(--axis);min-height:var(--axis)}
  #chart .pv-nav-right #pv-now:before{content:'◎';font:16px/1 'Segoe UI Symbol',sans-serif}
 }
 @container (width < 118px){#chart .pv-nav-right :is(#pv-prev,#pv-next){display:none}}
-/* Each tool owns a persistent panel. The tool strip remains visible when folded. */
-#workspace{--tool-width:clamp(45px,calc(54px * var(--pv-tabScale,1)),72px)}
-#workspace #pv-tools{display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:0 0 var(--tool-width);width:var(--tool-width);padding:7px 4px;overflow-y:auto;scrollbar-width:none;background:var(--strip);border-left:1px solid var(--border);z-index:13}
-#pv-tools button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:7px;min-width:0;padding:8px 0;line-height:1.25;
- background:transparent;color:var(--minor);font-size:clamp(10px,calc(11px * var(--pv-tabScale,1)),13px);white-space:nowrap}
-#pv-tools svg{width:1.77em;height:1.77em;display:block}
-#pv-tools button:hover{background:var(--paper);color:var(--text)}
-#pv-tools button[aria-pressed=true]{background:var(--highlight);color:var(--teal);font-weight:600}
-#pv-tools button[aria-pressed=true]:before{content:'';position:absolute;left:-4px;top:17%;bottom:17%;width:3px;background:var(--teal);border-radius:0 3px 3px 0}
-#workspace #inspector{padding:0 13px 10px;overflow:hidden}
-#workspace #inspector>div:first-child{border-bottom:1px solid var(--border);min-height:44px}
-#workspace #inspectorLabel{margin:0;font-size:14px;font-weight:600}
+/* The right workspace follows the desktop side-panel pattern. */
+#workspace #inspector{padding:0 12px 10px;overflow:hidden;position:relative;width:min(var(--pv-inspector,390px),max(260px,calc(var(--pv-max)*.43)));background:var(--paper)}
+#workspace #inspector.pv-expanded:not(.fold){position:absolute;right:0;top:0;bottom:0;width:100%;max-width:100%;z-index:16;box-shadow:-8px 0 20px #0001}
+#workspace #inspector #pv-dock-head{display:flex;align-items:center;gap:2px;width:calc(100% + 24px);min-width:0;margin-inline:-12px;min-height:45px;padding:6px 6px 6px 8px;border-bottom:1px solid var(--border);background:var(--paper)}
+#workspace #pv-dock-head button,#workspace .pv-launch button{background:transparent;border:none;color:var(--minor);font:inherit;outline-offset:-2px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none}
+#workspace #pv-dock-head button{min-width:0;padding:4px;height:28px;border-radius:7px}
+#workspace #pv-dock-head>button{width:26px}
+#workspace #pv-dock-head button:hover,#workspace .pv-launch button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
+#pv-dock-head svg,.pv-launch svg{width:16px;height:16px;flex:none}
+#pv-tabs{position:relative;display:flex;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;gap:3px}
+#pv-expand{margin-left:auto}
+#pv-tabs .pv-page{display:flex;align-items:center;min-width:min(94px,100%);width:155px;max-width:100%;padding:0 2px;border-radius:8px;flex-shrink:1}
+#pv-tabs .chosen{background:color-mix(in srgb,var(--text) 9%,var(--paper))}
+#workspace #pv-tabs .pv-page [role=tab]{flex:1;justify-content:flex-start;gap:6px;font-size:clamp(11px,calc(12px * var(--pv-tabScale,1)),16px);white-space:nowrap}
+#workspace #pv-tabs .pv-page span,.pv-launch strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#workspace #pv-tabs .chosen [role=tab]{color:var(--text);font-weight:600}
+#workspace #pv-tabs .pv-tab-close{width:21px;height:21px;opacity:0;padding:3px}
+#workspace #pv-tabs :is(.chosen,.pv-page:hover,.pv-page:focus-within) .pv-tab-close{opacity:.88}
+#pv-tabs .pv-tab-close svg{width:13px;height:13px}
 #workspace #inspector #details{padding-top:9px}
+#workspace #inspector #pv-pane-blank{width:100%;padding-inline:6px;container-type:inline-size;display:flex}
+.pv-launch{margin:auto;width:100%;max-width:610px;padding:16px 0 48px}
+.pv-find{display:flex;align-items:center;gap:9px;padding:4px 13px;color:var(--minor);background:color-mix(in srgb,var(--text) 8%,var(--paper));border-radius:30px}
+#workspace .pv-launch .pv-find input{min-width:0;flex:1;border:0;padding:5px 0;outline:none;box-shadow:none;color:var(--text);background:transparent;height:32px}
+.pv-find:focus-within{box-shadow:0 0 0 1px var(--teal)}
+.pv-launch h3{margin:25px 2px 12px;font-size:12px;color:var(--minor);font-weight:600}
+.pv-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#workspace .pv-cards button{background:color-mix(in srgb,var(--text) 5%,var(--paper));flex-direction:column;gap:11px;font-size:12px;align-items:flex-start;justify-content:space-between;padding:13px 10px;border-radius:12px;color:var(--text);white-space:normal;min-width:0;min-height:77px;text-align:left}
+.pv-cards button span{font-weight:600;overflow-wrap:anywhere;line-height:1.35}
+@container (width < 338px){.pv-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#workspace #pv-results button{text-align:left;width:100%;gap:12px;padding:9px 8px;border-radius:9px;justify-content:flex-start;min-width:0}
+#pv-results button span{min-width:0;display:grid;gap:3px}
+#pv-results strong{color:var(--text);font-weight:500}
+#pv-results small{font-size:11px;color:var(--minor)}
 #workspace #inspector #pv-pane-handle{position:absolute;left:0;top:0;bottom:0;width:6px;cursor:col-resize;touch-action:none;z-index:3}
 #pv-pane-handle:is(:hover,:focus-visible){background:#49b6a544}
-body.pv-compact #workspace #inspector:not(.fold){right:var(--tool-width);max-width:calc(100% - var(--tool-width))}
-@media(max-width:1080px){#workspace #inspector:not(.fold){right:var(--tool-width)}}
+body.pv-compact #workspace #inspector:not(.fold){right:0}
+#workspace #inspector.pv-expanded #pv-pane-handle{display:none}
+.pv-clock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;min-width:0;border:1px solid var(--border);border-radius:9px;margin:8px 0 15px;padding:12px 13px;font-size:12px;background:var(--faint)}
+.pv-clock strong,.pv-clock small{grid-column:1/-1}
+.pv-clock strong{font-size:12px;border-top:1px solid var(--border);padding-top:8px}
+.pv-clock legend,.pv-clock small{font-weight:600;color:var(--teal);padding-inline:4px;font-size:12px}
+.pv-clock label{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.pv-clock label:has(select,input[type=number]){justify-content:space-between}
+.pv-clock input[type=number]{width:76px;min-width:0}
+.pv-clock select{max-width:100%;min-width:0}
+.pv-clock input[type=checkbox]{accent-color:var(--teal)}
+.pv-clock label:has(:disabled){opacity:.67}
+@media(max-width:650px){.pv-clock{grid-template-columns:1fr}}
+#chart .pv-nav-row .pv-following{color:var(--teal);background:var(--highlight);border-color:var(--teal)}
+#chart .pv-nav-row #pv-mode:has(option[value=manual]:checked){color:var(--text);border-color:#c58b36}
 #workspace #inspector #pv-pane-ai{display:flex;flex-direction:column;gap:6px;overflow:auto}
 #workspace #inspector .pv-assistant{padding:0;flex:1;overflow:visible}
-#inspector .pv-sessions{display:flex;gap:6px;align-items:center}
-#inspector .pv-sessions select{min-width:0;flex:1}
-#inspector .pv-sessions button{flex:none;min-width:27px;padding:3px;font-size:15px}
 #inspector .ait-assistant-head strong{display:none}
 #inspector .ait-assistant-head small{color:var(--teal);font-size:11px}
 #inspector .ait-assistant-head small:before{content:'●';font-size:9px;margin-right:6px}

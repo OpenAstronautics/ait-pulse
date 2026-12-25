@@ -7,7 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 
-VERSION = "0.5.3"
+VERSION = "0.5.4"
 PROTOCOL = "1.1"
 SCHEMA = "1.1"
 CAPABILITIES = ["task-scheduling", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]
@@ -180,14 +180,17 @@ def check_legacy_write(plan, change):
 VIEW_NUMBERS = {
     "name": (140, 1000), "ops": (95, 650), "row": (32, 170), "rail": (140, 650),
     "inspector": (200, 1000), "font": (70, 160), "controls": (70, 160), "uiScale": (70, 150),
+    "beforeMinutes": (0, 1440), "afterMinutes": (0, 1440), "spanMinutes": (30, 2880),
+    "pastMinutes": (0, 1440), "frozenLo": (-1440, 2850), "frozenHi": (-1410, 2880),
+    "resumeSeconds": (10, 3600), "padMinutes": (0, 120),
     "hours": (1, 24), "overviewHours": (0, 24), "period": (5, 120), "page": (0, 1000), "start": (-1440, 2850),
     "end": (-1410, 2880), "titleScale": (70, 160), "headerScale": (70, 160),
     "metricScale": (70, 160), "toolbarScale": (70, 160), "timeScale": (70, 160),
     "axisScale": (70, 160), "statusScale": (70, 160), "sidebarScale": (70, 160), "tabScale": (70, 160)
 }
 VIEW_ENUMS = {"layout": ("task", "group", "team"), "sort": ("source", "running", "manual", "custom", "time"),
-              "timeMode": ("auto", "day", "manual", "past"), "language": LANGUAGES}
-VIEW_BOOLS = ("rotate", "dense", "showPlace", "showRisk", "showNotes", "motion", "usePins")
+              "timeMode": ("auto", "day", "manual", "past", "relative"), "language": LANGUAGES}
+VIEW_BOOLS = ("linked", "autoResume", "autoPad", "edgePan", "rotate", "dense", "showPlace", "showRisk", "showNotes", "motion", "usePins")
 
 
 def validate_view(value):
@@ -220,6 +223,16 @@ def validate_view(value):
             raise ValueError("未知显示设置")
         result[key] = val
     if "start" in result and "end" in result and result["end"] - result["start"] < 30:
+        raise ValueError("时间视窗过短")
+    if "beforeMinutes" in result and "afterMinutes" in result:
+        total = result["beforeMinutes"] + result["afterMinutes"]
+        if total < 30 or result.get("spanMinutes", 30) > total:
+            raise ValueError("显示设置超出范围")
+        if "pastMinutes" in result and "spanMinutes" in result:
+            future = result["spanMinutes"] - result["pastMinutes"]
+            if result["pastMinutes"] > result["beforeMinutes"] or not 0 <= future <= result["afterMinutes"]:
+                raise ValueError("显示设置超出范围")
+    if "frozenLo" in result and "frozenHi" in result and result["frozenHi"] - result["frozenLo"] < 30:
         raise ValueError("时间视窗过短")
     return result
 

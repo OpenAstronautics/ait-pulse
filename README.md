@@ -13,7 +13,7 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 ## Current development candidate
 
-The 0.5.3 candidate implements independent display settings, a full-day or trailing workload overview with an independently resizable detail window, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a vertical tool strip with independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
+The 0.5.4 candidate implements independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
 
 ## What it does
 

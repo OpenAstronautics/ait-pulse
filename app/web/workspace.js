@@ -196,6 +196,7 @@ function shortcuts(e){
   if(!m.hidden){(m.dataset.owner==='context'?ctxFocus:$(m.dataset.owner))?.focus();dismiss();return}
   if(platform.tool)return close();
   if(drag)return cancelDrag();
+  if($('inspector')?.classList.contains('pv-expanded')){$('pv-expand').click();return}
   if(PulseView.compact()){panel('rail',false);panel('inspector',false)}
   else selectAll(false);return
  }

@@ -16,32 +16,69 @@ function startDrag(e){
  const edge=ids.length>1?'move':e.target.dataset.edge||'move';
  bar.setPointerCapture(e.pointerId);bar.focus({preventScroll:true});
  const bars=many('.bar',$('chart')).filter(b=>{const r=getRow(b);return ids.includes(r.id)||(ids.length===1&&t.group&&r.group===t.group)});
- drag={bar,bars,t,ids,rev:state.rev,pointer:e.pointerId,x:e.clientX,px,edge,moved:false,a:t.start,m:t.minutes,scroll:$('chart').scrollLeft}
+ const original=[zoomMin,zoomMax],domain=PulseView.overview();
+ drag={bar,bars,t,ids,items:list,original,viewport:original,baseDomain:domain,domain,offset:0,
+  anchor:zoomMin+(e.clientX-lane.getBoundingClientRect().left)/px,rev:state.rev,pointer:e.pointerId,x:e.clientX,px,edge,moved:false,a:t.start,m:t.minutes,scroll:$('chart').scrollLeft}
 }
 function moveDrag(e){
  if(!drag||e.pointerId!==drag.pointer)return;
  if(drag.sort){moveRow(e);return}
- const {bar,t,x,px,edge,ids}=drag;
- if(Math.abs(e.clientX-x)<=4&&!drag.moved)return;
- drag.moved=true;
- const step=e.altKey?1:+$('snap').value;
- let delta=Math.round((e.clientX-x+$('chart').scrollLeft-drag.scroll)/px/step)*step;
+ const d=drag;
+ if(Math.abs(e.clientX-d.x)<=4&&!d.moved)return;
+ if(!d.moved){
+  // The chart itself survives a range redraw. Its individual task bars do not.
+  $('chart').setPointerCapture(d.pointer);
+  d.moved=true;d.last=performance.now()
+ }
+ d.clientX=e.clientX;d.clientY=e.clientY;d.step=e.altKey?1:+$('snap').value;
+ cancelAnimationFrame(d.panFrame);previewDrag(d)
+}
+function previewDrag(d,now=performance.now()){
+ if(d!==drag)return;
+ const {t,edge,ids,px}=d;
+ const lane=$('chart').querySelector('.axis .lane').getBoundingClientRect();
+ const speed=PulseView.v.edgePan?clamp((Math.max(0,d.clientX-lane.right+40)-Math.max(0,lane.left+40-d.clientX))/40,-1,1):0;
+ const span=d.original[1]-d.original[0];
+ d.offset+=speed*clamp(now-d.last,0,65)/1000*Math.max(20,span*.3);d.last=now;
+ // Bound the axis to the editable day plus a little space for each handle.
+ const min=Math.min(d.original[0],-Math.ceil(span*.10));
+ const max=Math.max(d.original[1],(edge==='end'?t.start+1440:1440)+Math.ceil(span*.10));
+ d.offset=clamp(d.offset,min-d.original[0],Math.min(2880,max)-d.original[1]);
+ const start=d.original[0]+Math.round(d.offset);
+ const movedAxis=start!==d.viewport[0];
+ d.viewport=[start,start+span];d.domain=[Math.min(d.baseDomain[0],start),Math.max(d.baseDomain[1],start+span)];
+ const cursor=start+(d.clientX-lane.left)/px;
+ let delta=Math.round((cursor-d.anchor)/d.step)*d.step;
  if(edge==='start'){
-  drag.a=clamp(t.start+delta,Math.max(0,t.start+t.minutes-1440),Math.min(1439,t.start+t.minutes-1));drag.m=t.start+t.minutes-drag.a
- }else if(edge==='end')drag.m=clamp(t.minutes+delta,1,1440);
+  d.a=clamp(t.start+delta,Math.max(0,t.start+t.minutes-1440),Math.min(1439,t.start+t.minutes-1));d.m=t.start+t.minutes-d.a
+ }else if(edge==='end')d.m=clamp(t.minutes+delta,1,1440);
  else{
-  const starts=ids.map(id=>task(id).start);
-  drag.a=t.start+clamp(delta,-Math.min(...starts),1439-Math.max(...starts))
+  const starts=d.items.map(x=>x.start);
+  d.a=t.start+clamp(delta,-Math.min(...starts),1439-Math.max(...starts))
  }
- delta=drag.a-t.start;
- for(const el of drag.bars){
-  const r=getRow(el);el.classList.add('active');el.style.left=pct(r.start+delta);el.style.width=(edge==='move'?r.minutes:drag.m)*100/(zoomMax-zoomMin)+'%'
+ delta=d.a-t.start;
+ if(movedAxis){
+  const top=$('chart').scrollTop;chart(true);$('chart').scrollTop=top;
+  d.bars=many('.bar',$('chart')).filter(el=>dragIncludes(d,getRow(el)))
  }
- $('guide').hidden=false;$('guide').textContent=(ids.length>1?ids.length+' 项　'+(delta>0?'+':'')+delta+' 分钟　':'')+hh(drag.a)+' – '+hh(drag.a+drag.m);
- $('guide').style.left=clamp(e.clientX-100,8,innerWidth-295)+'px';$('guide').style.top=Math.max(5,e.clientY-50)+'px'
+ for(const el of d.bars){
+  const r=getRow(el),a=r.start+delta,b=a+(edge==='move'?r.minutes:d.m);
+  el.classList.add('active');el.style.left=pct(Math.max(a,start));
+  el.style.width=Math.max(0,Math.min(b,start+span)-Math.max(a,start))*100/span+'%';
+  el.hidden=b<=start||a>=start+span
+ }
+ $('guide').hidden=false;
+ $('guide').textContent=(ids.length>1?ids.length+' '+I18n.t('项')+'　'+(delta>0?'+':'')+delta+' min　':'')+hh(d.a)+' – '+hh(d.a+d.m);
+ $('guide').style.left=clamp(d.clientX-100,8,innerWidth-295)+'px';$('guide').style.top=Math.max(5,d.clientY-50)+'px';
+ if(speed)d.panFrame=requestAnimationFrame(ts=>previewDrag(d,ts))
+}
+function dragIncludes(d,r){
+ return !!r&&(d.ids.includes(r.id)||(d.t.group&&d.t.group===r.group&&d.ids.length===1)||(r.parent&&r.entries.some(x=>d.ids.includes(x.id))))
 }
 function finishDrag(){
- const d=drag;drag=null;$('guide').hidden=true;
+ const d=drag;cancelAnimationFrame(d.panFrame);
+ if($('chart').hasPointerCapture(d.pointer))$('chart').releasePointerCapture(d.pointer);
+ drag=null;$('guide').hidden=true;
  if(d.sort){cancelAnimationFrame(d.raf);d.line?.classList.remove('dropBefore','dropAfter');d.bar.closest('.gridrow')?.classList.remove('sorting')}
  if(d.bar.hasPointerCapture(d.pointer))d.bar.releasePointerCapture(d.pointer);
  if(pending){const p=pending;pending=null;accept(p)}
@@ -56,7 +93,11 @@ async function commitDrag(e){
  if(d.sort){if(d.valid)PulseView.move(d.ids,d.to);return}
  if(d.a===d.t.start&&d.m===d.t.minutes){chart();return}
  const ok=d.ids.length>1?await batch('shift',d.ids,{delta:d.a-d.t.start},d.rev):await send('move',{id:d.t.id,start:d.a,minutes:d.m},d.rev);
- if(!ok)chart()
+ if(!ok){chart();return}
+ const delta=d.a-d.t.start;
+ const starts=d.items.map(x=>x.start+delta);
+ const ends=d.items.map(x=>x.start+delta+(d.edge==='move'?x.minutes:d.m));
+ PulseView.afterEdit(Math.min(...starts),Math.max(...ends),d.viewport,d.domain)
 }
 function keysChart(e){
  if(!editable())return;
@@ -147,7 +188,7 @@ function initWorkspace(){
  $('chart').onpointerdown=startDrag;$('chart').onpointermove=moveDrag;$('chart').onpointerup=commitDrag;$('chart').onpointercancel=cancelDrag;$('chart').onkeydown=keysChart;
  $('chart').onscroll=dismiss;window.addEventListener('blur',cancelDrag);
  window.addEventListener('resize',()=>{if(PulseView.compact()&&!$('rail').inert&&!$('inspector').inert)panel('inspector',false)});
- document.addEventListener('pointerdown',e=>{if(PulseView.compact()&&!e.target.closest('aside,#pv-tools,#detailsToggle,#railToggle,#dropdown')){panel('rail',false);panel('inspector',false)}});
+ document.addEventListener('pointerdown',e=>{if(PulseView.compact()&&!e.target.closest('aside,#detailsToggle,#railToggle,#dropdown')){panel('rail',false);panel('inspector',false)}});
  $('linkInfo').onclick=()=>platform.open('settings',{tab:'connect'});
  api('/api/connection').then(d=>{$('linkInfo').textContent=d.remote?'中心 · '+(d.person||'待配对'):'单机模式　·　连接与协同'}).catch(()=>{});
  platform.channel.onmessage=e=>{if(e.data.action==='visit')visit(e.data.sid);if(e.data.action==='reload')location.reload()};

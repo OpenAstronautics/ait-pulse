@@ -887,7 +887,7 @@ const I18n=(()=>{
  "启动失败。请检查 WebView2 和安装目录。": "Startup failed. Check WebView2 and the installation folder.",
  "找不到程序目录": "Program directory not found",
  "找不到当前用户目录": "Current user directory not found",
- "使用说明 · AIT Pulse 0.5.3": "User guide · AIT Pulse 0.5.3",
+ "使用说明 · AIT Pulse 0.5.4": "User guide · AIT Pulse 0.5.4",
  "全局干涉": "All teams",
  "局部干涉": "Selected teams",
  "画布预览": "Preview canvas",
@@ -1051,6 +1051,22 @@ const I18n=(()=>{
   "显示设置": "Display settings",
   "时间视窗": "Time window"
 });
+ Object.assign(en,{
+  "现场指挥":"Live control","即将执行":"Upcoming","历史回顾":"Review","精细调度":"Fine tuning","全天计划":"Full day",
+  "时间轴与跟随":"Timeline and tracking","快捷预设":"Preset","跟随中":"Following","已暂停跟随":"Paused",
+  "负载总览":"Workload overview","之前（小时）":"Hours before now","之后（小时）":"Hours after now",
+  "图表显示范围":"Chart window","保持当前时间位置一致":"Align current time across both scales",
+  "显示总时长（小时）":"Window length (hours)","自动跟随当前时间":"Follow the current time",
+  "暂停后自动恢复跟随":"Automatically resume after a pause","恢复等待（秒）":"Resume after (seconds)",
+  "任务编辑":"Task editing","自动预留编辑空间":"Leave room around tasks","单侧留白（分钟，0 为自动）":"Margin per side (minutes, 0 for auto)",
+  "拖动到边缘时自动滚动":"Scroll when dragging near the edge","视窗":"Window","自定义":"Custom",
+  "当前时间不在此测试日内":"The current time falls outside this test day.",
+  "右侧标签栏":"Side panel tabs","关闭标签页":"Close tab","展开面板":"Expand panel","还原宽度":"Restore panel width",
+  "收起右栏":"Hide side panel","搜索任务或工具":"Search tasks or tools","打开":"Open","新标签页":"New tab",
+  "侧边聊天":"Side chat","搜索结果":"Search results","最近打开":"Recent","切换到标签页":"Switch to tab",
+  "查看所选任务":"Show selected task","没有匹配结果":"No matching results","项":"items",
+  "点击右侧新标签页中的侧边聊天打开 AI 对话。模型由用户显式配置；默认只执行本地查询。":"Open a new tab and choose Side chat. Queries stay local unless you configure a model."
+ });
  const catalogs={'zh-CN':{},en};
  const hasHost=typeof platform!=='undefined',path=location.pathname;
  const role=['/standalone','/boardprefs'].includes(path)?'standalone':path==='/board'||!hasHost?'board':path==='/manager'?'manager':'control';

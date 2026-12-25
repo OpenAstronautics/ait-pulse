@@ -39,8 +39,8 @@ with tempfile.TemporaryDirectory(prefix='pulse-mcp-') as tmp:
   payload='\n'.join(json.dumps(x) for x in messages)+'\n'
   result=subprocess.run([str(app/'runtime/python.exe'),'-B',str(app/'mcp.py')],input=payload.encode(),capture_output=True,env=env,check=True,timeout=15)
   replies=[json.loads(s) for s in result.stdout.splitlines()]
-  assert replies[0]['result']['serverInfo']['version']=='0.5.0'
+  assert replies[0]['result']['serverInfo']['version']=='0.5.1'
   assert len(replies[1]['result']['tools'])==2
-  snap=json.loads(replies[2]['result']['content'][0]['text']);assert snap['contract']['version']=='0.5.0' and 'plan' in snap and 'log' not in snap
+  snap=json.loads(replies[2]['result']['content'][0]['text']);assert snap['contract']['version']=='0.5.1' and 'plan' in snap and 'log' not in snap
   print('MCP initialize, tools/list, authorized read-only TLS snapshot PASS')
  finally:worker.terminate();worker.wait()

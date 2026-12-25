@@ -76,7 +76,7 @@ function keysChart(e){
 let dirty=false,activeOptions=platform.initial;
 function markDirty(on){if(!platform.tool||dirty===on)return;dirty=on;if(platform.desktop)platform.run(on?'dirty':'clean')}
 function toolClean(){markDirty(false)}
-function switchable(){if(!dirty)return true;if(!confirm('放弃窗口中未保存的内容？'))return false;toolClean();return true}
+function switchable(){if(!dirty)return true;if(!I18n.confirm('放弃窗口中未保存的内容？'))return false;toolClean();return true}
 function newDay(d){
  const p=state.plan,copyMode=d.copy;
  modal('新建测试日', '<p>'+(copyMode?'从 '+esc(planLabel(p))+' 复制任务。清空状态、实际起止与校时，请重新核对位置。':'先建草稿，核对完工作内容再设为现场。')+'</p>'+
@@ -133,8 +133,8 @@ async function retarget(d){
 }
 function initWorkspace(){
  $('railToggle').onclick=()=>panel('rail');$('detailsToggle').onclick=()=>panel('inspector');$('inspectorClose').onclick=()=>panel('inspector',false);
- for(const k of ['rail','inspector'])panel(k,innerWidth>=1200);
- api('/api/window').then(x=>{for(const k of ['rail','inspector'])panel(k,innerWidth>=1200&&x[k]!==false);window.panelsReady=true}).catch(()=>{});
+ for(const k of ['rail','inspector'])panel(k,!PulseView.compact());
+ api('/api/window').then(x=>{for(const k of ['rail','inspector'])panel(k,!PulseView.compact()&&x[k]!==false);window.panelsReady=true}).catch(()=>{});
  $('railProfile').onclick=()=>handleMenu('presets');$('railSettings').onclick=()=>handleMenu('appearance');$('railImport').onclick=()=>handleMenu('load');
  $('folder').onchange=$('dayFilter').oninput=listDays;$('newDay').onclick=()=>platform.open('plan');
  $('navBack').onclick=()=>{if(trailPos)visit(historyTrail[--trailPos],true)};$('navForward').onclick=()=>{if(trailPos+1<historyTrail.length)visit(historyTrail[++trailPos],true)};
@@ -146,8 +146,8 @@ function initWorkspace(){
  $('chart').onclick=clickChart;$('chart').ondblclick=e=>{const t=getRow(e.target);if(t&&e.target.closest('.namecell')&&!e.target.closest('button,input')){focusId=t.id;panel('inspector',true);renderDetails()}};
  $('chart').onpointerdown=startDrag;$('chart').onpointermove=moveDrag;$('chart').onpointerup=commitDrag;$('chart').onpointercancel=cancelDrag;$('chart').onkeydown=keysChart;
  $('chart').onscroll=dismiss;window.addEventListener('blur',cancelDrag);
- window.addEventListener('resize',()=>{if(innerWidth<1200&&!$('rail').inert&&!$('inspector').inert)panel('inspector',false)});
- document.addEventListener('pointerdown',e=>{if(innerWidth<1200&&!e.target.closest('aside,#detailsToggle,#railToggle,#dropdown')){panel('rail',false);panel('inspector',false)}});
+ window.addEventListener('resize',()=>{if(PulseView.compact()&&!$('rail').inert&&!$('inspector').inert)panel('inspector',false)});
+ document.addEventListener('pointerdown',e=>{if(PulseView.compact()&&!e.target.closest('aside,#detailsToggle,#railToggle,#dropdown')){panel('rail',false);panel('inspector',false)}});
  $('linkInfo').onclick=()=>platform.open('settings',{tab:'connect'});
  api('/api/connection').then(d=>{$('linkInfo').textContent=d.remote?'中心 · '+(d.person||'待配对'):'单机模式　·　连接与协同'}).catch(()=>{});
  platform.channel.onmessage=e=>{if(e.data.action==='visit')visit(e.data.sid);if(e.data.action==='reload')location.reload()};

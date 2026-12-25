@@ -1,7 +1,7 @@
 param([string[]]$Products=@('control','standalone','manager'),[switch]$RunTests,[switch]$CheckDesktop)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$env:PULSE_BUILD=if($env:PULSE_BUILD){$env:PULSE_BUILD}else{'0.5.0-public'}
+$env:PULSE_BUILD=if($env:PULSE_BUILD){$env:PULSE_BUILD}else{'0.5.1-public'}
 node bundle.mjs
 if($LASTEXITCODE){throw 'shared frontend build failed'}
 New-Item -Force -Type Directory -Path 'binaries'|Out-Null

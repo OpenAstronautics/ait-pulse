@@ -87,3 +87,167 @@ body.version-view #versionCard{display:flex;flex-direction:column;min-height:100
 #newTeamOptions,#preset_teamOptions{width:100%;resize:vertical;min-height:54px;line-height:1.55}
 #teams:empty{display:none}
 #teams button.chosen{color:var(--teal);border-color:var(--teal);background:var(--highlight)}
+
+/* The root contracts in ait-ui use logical CSS pixels, including when scaled. */
+body.ait-fit-window{--ait-zoom:var(--pv-uiScale,1);--pv-max:calc(100dvw / var(--ait-zoom));height:calc(100dvh / var(--ait-zoom));width:var(--pv-max);min-width:0}
+body.ait-fit-window :is(.canvas,main,#workspace,#body,#configPage article,.settingsInner,.adminBody,.adminBody section,#boardPage article,.pv-tab-panel){min-width:0;min-height:0}
+body.ait-fit-window #mainBar{gap:6px;max-width:100%;padding-inline:8px;overflow:hidden}
+#mainBar #appName,.boardTitle{min-width:0;flex:0 1 auto}
+#mainBar #native,.ait-window-buttons,#mainBar nav,#mainBar>button:not(#appName){flex:none}
+#mainBar #native{margin-right:0}
+#workbar{overflow:auto;scrollbar-width:thin;flex:none;max-width:100%;height:auto;flex-wrap:nowrap}
+#workbar :is(button,.clocks,.clocks>div,.logo),#options button,footer button{flex:none;white-space:nowrap}
+#workbar .boardTitle{min-width:110px;overflow:hidden}
+#workbar .boardTitle>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#workbar .clocks strong{font-size:clamp(13px,1.45vw,22px);white-space:nowrap}
+#workbar .clocks span{white-space:nowrap}
+#workspace main{container-type:inline-size;min-width:0;flex:1}
+#workspace #rail{width:min(var(--pv-rail,220px),calc(var(--pv-max)*.31));overflow:auto}
+#rail .dayNav{width:100%;height:100%;min-height:335px}
+#workspace #inspector{display:flex;flex-direction:column;width:min(var(--pv-inspector,320px),calc(var(--pv-max)*.36));min-width:0;overflow:auto;padding:9px 10px}
+#workspace #inspector :is(#pv-tabs,#details,.pv-tab-panel),#workspace #inspector>div:first-child{width:100%;min-width:0;box-sizing:border-box}
+#workspace #inspector>div:first-child{flex:none}
+#workspace #inspector .pv-tab-panel{padding:8px 2px}
+#workspace #inspector .pv-assistant{display:flex;flex-direction:column;flex:1 1 auto;overflow:auto;min-height:0}
+#inspector .ait-assistant{flex:1;min-height:330px}
+#inspector #pv-tabs{padding:4px 0}
+#inspector #pv-tabs .ait-tab button{font-size:12px;padding-inline:5px}
+#inspector :is(.pv-tab-panel pre,#details,.pv-tab-panel code){overflow-wrap:anywhere;white-space:pre-wrap}
+#workspace #inspector [hidden],#risk-legend[hidden]{display:none!important}
+body #overview,body.board #overview{gap:clamp(7px,1vw,20px);padding:5px 6px;display:flex;flex-wrap:wrap;overflow:auto;max-height:90px;scrollbar-width:thin}
+body #overview .metric{white-space:nowrap;min-width:max-content;font-size:clamp(11px,calc(1vw * var(--pv-metricScale,1)),16px)}
+body #overview .ratio{flex:1;min-width:100px}
+body #options{flex-wrap:wrap;max-height:110px;overflow:auto;scrollbar-width:thin}
+body #options :is(select,button,input){font-size:calc(12px * var(--pv-toolbarScale,1));height:auto;min-height:29px}
+body #options select{max-width:165px;width:auto}
+#chart{scrollbar-width:thin;overflow:auto}
+body #chart .pv-navigator{height:max(54px,calc(52px * var(--pv-timeScale,1)));min-height:max(54px,calc(52px * var(--pv-timeScale,1)));border:none}
+#chart .pv-navigator :is(.pv-nav-left,.pv-nav-right){align-content:center;gap:2px;overflow:auto;padding:2px;scrollbar-width:thin}
+#chart .pv-navigator :is(button,select,input){height:auto;line-height:1.25;padding:3px;flex-shrink:0}
+#chart .pv-nav-left #pv-mode{max-width:51%}
+#chart .pv-navigator .pv-nav-right input{flex:1 1 55px;min-width:50px}
+#chart .pv-track{border:0;box-shadow:inset 0 0 0 1px var(--border)}
+#chart .pv-range{max-width:calc(100% - 28px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#chart .axis .pv-risk{z-index:0}
+#chart .axis .tick,#chart .lane .bar,#chart .lane .now{z-index:2}
+#chart .lane .now{z-index:5}
+#chart .pv-risk,#risk-legend .risk-key i{--risk:#cf8a04;background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--risk) 34%,transparent) 6px 9px),color-mix(in srgb,var(--risk) 9%,transparent);border-inline:2px dashed var(--risk)}
+#chart .pv-risk-selected,#risk-legend .selected i{--risk:#a176ed;background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--risk) 36%,transparent) 6px 9px),color-mix(in srgb,var(--risk) 10%,transparent)}
+#risk-legend{display:flex;align-items:center;gap:20px;font-size:12px;line-height:1.5;padding:2px 6px 5px;flex:none;overflow-x:auto;scrollbar-width:thin}
+#risk-legend .risk-key{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+#risk-legend small{font:12px Consolas,monospace;color:var(--minor)}
+#risk-legend i{width:25px;height:13px;border-radius:2px}
+body.board #focusline{min-height:24px;padding-block:4px;white-space:nowrap;overflow:hidden}
+body.board #focusline strong{min-width:0;text-overflow:ellipsis;overflow:hidden}
+body.board #chart .gridrow .ops .pill{font-size:clamp(11px,min(calc(var(--row)*.26*var(--pv-font,1)),calc(var(--ops)*.115)),30px)}
+body.board #chart .item strong{font-size:clamp(12px,calc(var(--row)*min(.30,.25 * var(--pv-font,1))),32px)}
+body.board #chart .item small,body.board #chart .stamp{font-size:clamp(10px,calc(var(--row)*min(.21,.17 * var(--pv-font,1))),19px)}
+body #chart .axis :is(.ops,.namecell){font-size:clamp(10px,calc(12px * var(--pv-axisScale,1)),15px);overflow:hidden;white-space:normal;line-height:1.1}
+body #chart .ops :is(select,button){min-width:0}
+body #chart .ops select{flex:1}
+body.ait-fit-window footer{flex:none;overflow:auto;gap:7px;white-space:nowrap;scrollbar-width:thin}
+body.ait-fit-window dialog{color:var(--text);background:var(--paper);max-height:calc(94dvh / var(--ait-zoom));max-width:calc(96dvw / var(--ait-zoom));overflow:auto}
+body.ait-fit-window #configPage aside{overflow-y:auto;overflow-wrap:anywhere}
+.tool #configPage aside button,.adminBody nav button{white-space:normal;overflow-wrap:anywhere}
+.tool #configPage .settingsInner,.tool #body,.tool #dialog{overflow-wrap:anywhere}
+.tool #configPage .settingsInner{max-width:100%;width:100%;box-sizing:border-box}
+.tool #configPage .flex>*{max-width:100%;min-width:0}
+.tool #shade:not(.embedded) #dialog{height:100%;max-height:100%;min-height:0;max-width:100%}
+#dialog :is(#buttons,.dialogTitle),.pv-dialog-actions,.profileActions{flex-wrap:wrap;flex:none;gap:6px}
+#dialog #buttons,.pv-dialog-actions{position:sticky;bottom:0;z-index:3;background:var(--paper);padding-block:9px}
+#dialog #err:not(:empty){max-height:18vh;overflow:auto}
+.tool .dialogTitle h2,#buttons button,.pv-dialog-actions button,#body button,.settingsInner button{white-space:normal;overflow-wrap:anywhere}
+#body .flex>label,#body .flex>div,.pv-profile-container,.pv-display-grid label{min-width:0;max-width:100%}
+.pv-profile-container{overflow:hidden}
+#configPage .pv-profile-list{min-height:90px;max-height:clamp(100px,27vh,260px)}
+.pv-profile-list table{min-width:360px}
+#boardPage,.adminBody{max-width:100%;min-width:0}
+.adminBody{grid-template-columns:clamp(145px,20vw,210px) minmax(0,1fr)}
+.adminBody nav,.adminBody section,#boardPage article{overflow:auto}
+.adminBody nav{align-items:stretch}
+.adminBody section,#boardPage article{overflow-wrap:anywhere}
+.adminBody button,.boardOptions #boardPage button{white-space:normal}
+body.about-page{overflow:auto}
+body.about-page #versionCard{max-width:100%;min-height:0;overflow:auto}
+@media(max-width:1100px){
+ #workbar{gap:5px;padding-inline:5px}
+ #workbar .logo b{font-size:15px}
+ #workbar .clocks{gap:7px}
+ #workbar .clocks>div{padding-inline:6px}
+ #workbar .clocks span{font-size:11px}
+ #workbar button{font-size:12px;padding:5px}
+ .adminBody section{padding:15px}
+}
+@media(max-width:860px){
+ #mainBar #appName{flex:1;min-width:0;padding-inline:5px}
+ #mainBar nav button,#mainBar #native button{padding-inline:5px}
+ #workspace :is(#rail,#inspector):not(.fold){position:absolute;inset-block:0;z-index:11;max-width:80%;width:min(330px,45vw)}
+ body #workbar .clocks{margin-left:auto}
+ body #workbar .logo b{display:none}
+ .board:not(.boardOptions) #workbar{flex-wrap:wrap}
+ .board:not(.boardOptions) #workbar .clocks{order:5;flex-basis:100%;justify-content:space-around}
+ .board #workbar .boardTitle{flex:1}
+ .adminBody main{padding:9px}
+ #boardPage{grid-template-columns:1fr}
+}
+@media(max-width:660px){
+ .pv-display-grid{grid-template-columns:1fr}
+ .tool #configPage{grid-template-columns:135px minmax(0,1fr)}
+ #configPage .settingsInner,#configPage article,.tool #body{padding:9px}
+ .tool #configPage aside{padding:6px}
+ #configPage aside button{font-size:12px}
+ #configPage .themegrid,.tool #body .example{display:block}
+ #mainBar #appName{display:none}
+}
+@media(max-height:575px){
+ #workbar,.board #workbar{min-height:35px;padding-block:3px}
+ body #overview,body.board #overview{max-height:50px;gap:7px;padding-block:2px}
+ .board #focusline{font-size:13px}
+ #workspace main,.board:not(.boardOptions) main{overflow:auto}
+ .canvas{min-height:187px}
+ .tool #configPage aside h2{margin-block:5px}
+}
+
+body.tool #configPage article:has(#shade.embedded:not([hidden])){display:flex;flex-direction:column;overflow:hidden}
+body.tool #configPage #shade.embedded:not([hidden]){display:flex;flex:1;min-height:0;width:100%;max-height:100%;margin:0 auto;align-items:stretch}
+body.tool #configPage #dialog.embedded{display:flex;min-height:0;height:100%;max-height:100%;width:100%;flex-direction:column}
+body.tool #configPage #dialog.embedded #body{overflow:auto;flex:1;min-height:0}
+body #inspector>div:first-child button{min-width:29px;flex:none;padding:3px}
+body #inspector #inspectorLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #options :is(#sortMode,#chartMode,#filter){max-width:152px;width:auto}
+body #options #filter{min-width:100px}
+body #options #sortMode{min-width:110px}
+body #options #chartMode{min-width:112px}
+
+body.pv-compact #workbar{padding-inline:6px;gap:5px}
+body.pv-compact #workbar .clocks{gap:6px}
+body.pv-compact #workbar .clocks>div{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding-inline:6px}
+body.pv-compact #workbar .clocks span{font-size:11px;line-height:1.22}
+body.pv-compact #workbar .clocks strong{font-size:14px;line-height:1.15}
+body.pv-compact #workbar .logo b{font-size:15px}
+body.pv-compact #workbar button{font-size:12px;padding-inline:6px}
+body.pv-compact #workspace #rail,body.pv-compact #workspace #inspector{position:absolute;top:0;bottom:0;z-index:12;box-shadow:0 4px 15px #020a1824}
+body.pv-compact #workspace #rail{left:0}
+body.pv-compact #workspace #inspector{right:0}
+body.pv-compact #workspace #rail .dayNav{width:100%}
+body.pv-narrow #workbar{flex-wrap:wrap}
+body.pv-narrow #workbar .clocks{order:5;flex-basis:100%;justify-content:space-around}
+body.pv-narrow #mainBar #appName{display:none}
+body.pv-short :is(#workspace main,main){overflow:auto}
+body.pv-short .canvas{min-height:190px}
+body.pv-short #overview{gap:6px;padding-block:2px;max-height:46px}
+body.pv-short #overview .metric{font-size:11px}
+body.pv-short #overview .metric b{font-size:1.2em}
+body.pv-short #risk-legend{padding-block:0}
+body .pv-library-row{white-space:normal}
+
+body.pv-compact #workspace #rail:not(.fold){width:min(82%,var(--pv-rail,220px))}
+body.pv-compact #workspace #inspector:not(.fold){width:min(85%,var(--pv-inspector,320px))}
+body #workspace #rail .dayNav{width:100%}
+body.pv-narrow .canvas{overflow:auto}
+body #mainBar #native{flex-shrink:0}
+body #mainBar #appName{flex-shrink:1}
+body.pv-narrow #mainBar nav button{padding-inline:5px}
+body.pv-narrow #mainBar{gap:4px}
+body.pv-narrow #mainBar #native button{width:32px}
+body.pv-narrow #mainBar :is(#navBack,#navForward){display:none}

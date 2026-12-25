@@ -3,7 +3,7 @@ const platform=(()=>{
  const grant=window.__PULSE_GRANT||'',desktop=!!grant,role=location.pathname.slice(1)||'control'
  const tools=['settings','task','plan','period','importer','exporter','audit','guide','detail','position']
  const tool=tools.includes(role)?role:''
- const core=AIT.captionActions,save=['template','list','result','handover','backup']
+ const core=[...AIT.captionActions,'language'],save=['template','list','result','handover','backup']
  const allowed=AIT.roleActions(role,{control:[...core,...tools,...save,'board','full','windowed'],about:[...core,'projectsite'],manager:[...core,'about','quitmanager','traystatus',document.getElementById('elevate')?'elevate':'startcenter'],board:[...core,'full','windowed'],
  ...Object.fromEntries(['standalone','boardprefs'].map(k=>[k,[...core,'about','boardprefs','present','monitors','project','autorun','startup','full','windowed']])),
  ...Object.fromEntries(tools.map(k=>[k,[...core,'discard','dirty','clean',...(k==='exporter'?[...save,'sequencefile']:k==='settings'?['profilefile']:k==='guide'?['projectsite']:k==='importer'?['template']:[])]]))})
@@ -16,6 +16,9 @@ const platform=(()=>{
  const by=id=>document.getElementById(id)
  const initial=window.__PULSE_TOOL||JSON.parse(decodeURIComponent(location.hash.slice(1))||'{}')
  if(tool)document.body.classList.add('tool')
+ document.body.classList.add('ait-fit-window')
+ by('body')?.classList.add('ait-scroll-body')
+ by('buttons')?.classList.add('ait-actions')
  const head=by('mainBar')
  const independent=!!tool||role==='boardprefs'||role==='about'
  if(independent&&desktop){
@@ -36,7 +39,8 @@ const platform=(()=>{
  function open(kind,options={}){
   const d=JSON.stringify({sid:state?.sid||'',...options})
   if(desktop)return run(kind,d)
-  if(!window.open('/'+kind+'#'+encodeURIComponent(d),'pulse_'+kind,'popup,width=870,height=670'))note('窗口未打开，请允许弹出窗口')
+  const {width,height}=AIT.fitWindow({width:screen.availWidth,height:screen.availHeight},{width:960,height:760})
+  if(!window.open('/'+kind+'#'+encodeURIComponent(d),'pulse_'+kind,'popup,width='+width+',height='+height))note('窗口未打开，请允许弹出窗口')
  }
  let darkSystem=false
  const local=JSON.parse(document.querySelector('meta[name=appearance]')?.content||'{}')
@@ -54,9 +58,9 @@ const platform=(()=>{
   }
  }
  function apply(x){
-  if(role==='board')x=Object.fromEntries(Object.entries(x).filter(([k])=>k==='boardHours'||k==='boardTheme'||k==='language'))
+  if(role==='board')x=Object.fromEntries(Object.entries(x).filter(([k])=>k==='boardHours'||k==='boardTheme'))
   Object.assign(local,x)
-  if(x.language&&typeof I18n!=='undefined')I18n.adopt(x.language);
+  if(x.language&&typeof I18n!=='undefined'&&x.language!==I18n.preference)I18n.adopt(x.language);
   if(role==='manager'||(role==='about'&&!initial.board)){pref=local.controlTheme||'system';update()}
   else if(typeof state!=='undefined'&&state){appearance(state.prefs,display);if(!tool)render();else clocks()}
  }
@@ -71,7 +75,7 @@ const platform=(()=>{
  }
  function about(){
   if(!desktop)return AIT.info()
-  return run('about',JSON.stringify({board:display,service:!!by('elevate'),theme:pref}))
+  return run('about',JSON.stringify({board:display,language:I18n.preference,service:!!by('elevate'),theme:pref}))
  }
  if(role==='about'){
   AIT.about(by('versionCard'),()=>run('close'),()=>run('projectsite'))

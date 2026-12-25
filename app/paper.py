@@ -79,7 +79,7 @@ def parse(raw):
    t['source']=next_id;ids.add(next_id)
  return p
 def sample():
- """Build a new, isolated plan from the synthetic conservatory rehearsal."""
+ """Build a new, isolated plan from the synthetic canvas exercise."""
  folder=Path(__file__).parent/'samples'
  profile=json.loads((folder/'demo.aitprofile').read_text('utf8'))
  rows=json.loads((folder/'demo.json').read_text('utf8'))
@@ -87,13 +87,13 @@ def sample():
  p=fresh()
  p.update(title=scene.pop('name'),sample=True,**scene)
  allowed=set(team_options(p))
- for n,(time,minutes,status,name,teams,note,*slot) in enumerate(rows,1):
+ for n,row in enumerate(rows,1):
+  teams=row['teams']
   if not teams or not allowed.issuperset(teams):raise ValueError('演示任务与场景名单不一致')
-  hour,minute=map(int,time.split(':'))
-  p['tasks'].append(dict(source=n,id=uuid.uuid4().hex,name=name,team='、'.join(teams),
-                         note=f'{time}，{minutes}m，{note}',group=slot[0] if slot else '',
-                         minutes=minutes,start=hour*60+minute,status=STATES.index(status),
-                         short='',actual='',done=''))
+  hour,minute=map(int,row['time'].split(':'))
+  p['tasks'].append(dict(source=n,id=uuid.uuid4().hex,name=row['name'],team='、'.join(teams),
+                         note='',group=row['group'],minutes=row['minutes'],start=hour*60+minute,
+                         status=row['status'],short='',actual='',done='',**row['meta']))
  return p
 def excel(state,mode):
  from openpyxl.styles import PatternFill

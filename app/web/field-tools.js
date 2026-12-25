@@ -24,13 +24,21 @@ const PulseTools=(()=>{
   const body=document.createElement('section');body.id='pv-tab-panel';body.className='pv-tab-panel';$('details').after(body);
   drawTabs()
  }
- function add(type='empty'){const tab={id:++serial,type,messages:[]};tabs.push(tab);active=tab.id;drawTabs()}
+ function add(type='empty'){const tab={id:++serial,type};tabs.push(tab);active=tab.id;drawTabs()}
  function drawTabs(){
   const root=$('pv-tabs');if(!root)return;
-  root.innerHTML=tabs.map(t=>'<span class="pv-tab"><button data-tab-id="'+t.id+'" class="'+(t.id===active?'active':'')+'">'+names[t.type]+'</button><button data-tab-close="'+t.id+'" aria-label="关闭">×</button></span>').join('')+'<button id="pv-newtab" title="新标签页">＋</button>';
-  root.querySelectorAll('[data-tab-id]').forEach(b=>b.onclick=()=>{active=+b.dataset.tabId;drawTabs()});
-  root.querySelectorAll('[data-tab-close]').forEach(b=>b.onclick=()=>{tabs=tabs.filter(t=>t.id!==+b.dataset.tabClose);if(!tabs.length)tabs=[{id:++serial,type:'empty'}];if(!selected())active=tabs.at(-1).id;drawTabs()});
-  $('pv-newtab').onclick=()=>add();const t=selected();$('details').hidden=t.type!=='details';$('pv-tab-panel').hidden=t.type==='details';$('popDetail').hidden=t.type!=='details';if(t.type!=='details')renderTab(t)
+  AIT.dockTabs(root,{items:tabs.map(t=>({id:String(t.id),title:I18n.t(names[t.type])})),active:String(active),
+    addLabel:I18n.t('新标签页'),closeLabel:I18n.t('关闭'),addId:'pv-newtab',
+    onSelect:id=>{active=+id;drawTabs()},onAdd:()=>add(),
+    onClose:id=>{
+      const removed=tabs.find(t=>t.id===+id);
+      if(removed?.host){AIT.release(removed.host);removed.session.clear();removed.host.remove()}
+      tabs=tabs.filter(t=>t!==removed);if(!tabs.length)tabs=[{id:++serial,type:'empty'}];
+      if(!selected())active=tabs.at(-1).id;drawTabs()
+    }});
+  for(const tab of tabs)if(tab.host){tab.host.hidden=tab.id!==active;tab.host.inert=tab.host.hidden}
+  const t=selected();$('inspectorLabel').textContent=t.type==='details'&&typeof selectedTasks==='function'&&state&&selectedTasks().length>1?'批量选择':names[t.type];$('details').hidden=t.type!=='details';$('pv-tab-panel').hidden=['details','ai'].includes(t.type);
+  $('popDetail').hidden=t.type!=='details';if(t.type!=='details')renderTab(t)
  }
  async function loadLibrary(){try{lib=await api('/api/library')}catch(e){note(e.message)}}
  function library(root){
@@ -40,19 +48,29 @@ const PulseTools=(()=>{
   $('pv-addlib').onclick=async()=>{const items=lib.filter(x=>libSelected.has(x.id));if(!items.length)return note('请选择测试项目');if(!capable('test-library'))return note('当前中心需要升级');if(await send('libraryAdd',{items})){libSelected.clear();list()}};
   loadLibrary().then(()=>{if(root.isConnected&&$('pv-librows'))list()})
  }
- function summary(){if(!state)return '';const counts=labels.map((s,i)=>s+' '+state.plan.tasks.filter(t=>t.status===i).length);return counts.join(' · ')}
+ function summary(){if(!state)return '';const counts=labels.map((s,i)=>I18n.t(s)+' '+state.plan.tasks.filter(t=>t.status===i).length);return counts.join(' · ')}
  function question(q){
-  if(/风险|干涉|冲突|risk|conflict/i.test(q))return state.plan.tasks.filter(t=>t.risk||t.warning).map(t=>t.name+' · '+(t.risk?.reason||t.warning)).join('\n')||'当前计划没有登记干涉警示。';
-  if(/运行|等待|running|pending/i.test(q))return state.plan.tasks.filter(t=>t.status===1).map(t=>t.name+' · '+PulseView.seqLabel(t.sequenceState)).join('\n')||'当前没有进行中的任务。';
+  if(/风险|干涉|冲突|risk|conflict/i.test(q))return state.plan.tasks.filter(t=>t.risk||t.warning).map(t=>t.name+' · '+(t.risk?.reason||t.warning)).join('\n')||I18n.t('当前计划没有登记干涉警示。');
+  if(/运行|等待|running|pending/i.test(q))return state.plan.tasks.filter(t=>t.status===1).map(t=>t.name+' · '+I18n.t(PulseView.seqLabel(t.sequenceState))).join('\n')||I18n.t('当前没有进行中的任务。');
   return summary()
  }
  function chat(root,t){
-  t.messages??=[];t.config??={endpoint:'',model:'',credential:'',include:false};root.innerHTML='<h3>AI 对话</h3><p>本地查询可以汇总当前场次、运行任务和干涉警示。配置模型后，可选择向模型发送当前场次摘要。</p><details><summary>模型连接</summary><label>OpenAI-compatible endpoint<input id="pv-endpoint" type="url"></label><label>Model<input id="pv-model"></label><label>API key<input id="pv-key" type="password" autocomplete="off"></label><label><input type="checkbox" id="pv-context">允许发送当前场次摘要</label></details><div class="pv-chat" id="pv-chat-history" data-user-content></div><textarea id="pv-question" rows="3" placeholder="询问任务状态、当前负荷或潜在干涉"></textarea><button class="main" id="pv-ask">发送</button>';
-  for(const [id,key] of [['pv-endpoint','endpoint'],['pv-model','model'],['pv-key','credential']]){const input=$(id);input.value=t.config[key];input.oninput=()=>t.config[key]=input.value}$('pv-context').checked=t.config.include;$('pv-context').onchange=e=>t.config.include=e.target.checked;
-  const repaint=()=>$('pv-chat-history').innerHTML=t.messages.map(x=>'<p class="'+x.role+'">'+esc(x.text)+'</p>').join('');repaint();
-  $('pv-ask').onclick=async()=>{const q=$('pv-question').value.trim();if(!q||t.busy)return;const endpoint=$('pv-endpoint').value.trim(),model=$('pv-model').value.trim(),credential=$('pv-key').value,include=$('pv-context').checked;t.messages.push({role:'user',text:q});$('pv-question').value='';repaint();t.busy=true;
-   try{let answer;if(endpoint){if(!model)return note('请输入模型名称');const result=await api('/api/assistant',{endpoint,model,credential,question:q,context:include?summary():'',history:t.messages.slice(-21,-1).map(m=>({role:m.role,text:m.text.slice(0,8000)}))});answer=result.answer}else answer='[本地查询] '+question(q);t.messages.push({role:'assistant',text:answer})}catch(e){t.messages.push({role:'assistant',text:e.message})}finally{t.busy=false;if(selected()===t&&$('pv-chat-history'))repaint()}}
+  if(!t.host){
+   t.host=document.createElement('section');t.host.className='pv-tab-panel pv-assistant';root.after(t.host);
+   t.session=AIT.createAssistantSession({
+    local:({question:q})=>'['+I18n.t('本地查询')+'] '+question(q),
+    context:summary,
+    remote:async({question,context,history,signal},connection)=>(await api('/api/assistant',{...connection,question,context:context||'',history},{signal})).answer
+   })
+  }
+  const labels={title:'AI 对话',description:'默认在本机查询。启用模型后，提问及本次模型会话记录会发往所填地址。',connection:'模型连接',
+   endpoint:'模型端点（兼容 OpenAI）',model:'模型名称',credential:'接口密钥',optIn:'允许发送当前场次摘要',
+   prompt:'询问任务状态、当前负荷或潜在干涉',send:'发送',cancel:'取消',clear:'清空对话',busy:'正在生成…',user:'我',assistant:'助手',local:'本地查询',remote:'外部模型',
+   error:'模型请求失败，请检查地址、模型和授权。',missingModel:'请输入模型名称'};
+  for(const k in labels)labels[k]=I18n.t(labels[k]);
+  AIT.assistant(t.host,t.session,labels,t.prefix??=(tabs.some(x=>x!==t&&x.prefix==='pv')?'pv-'+t.id:'pv'))
  }
+ window.addEventListener('pulse-locale',()=>{if($('pv-tabs'))drawTabs()});
  function renderTab(t){
   const root=$('pv-tab-panel');if(t.type==='empty'){
    root.innerHTML='<h3>打开</h3><div class="pv-launcher">'+['details','ai','library','summary','history'].map(k=>'<button data-open-tab="'+k+'">'+names[k]+'</button>').join('')+'</div>';

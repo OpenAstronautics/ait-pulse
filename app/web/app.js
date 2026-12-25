@@ -140,11 +140,19 @@ function groups(){
  return list
 }
 function match(t){
- return (!$('search').value||[t.name,t.short,t.team,t.note].join(' ').toLowerCase().includes($('search').value.toLowerCase()))&&(!$('unit').value||teams(t.team).includes($('unit').value))&&($('filter').value===''||String(t.status)===$('filter').value)
+ return (!$('search').value||[t.name,I18n.sampleLabel(t.name),t.short,t.team,t.note].join(' ').toLowerCase().includes($('search').value.toLowerCase()))&&(!$('unit').value||teams(t.team).includes($('unit').value))&&($('filter').value===''||String(t.status)===$('filter').value)
 }
 const pct=n=>(100*(n-zoomMin)/(zoomMax-zoomMin))+'%';
 function overview(){
  const p=state.plan,tot=p.tasks.length,count=labels.map((_,i)=>p.tasks.filter(t=>t.status===i).length);
+ let legend=$('risk-legend');
+ if(!legend){legend=document.createElement('div');legend.id='risk-legend';$('overview').after(legend)}
+ const warnings=p.tasks.filter(t=>t.risk&&timed(t));legend.hidden=!PulseView.v.showRisk||!warnings.length;
+ if(!legend.hidden)legend.innerHTML=['all','selected'].map(scope=>{
+   const affected=warnings.filter(t=>t.risk.scope===scope);if(!affected.length)return '';
+   const list=affected.map(t=>times(t)+' · '+(scope==='all'?'':t.risk.teams.join(' / ')+' · ')+t.name+' · '+t.risk.reason).join('\n');
+   return '<span class="risk-key '+scope+'" title="'+esc(list)+'"><i></i>'+(scope==='all'?'全局干涉':'局部干涉')+' × '+affected.length+' <small>'+esc(times(affected[0]))+(scope==='selected'?' · '+esc(affected[0].risk.teams.join(' / ')):'')+'</small></span>'
+ }).join('');
  if(board)$('title').textContent=[p.day.replaceAll('-','.'),p.model||'型号待确认',PulseView.v.showPlace?p.place:''].filter(Boolean).join(' · ');$('demoMark').hidden=!p.sample;
  if(board)$('subtitle').textContent=[p.stage,dated(beijing())!==p.day?'非今日计划':''].filter(Boolean).join('　 /　');
  $('overview').innerHTML='<div class="metric">任务总数 <b>'+tot+'</b></div>'+labels.map((v,i)=>'<div class="metric s'+i+'"><i></i>'+v+' <b>'+count[i]+'</b></div>').join('')+'<div class="ratio"><div>完成率<strong>'+(tot?Math.round(count[4]/tot*100)+'%':'—')+'</strong></div><div class="track"><div style="width:'+(tot?count[4]/tot*100:0)+'%"></div></div></div>';
@@ -200,8 +208,8 @@ function chart(){
  [zoomMin,zoomMax]=PulseView.bounds();
  let width=PulseView.widths(area);
  if(board){
-  const available=Math.max(85,area.clientHeight-parseFloat(getComputedStyle(area).getPropertyValue('--axis'))-60);
-  const size=Math.max(2,Math.min(40,Math.floor(available/(PulseView.v.row||Math.max(54,parseFloat(getComputedStyle(document.body).fontSize)*(state.screen.dense?1.76:2.85)+4)))));
+  const available=Math.max(85,area.clientHeight-parseFloat(getComputedStyle(area).getPropertyValue('--axis'))-Math.max(54,Math.ceil(52*PulseView.v.timeScale/100))-9);
+  const size=Math.max(1,Math.min(40,Math.floor(available/Math.max(48,PulseView.v.row||Math.max(54,parseFloat(getComputedStyle(document.body).fontSize)*(state.screen.dense?1.76:2.85)+4)))));
   const active=flat&&PulseView.v.sort!=='source'?displayRows.filter(t=>t.status===1).length:0;
   const pinned=displayRows.length>size&&active<size?active:0,room=size-pinned;
   pages=Math.max(1,Math.ceil((displayRows.length-pinned)/room));
@@ -261,7 +269,7 @@ function chart(){
    if(board)ops='<div><div class="pill">'+labels[t.status]+'</div><div class="stamp" data-pv-stamp="'+esc(t.id)+'">'+esc(times(t))+'</div>'+(t.done?'<div class="stamp">完成 '+esc(t.done.slice(11,16))+'</div>':'')+'</div>';
    else if(group)ops='<button data-action="expand">分项状态 '+t.n+'/'+t.entries.length+'</button><button data-action="edit">编辑时段</button>';
    else ops='<select aria-label="执行状态" '+(state.kind==='live'?'':'disabled')+'>'+labels.slice(0,state.contract?7:5).map((l,n)=>opt(n,l,t.status===n)).join('')+'</select><button data-action="more" class="menu" title="本行操作">•••</button>';
-   return '<div class="gridrow s'+t.status+(t.child?' child':'')+'" data-row="'+i+'" tabindex="'+(board?-1:0)+'" data-id="'+t.id+'">'+label+'<div class="lane">'+(t.child?'':background)+PulseView.riskHTML(t.entries)+bar+'</div><div class="ops">'+ops+'</div></div>'
+   return '<div class="gridrow s'+t.status+(t.child?' child':'')+'" data-row="'+i+'" tabindex="'+(board?-1:0)+'" data-id="'+t.id+'">'+label+'<div class="lane">'+(t.child?'':background)+PulseView.riskHTML(t.child?[t]:t.entries)+bar+'</div><div class="ops">'+ops+'</div></div>'
  }).join('');
  area.innerHTML=header+(body||'<div class="empty"><h2>'+(p.tasks.length?'没有符合筛选条件的任务':'等待载入当日计划')+'</h2>'+(board?'请在指挥端载入工作内容。':p.tasks.length?'<button id="resetFilter">清除筛选</button>':'请填写四列 Excel 后导入，也可以直接新增任务。<br><button class="main" id="firstLoad">导入计划</button><button id="firstDemo">体验 16 项演示</button><a class="link" id="templateHome" href="#">下载空模板</a>')+'</div>');
  if($('firstLoad')){$('templateHome').onclick=e=>{e.preventDefault();download('template')};$('firstLoad').onclick=()=>openImport();$('firstDemo').onclick=()=>replacePlan('demo')}

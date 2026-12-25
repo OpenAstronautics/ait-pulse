@@ -5,7 +5,11 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   await ready(p);await p.waitForSelector('#pv-curve');
   await p.evaluate(()=>I18n.set('zh-CN'));
   await p.click('#firstDemo');await p.waitForFunction(()=>state.plan.tasks.length===16);
-  await p.click('#open');const b=await d.get('board');await ready(b);await b.waitForSelector('#pv-curve');
+  assert.equal(await p.locator('.axis .pv-risk').count(),2);
+  await p.click('#open');const b=await d.get('board');await ready(b);await b.waitForSelector('#pv-curve');await b.evaluate(()=>I18n.set('zh-CN'));
+  await p.evaluate(()=>I18n.set('en'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='File');
+  assert.equal(await b.evaluate(()=>I18n.language),'zh-CN');
+  await p.evaluate(()=>I18n.set('zh-CN'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='文件');
   const t=await p.evaluate(()=>state.plan.tasks.find(x=>x.status===1));
   await p.evaluate(id=>send('taskMeta',{id,changes:{sequenceState:'finished',warning:'Synthetic native warning',risk:{scope:'all',teams:[],reason:'Synthetic warning'}}}),t.id);
   await b.waitForFunction(id=>state.plan.tasks.find(x=>x.id===id).sequenceState==='finished',t.id);

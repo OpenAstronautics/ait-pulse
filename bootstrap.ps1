@@ -40,7 +40,7 @@ foreach ($pair in $spec.packages.PSObject.Properties) {
     } finally { Pop-Location }
     Verify-Archive $dest $pkg
   } else {
-    if ($Offline) {
+    if ($Offline -or !$pkg.url) {
       Verify-Archive $dest $pkg
     } else {
       Write-Output "Downloading $($pkg.file) from $($pkg.url)..."
@@ -51,7 +51,7 @@ foreach ($pair in $spec.packages.PSObject.Properties) {
 }
 
 $ciArgs = @('ci', '--no-audit', '--no-fund')
-if ($Offline) { $ciArgs += '--offline' }
+if ($Offline -or !$pkg.url) { $ciArgs += '--offline' }
 npm @ciArgs
 if ($LASTEXITCODE) { throw 'npm ci failed for ait-pulse' }
 New-Item -ItemType Directory -Force host/icons | Out-Null

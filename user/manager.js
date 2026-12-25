@@ -43,7 +43,7 @@ function render(x){
   actions:t.kind==='live'?[]:[...(t.kind==='draft'?[{id:'inspect',label:'任务'}]:[]),...(['archived','trash'].includes(t.kind)?[{id:'recoverPlan',label:'还原'}]:[{id:'filePlan',label:'归档'}]),...(t.kind==='trash'?[]:[{id:'trashPlan',label:'移入回收站'}])]
  })),(sid,action)=>{
   if(action==='inspect')return refresh('inspectPlan',{sid})
-  if(action==='trashPlan'&&!confirm('移入回收站？可以还原。'))return
+  if(action==='trashPlan'&&!I18n.confirm('移入回收站？可以还原。'))return
   refresh('managePlan',{action,sid,rev:x.plans.find(t=>t.sid===sid).rev,request:crypto.randomUUID()})
  })
  const panel=$('taskPanel'),ins=x.inspection
@@ -64,7 +64,7 @@ function render(x){
      button.onclick=()=>{
       const ids=Array.from(group.querySelectorAll('input:checked'),el=>el.value)
       if(!ids.length)return note('请勾选任务')
-      if(action==='delete'&&!confirm('将选中任务移入回收站？'))return
+      if(action==='delete'&&!I18n.confirm('将选中任务移入回收站？'))return
       refresh('manageTask',{action,sid:ins.sid,rev:ins.rev,ids,request:crypto.randomUUID()})
      };group.append(button)
     }
@@ -103,8 +103,8 @@ $('issue').onclick=()=>{if(!$('person').value.trim())return note('请输入姓�
 $('backupNow').onclick=()=>refresh('backup');$('refresh').onclick=()=>refresh();
 document.addEventListener('click',e=>{
  const d=e.target.dataset;
- if(d.revoke&&confirm('撤销此终端授权并断开访问？'))refresh('revoke',{id:d.revoke});
- if(d.restore&&confirm('已暂停所有指挥操作？恢复将替换整个测试库。恢复前会创建快照。\n'+d.restore))refresh('restore',{file:d.restore})
+ if(d.revoke&&I18n.confirm('撤销此终端授权并断开访问？'))refresh('revoke',{id:d.revoke});
+ if(d.restore&&I18n.confirm('已暂停所有指挥操作？恢复将替换整个测试库。恢复前会创建快照。\n'+d.restore))refresh('restore',{file:d.restore})
 });
 
 function stopped(message){tray('stopped');
@@ -153,7 +153,7 @@ $('serviceQuery').onclick=async()=>{
  catch(e){note(e.message)}
 };
 $('serviceStop').onclick=async()=>{
- if(!confirm('停止用户中心会中断所有远程指挥和大厅，继续？'))return;
+ if(!I18n.confirm('停止用户中心会中断所有远程指挥和大厅，继续？'))return;
  paused=true;$('serviceStop').disabled=true;
  try{
    await api('service',{cmd:'stop'});

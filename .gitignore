@@ -18,6 +18,8 @@ remove-*.nsh
 setup-*.nsi
 *.log
 qa/case*/
+/qa/local-*/
+/qa/tmp*/
 qa/*.png
 qa/*.xlsx
 qa/*.json

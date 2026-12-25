@@ -3,7 +3,7 @@ const folders=()=>[...new Set(state.days.map(x=>x.workspaceName||'默认工作�
 function planAction(day,k){
  const x=state.days.find(a=>a.sid===day)
  if(!x||x.kind==='live')return
- if(k==='trashPlan'&&!confirm('移入回收站？可以从左侧回收站还原。'))return
+ if(k==='trashPlan'&&!I18n.confirm('移入回收站？可以从左侧回收站还原。'))return
  api('/api/change',{sid:day,op:k,rev:x.rev,kind:x.kind,run:state.run,request:crypto.randomUUID()}).then(()=>loadNow()).catch(e=>note(e.message))
 }
 function dayMenu(day){
@@ -45,7 +45,7 @@ function presetsPage(el,selected=''){
  for(const [i,r] of rows.entries()){r.onclick=e=>{e.preventDefault();if(e.shiftKey&&anchor>=0){for(let n=Math.min(anchor,i);n<=Math.max(anchor,i);n++)chosen.add(rows[n].dataset.id)}else{if(chosen.has(r.dataset.id))chosen.delete(r.dataset.id);else chosen.add(r.dataset.id);anchor=i}paint()};r.ondblclick=()=>change(r.dataset.id);r.oncontextmenu=e=>{e.preventDefault();if(!chosen.has(r.dataset.id)){chosen.clear();chosen.add(r.dataset.id);paint()}menu(e,[['编辑',()=>change(r.dataset.id)],['启用',()=>save({defaultPreset:r.dataset.id},r.dataset.id,'已启用')],['删除所选',()=>removeChosen()]])}}
  $('pv-profile-all').onchange=e=>{chosen.clear();if(e.target.checked)rows.forEach(r=>chosen.add(r.dataset.id));paint()};
  function single(){if(chosen.size!==1){note('请选择一项配置');return null}return [...chosen][0]}
- function removeChosen(){if(chosen.size&&confirm('删除所选 '+chosen.size+' 项配置？'))save({presets:list.filter(x=>!chosen.has(x.id)),defaultPreset:chosen.has(pref.defaultPreset)?'':pref.defaultPreset||''},'','已删除')}
+ function removeChosen(){if(chosen.size&&I18n.confirm('删除所选 '+chosen.size+' 项配置？'))save({presets:list.filter(x=>!chosen.has(x.id)),defaultPreset:chosen.has(pref.defaultPreset)?'':pref.defaultPreset||''},'','已删除')}
  $('pv-profile-add').onclick=()=>change('');$('pv-profile-edit').onclick=()=>{const id=single();if(id)change(id)};$('pv-profile-delete').onclick=removeChosen;
  $('pv-profile-activate').onclick=()=>{const id=single();if(id&&switchable())save({defaultPreset:id},id,'已启用')};
  $('pv-profile-import').onclick=()=>$('profileInput').click();$('pv-profile-export').onclick=()=>{const id=single();if(id)saveExchange('profilefile',()=>AIT.profileFile(list.find(x=>x.id===id)))};
@@ -62,7 +62,7 @@ function presetsPage(el,selected=''){
  $('profileSelect').oninput=e=>e.stopPropagation()
  $('profileSelect').onchange=()=>change(current())
  $('newProfile').onclick=()=>{change('');$('comboName').focus()}
- $('fromPlan').onclick=()=>{if(!dirty||confirm('用当前测试日的场景信息填入表单？'))fill(state.plan)}
+ $('fromPlan').onclick=()=>{if(!dirty||I18n.confirm('用当前测试日的场景信息填入表单？'))fill(state.plan)}
  $('storeCombo').onclick=()=>{
   try{
    const values=Object.fromEntries(presetFields.map(([k])=>[k,text('preset_'+k)]))
@@ -78,7 +78,7 @@ function presetsPage(el,selected=''){
  const profileChanged=()=>text('comboName')!==(saved?.name||'')||presetFields.some(([k])=>text('preset_'+k)!==(saved?.[k]||''))
  $('defaultProfile').disabled=$('deleteProfile').disabled=$('exportProfile').disabled=!saved
  $('defaultProfile').onclick=()=>{if(!switchable())return;save({defaultPreset:pref.defaultPreset===selected?'':selected},selected,'默认配置已更新')}
- $('deleteProfile').onclick=()=>{if(confirm('删除配置「'+saved.name+'」及其未保存修改？已有计划不受影响。'))save({presets:list.filter(x=>x!==saved),defaultPreset:pref.defaultPreset===selected?'':pref.defaultPreset||''},'','配置已删除')}
+ $('deleteProfile').onclick=()=>{if(I18n.confirm('删除配置「'+saved.name+'」及其未保存修改？已有计划不受影响。'))save({presets:list.filter(x=>x!==saved),defaultPreset:pref.defaultPreset===selected?'':pref.defaultPreset||''},'','配置已删除')}
  $('importProfile').onclick=()=>$('profileInput').click()
  $('profileInput').onchange=async e=>{
   const input=e.target
@@ -108,7 +108,7 @@ function attachPresets(copyMode,ids={}){
   const item=list.find(x=>x.id===el.value)||original
   const fields=presetFields.map(([k,t,id])=>[k,t,ids[k]||id]).filter(([k])=>item[k]||k==='teamOptions'||k==='defaultTeam')
   const conflict=fields.filter(([k,,id])=>text(id)&&text(id)!==item[k])
-  if(!force&&conflict.length&&!confirm('用所选场景替换'+conflict.map(x=>x[1]).join('、')+'？取消将保留当前内容。')){
+  if(!force&&conflict.length&&!I18n.confirm('用所选场景替换'+conflict.map(x=>x[1]).join('、')+'？取消将保留当前内容。')){
    el.value=previous
    return
   }

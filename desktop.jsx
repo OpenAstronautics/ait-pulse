@@ -49,3 +49,16 @@ function caption(el,run,maximized,title){
 export {teamNames,profileFile,readProfile,readSequence,sequenceFile} from "./exchange.js"
 export {caption,captionActions,bindWindowCaption,attachDesktop,showDock,populateMenu,roleActions,bindTitleRegion,chrome,skin,about,info,records,themes,version,windowAdapter,observeSystemColor,applyDesktopTheme,parseDuration,formatDuration,scopedId}
 
+
+import {AssistantPanel,DockTabs} from "@ait/ait-ui"
+import {createAssistantSession,fitWindow} from "@ait/ait-sdk"
+function Conversation({session,labels,prefix}){
+ const snapshot=React.useSyncExternalStore(session.subscribe,session.getSnapshot)
+ return <AssistantPanel {...snapshot} prefix={prefix} labels={labels} allowContext allowRemote
+   error={snapshot.error?(snapshot.error==="model"?labels.missingModel:labels.error):undefined}
+   onSend={session.send} onCancel={session.cancel} onClear={session.clear}/>
+}
+function assistant(el,session,labels,prefix){mount(el,<Conversation session={session} labels={labels} prefix={prefix}/>)}
+function dockTabs(el,props){mount(el,<DockTabs {...props}/>)}
+function release(el){roots.get(el)?.unmount();roots.delete(el)}
+export {createAssistantSession,assistant,dockTabs,release,fitWindow}

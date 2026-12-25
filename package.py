@@ -11,7 +11,7 @@ def package(role):
  if role=='manager' and user_setup:name='AIT Pulse Server (User)'
  mutex='Local\\AITPulse.Collection.Desktop.02'+('' if role=='control' else '.'+role)
  source=Path('setup.nsi').read_text('utf-8-sig')
- head=source[:source.index('Function .onInit')].replace('AIT Pulse 0.5.0',name+' 0.5.0').replace('AIT-Pulse-0.5.0-x64-Setup.exe',f'dist\\{exe}-0.5.0-x64-Setup.exe').replace('"ProductName" "AIT Pulse"','"ProductName" "'+name+'"').replace('"FileDescription" "AIT Pulse Desktop x64"','"FileDescription" "'+name+' Desktop x64"').replace('$LOCALAPPDATA\\Programs\\AIT Pulse',('$PROGRAMFILES64\\' if admin else '$LOCALAPPDATA\\Programs\\')+name).replace('host\\icons\\icon.ico','app\\assets\\brand\\'+icons[role]+'.ico').replace('Local\\AITPulse.Collection.Desktop.02',mutex).replace('AIT-Pulse.exe',exe+'.exe').replace('打开 AIT Pulse','打开 '+name).replace('退出正在运行的 AIT Pulse','退出正在运行的 '+name).replace('Uninstall\\AITPulse','Uninstall\\'+exe.replace('-','')+('User' if role=='manager' and user_setup else ''))
+ head=source[:source.index('Function .onInit')].replace('AIT Pulse 0.5.1',name+' 0.5.1').replace('AIT-Pulse-0.5.1-x64-Setup.exe',f'dist\\{exe}-0.5.1-x64-Setup.exe').replace('"ProductName" "AIT Pulse"','"ProductName" "'+name+'"').replace('"FileDescription" "AIT Pulse Desktop x64"','"FileDescription" "'+name+' Desktop x64"').replace('$LOCALAPPDATA\\Programs\\AIT Pulse',('$PROGRAMFILES64\\' if admin else '$LOCALAPPDATA\\Programs\\')+name).replace('host\\icons\\icon.ico','app\\assets\\brand\\'+icons[role]+'.ico').replace('Local\\AITPulse.Collection.Desktop.02',mutex).replace('AIT-Pulse.exe',exe+'.exe').replace('打开 AIT Pulse','打开 '+name).replace('Launch AIT Pulse','Launch '+name).replace('Close AIT Pulse','Close '+name).replace('退出正在运行的 AIT Pulse','退出正在运行的 '+name).replace('Uninstall\\AITPulse','Uninstall\\'+exe.replace('-','')+('User' if role=='manager' and user_setup else ''))
  head+=r'''
 Var Verify
 !define APP "@TITLE@"
@@ -55,13 +55,13 @@ Section "#{APP}"
  CreateShortCut "$SMPROGRAMS\#{SH}" "$INSTDIR\#{BIN}"
  CreateShortCut "$DESKTOP\#{SH}" "$INSTDIR\#{BIN}"
  WriteRegStr #{REG} "#{UA}" "DisplayName" "#{APP}"
- WriteRegStr #{REG} "#{UA}" "DisplayVersion" "0.5.0"
+ WriteRegStr #{REG} "#{UA}" "DisplayVersion" "0.5.1"
  WriteRegStr #{REG} "#{UA}" "DisplayIcon" "$INSTDIR\#{BIN}"
  WriteRegStr #{REG} "#{UA}" "InstallLocation" "$INSTDIR"
  WriteRegStr #{REG} "#{UA}" "UninstallString" '"$INSTDIR\#{UN}"'
  Goto done
  installerror:
- MessageBox MB_OK|MB_ICONSTOP "安装失败。请检查目录权限和剩余空间，服务器版还需检查 Windows 服务及 ProgramData 中的 service.log。" /SD IDOK
+ MessageBox MB_OK|MB_ICONSTOP "$(SetupFailed)" /SD IDOK
  SetErrorLevel 21
  Abort
  done:

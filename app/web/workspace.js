@@ -22,15 +22,15 @@ async function visit(sid,travel=false){
   for(const id of v.ids||[])if(task(id))selection.add(id)
   focusId=v.focusId||'';anchorId=v.anchorId||''
   for(const k of ['filter','unit','search','zoom'])$(k).value=v[k];render();
-  $('chart').scrollTo(v.x,v.y);if(innerWidth<1200)panel('rail',false)
+  $('chart').scrollTo(v.x,v.y);if(PulseView.compact())panel('rail',false)
  }catch(e){scoped=old;note(e.message)}finally{navBusy=false}
 }
 function panel(id,show=$(id).classList.contains('fold')){
  if(drag)return;
  const other=id==='rail'?'inspector':'rail';
- if(show&&innerWidth<1200)panel(other,false);
+ if(show&&PulseView.compact())panel(other,false);
  AIT.showDock($(id),$(id==='rail'?'railToggle':'detailsToggle'),show);
- if(!platform.tool&&innerWidth>=1200&&window.panelsReady){
+ if(!platform.tool&&!PulseView.compact()&&window.panelsReady){
   clearTimeout(window.panelTimer);window.panelTimer=setTimeout(()=>api('/api/window',{rail:!$('rail').inert,inspector:!$('inspector').inert}).catch(()=>{}),240)
  }
 }
@@ -66,7 +66,7 @@ function refreshWorkspace(){
  if(!onAir()){
   $('dayNotice').innerHTML='<b>'+(editable()?'草稿 · 尚未发布':'历史回看 · 只读')+'</b><span>现场时钟与大厅仍跟随 '+esc(planLabel(state.days[0]))+'</span><span class="spacer"></span>'+(editable()&&isLead()?'<button id="publish">设为现场</button>':'')+'<button id="backLive">返回现场</button>';
   $('backLive').onclick=()=>visit('');if($('publish'))$('publish').onclick=async()=>{
-   const d=state.days[0];if(!confirm('切换大厅和所有指挥端的现场？\n原现场　'+planLabel(d)+'　未完成 '+d.left+' 项\n新现场　'+planLabel(state.plan)+'　共 '+state.plan.tasks.length+' 项\n将归档原现场并使用新场次的校时基准。'))return;
+   const d=state.days[0];if(!I18n.confirm('切换大厅和所有指挥端的现场？\n原现场　'+planLabel(d)+'　未完成 '+d.left+' 项\n新现场　'+planLabel(state.plan)+'　共 '+state.plan.tasks.length+' 项\n将归档原现场并使用新场次的校时基准。'))return;
    if(await send('publish',{liveRev:d.rev,liveId:d.sid}))visit('')
   }
  }
@@ -113,7 +113,7 @@ function selectedTasks(){return sortedRows().filter(t=>selection.has(t.id))}
 function describe(t){return '<h3>'+esc(t.name)+'</h3><span class="pill s'+t.status+'">'+labels[t.status]+'</span><dl>'+[['计划时段',times(t)],['参加单位',teams(t.team).join('、')],['备注',t.note],['实际开始',t.actual],['实际完成',t.done]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v||'—')+'</dd>').join('')+'</dl>'}
 function renderDetails(){
  const list=selectedTasks(),t=list[0]||scopeRows().find(x=>x.id===focusId)||scopeRows().find(x=>x.status===1)||scopeRows()[0];
- $('popDetail').disabled=!t;$('inspectorLabel').textContent=list.length>1?'批量选择':'任务详情';
+ $('popDetail').disabled=!t;if(!$('details').hidden)$('inspectorLabel').textContent=list.length>1?'批量选择':'任务详情';
  if(!t){$('details').innerHTML='<p>选择一项任务查看详情。</p>';return}
  $('popDetail').onclick=()=>platform.open('detail',{ids:list.length?list.map(a=>a.id):[t.id]});
  if(list.length>1){
@@ -148,7 +148,7 @@ function commands(at,t,single=false){
  const rev=state.rev,bar=at.target?.closest('.bar'),lane=at.target?.closest('.lane'),a=[['查看第 '+pad(t.source)+' 行详情',()=>platform.open('detail',{ids:[t.id]})],['复制测试内容'+scope,()=>copy(list.map(id=>task(id).name).join('\n'))]];
  if(bar)a.push(['复制起止时间',()=>copy(times(t))]);
  if(editable()){
-  if(isLead())a.push(['归档任务'+scope,()=>send('fileTask',{ids:list},rev)],['删除到回收站'+scope,()=>{if(confirm('移入回收站？可在软件设置中恢复。'))send('delete',{ids:list},rev)}],['任务归档与回收…',()=>platform.open('settings',{tab:'removed'})])
+  if(isLead())a.push(['归档任务'+scope,()=>send('fileTask',{ids:list},rev)],['删除到回收站'+scope,()=>{if(I18n.confirm('移入回收站？可在软件设置中恢复。'))send('delete',{ids:list},rev)}],['任务归档与回收…',()=>platform.open('settings',{tab:'removed'})])
   const locked=list.some(i=>task(i)?.locked);
   if(single||list.length===1){a.push(['编辑任务…',()=>editWindow(t)]);if(state.contract?.capabilities?.includes('sequence-state'))a.push(['程序状态、干涉与警告…',()=>PulseTools.meta(t)],[t.pinned?'取消置顶':'置顶任务',()=>send('taskMeta',{id:t.id,changes:{pinned:!t.pinned}})])}
   if(lane&&!bar){let n=minuteAt(at,lane);a.push(['排到 '+hh(n)+scope,()=>period(list,n)],['在 '+hh(n)+' 新增工作…',()=>editWindow(null,n)])}
@@ -195,7 +195,7 @@ function shortcuts(e){
   if(!m.hidden){(m.dataset.owner==='context'?ctxFocus:$(m.dataset.owner))?.focus();dismiss();return}
   if(platform.tool)return close();
   if(drag)return cancelDrag();
-  if(innerWidth<1200){panel('rail',false);panel('inspector',false)}
+  if(PulseView.compact()){panel('rail',false);panel('inspector',false)}
   else selectAll(false);return
  }
  if(platform.tool)return;

@@ -162,18 +162,18 @@ fn origin(s: &Server) -> String {
 
 fn tool(role: &str) -> Option<(&'static str,f64,f64)> {
     Some(match role {
-        "boardprefs"=>("连接与显示",860.,680.),
-        "settings"=>("软件设置",900.,680.),
-        "task"=>("工作内容",710.,720.),
-        "plan"=>("新建测试日",670.,735.),
-        "period"=>("排入时段",650.,545.),
+        "boardprefs"=>("连接与显示",990.,755.),
+        "settings"=>("软件设置",1070.,805.),
+        "task"=>("工作内容",790.,810.),
+        "plan"=>("新建测试日",780.,825.),
+        "period"=>("排入时段",710.,610.),
         "importer"=>("导入工作内容",940.,690.),
-        "exporter"=>("导出与交接",660.,590.),
+        "exporter"=>("导出与交接",745.,740.),
         "audit"=>("变更记录",740.,640.),
         "guide"=>("使用说明",720.,620.),
-        "about"=>("关于",515.,490.),
+        "about"=>("关于",570.,555.),
         "detail"=>("任务详情",500.,610.),
-        "position"=>("调整顺序",490.,350.),
+        "position"=>("调整顺序",535.,440.),
         _=>return None,
     })
 }
@@ -209,39 +209,23 @@ fn show(app: &AppHandle, role: &str, context: &str) -> Result<(), String> {
         .resizable(true)
         .inner_size(width,height)
         .visible(false);
-    if options.is_some() {
-        builder=builder.min_inner_size(420.,300.);
-        if let Some(control)=app.get_webview_window(product()){
-            if let Some(m)=control.current_monitor().ok().flatten(){
-                let area=m.work_area();let sc=m.scale_factor();
-                let wp=(width*sc).min(area.size.width as f64*0.95);
-                let hp=(height*sc).min(area.size.height as f64*0.91);
-                builder=builder.inner_size(wp/sc,hp/sc)
-                    .position((area.position.x as f64+(area.size.width as f64-wp)/2.)/sc,
-                              (area.position.y as f64+(area.size.height as f64-hp)/2.)/sc);
-            }
-        }
-    }else{builder=builder.min_inner_size(890.,510.);}
-    let w=builder.build()
-        .map_err(|e| e.to_string())?;
-    let mut second = false;
-    if board {
-        if let Some(c) = app.get_webview_window("control") {
-            let primary = c.current_monitor().ok().flatten().map(|m| *m.position());
-            if let Some(m) = c
-                .available_monitors()
-                .unwrap_or_default()
-                .into_iter()
-                .find(|m| Some(*m.position()) != primary)
-            {
-                let _ = w.set_position(tauri::PhysicalPosition::new(
-                    m.position().x + 14,
-                    m.position().y + 14,
-                ));
-                second = true;
-            }
-        }
-    }
+    let parent=app.get_webview_window(product());
+    let primary=parent.as_ref().and_then(|c| c.current_monitor().ok().flatten())
+        .or_else(||app.primary_monitor().ok().flatten());
+    let secondary=if role=="board" {
+        app.available_monitors().ok().and_then(|ms|ms.into_iter().find(|m|Some(m.position())!=primary.as_ref().map(|a|a.position())))
+    }else{None};
+    let second=secondary.is_some();
+    if let Some(m)=secondary.or(primary){
+        let area=m.work_area();
+        let scale=m.scale_factor().max(0.1);
+        let extent=(area.size.width as f64/scale,area.size.height as f64/scale);
+        let (w,h,mw,mh)=window_limits(role,(width,height),extent);
+        builder=builder.inner_size(w,h).min_inner_size(mw,mh)
+            .position(area.position.x as f64/scale+(extent.0-w)*0.5,
+                      area.position.y as f64/scale+(extent.1-h)*0.5);
+    }else{builder=builder.center();}
+    let w=builder.build().map_err(|e|e.to_string())?;
     if options.is_none() && (!board || second || role=="standalone") {
         let _ = w.maximize();
     }
@@ -291,7 +275,8 @@ fn fetch(s: &Server, kind: &str, sid:&str) -> Result<Vec<u8>, String> {
     Ok(bytes.split_off(split + 4))
 }
 fn allowed(role: &str, cmd: &str) -> bool {
-    (cmd=="projectsite" && matches!(role,"guide"|"about"))
+    (cmd=="language" && (matches!(role,"control"|"standalone"|"board"|"manager") || tool(role).is_some()))
+        || (cmd=="projectsite" && matches!(role,"guide"|"about"))
         || (cmd=="sequencefile" && role=="exporter")
         || (cmd=="profilefile" && role=="settings")
         || (matches!(role,"boardprefs"|"manager"|"standalone") && cmd=="about")
@@ -316,6 +301,16 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
     }
     let ctx=context.as_deref().unwrap_or("{}");
     match cmd {
+        "language"=>{
+            if !matches!(ctx,"en"|"zh-CN"){return Err("Unsupported language".into())}
+            let en=ctx=="en";
+            app.state::<Locales>().0.lock().unwrap().insert(role.to_string(),en);
+            if role=="manager"{
+                if let Some(tray)=app.tray_by_id("center"){
+                    tray.set_menu(Some(manager_menu(&app,en).map_err(|e|e.to_string())?)).map_err(|e|e.to_string())?;
+                }
+            }
+        },
         "projectsite"=>{
             let explorer=std::path::PathBuf::from(std::env::var_os("SystemRoot").ok_or("找不到系统目录")?).join("explorer.exe");
             Command::new(explorer).arg("https://github.com/OpenAstronautics/AITSoftwareCollection").spawn().map_err(|_|"无法打开 GitHub")?;
@@ -335,7 +330,7 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
         "drag" => window.start_dragging().map_err(|e| e.to_string())?,
         "quitmanager"=>app.exit(0),
         "traystatus"=>{if let Some(tray)=app.tray_by_id("center"){
-            let label=match ctx {"ready"=>"运行中","stopped"=>"已停止",_=>"检查连接"};
+            let label=if english(&app,role){match ctx {"ready"=>"Running","stopped"=>"Stopped",_=>"Connecting"}}else{match ctx {"ready"=>"运行中","stopped"=>"已停止",_=>"检查连接"}};
             tray.set_tooltip(Some(format!("AIT Pulse Server {} · {}",env!("CARGO_PKG_VERSION"),label))).map_err(|e|e.to_string())?;
         }},
         "close" => window.close().map_err(|e| e.to_string())?,
@@ -393,6 +388,10 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
                 "handover" => "次日交接",
                 _ => "完整进度备份",
             };
+            let file=if english(&app,role){match cmd{
+              "sequencefile"=>"Sequence","profilefile"=>"Profile","template"=>"Task-template","list"=>"Tasks",
+              "result"=>"Results","handover"=>"Handover",_=>"Progress"
+            }}else{file};
             let name = app.state::<Server>().child.id();
             let dlg = rfd::FileDialog::new()
                 .set_parent(&window)
@@ -431,7 +430,7 @@ fn main() {
     }
     let result=tauri::Builder::default().setup(|app|{
  let s=start().map_err(std::io::Error::other)?;
- let base=origin(&s);app.manage(Edits::default());
+ let base=origin(&s);app.manage(Edits::default());app.manage(Locales::default());
  app.add_capability(serde_json::json!({"identifier":"pulse-desktop","windows":["control","board","standalone","manager","boardprefs","settings","task","plan","period","importer","exporter","audit","guide","detail","position","about"],"remote":{"urls":[format!("{}/*",base)]},"permissions":["allow-pulse"]}).to_string())?;
  app.manage(s);if product()=="manager"{tray_setup(app.handle())?;}show(app.handle(),product(),"{}").map_err(std::io::Error::other)?;
  Ok(())
@@ -441,7 +440,7 @@ fn main() {
     let edits=w.app_handle().state::<Edits>();
     let dirty={let map=edits.lock().unwrap(); if w.label()==product(){map.values().any(|v|*v)}else{map.get(w.label())==Some(&true)}};
     if dirty {
-        let yes=unsafe{MessageBoxW(w.hwnd().unwrap().0,wide("仍有未保存的内容。放弃更改并关闭？").as_ptr(),wide("AIT Pulse").as_ptr(),MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)};
+        let yes=unsafe{MessageBoxW(w.hwnd().unwrap().0,wide(if english(w.app_handle(),w.label()){"Discard unsaved changes and close?"}else{"仍有未保存的内容。放弃更改并关闭？"}).as_ptr(),wide("AIT Pulse").as_ptr(),MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)};
         if yes!=IDYES {api.prevent_close();}
     }
  }
@@ -454,7 +453,7 @@ fn main() {
         unsafe {
             MessageBoxW(
                 null_mut(),
-                wide(&format!("启动失败。请检查 WebView2 和安装目录。\n{e}")).as_ptr(),
+                wide(&format!("Startup failed. Check WebView2 and the installation folder.\n启动失败。请检查 WebView2 和安装目录。\n{e}")).as_ptr(),
                 wide("AIT Pulse").as_ptr(),
                 MB_ICONERROR,
             );

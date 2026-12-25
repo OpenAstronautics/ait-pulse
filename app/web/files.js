@@ -2,7 +2,7 @@
 async function replacePlan(op,params={},rev=state.rev){
  if(op==='demo'&&!platform.tool&&state.plan.tasks.length){return platform.open('plan',{demo:true})}
  if(op==='replace'){op='import';params.overwrite=state.kind==='draft'&&!state.removed?.length;
- if(params.overwrite&&state.plan.tasks.length&&!confirm('覆盖此草稿的工作内容？现场计划保持不变。'))return false}
+ if(params.overwrite&&state.plan.tasks.length&&!I18n.confirm('覆盖此草稿的工作内容？现场计划保持不变。'))return false}
  if(op==='history')op='archive';
  if(!await send(op,params,rev))return false;
  if(platform.tool){platform.channel.postMessage({action:'visit',sid:state.kind==='live'?'':state.sid});close()}
@@ -24,7 +24,7 @@ async function download(kind){
  }catch(e){note('保存失败 · '+e.message)}
 }
 function openImport(){
- modal('导入工作内容','<p>每天开始时，用一张 Excel 表录入当天任务。每行一项，第 1 行保留以下四个表头。</p><div class="example"><b>序号</b><b>测试内容</b><b>参加单位</b><b>备注</b><span>5</span><span>DEMO-05 演示资料检查</span><span>推进</span><span>09:15，30m，并行展开</span></div>'+
+ modal('导入工作内容','<p>每天开始时，用一张 Excel 表录入当天任务。每行一项，第 1 行保留以下四个表头。</p><div class="example"><b>序号</b><b>测试内容</b><b>参加单位</b><b>备注</b><span>5</span><span>DEMO-05 画布预览</span><span>A</span><span>09:15，30m，并行展开</span></div>'+
  btn('getBlank','下载空模板','没有表格时从这里开始。序号留空自动补齐，参加单位可用顿号分隔。')+
  btn('chooseFile','选择填好的 Excel','仅接收单工作表 .xlsx，最多 500 项。预览后导入草稿，不影响指挥现场。')+
  '<h3>测试编排序列</h3>'+btn('loadSequence','导入序列 · .aitseq','复用任务、时段、分组与顺序。始终创建新草稿，不带执行进度。')+'<input id="sequenceInput" hidden type="file" accept=".aitseq">'+

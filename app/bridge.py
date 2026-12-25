@@ -33,7 +33,7 @@ class Bridge:
    except Exception:self.current={}
  def info(self):
   with self.guard:
-   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.0',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
+   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.1',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
  def manager(self):
   path=Path(os.environ['PROGRAMDATA'])/'AIT Pulse Server'/'manager.json'
   if not path.exists():raise ValueError('中心服务未启动或管理员权限不足')

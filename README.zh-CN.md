@@ -13,11 +13,11 @@
 
 ## 当前开发候选版
 
-0.5.0 加入独立显示设置、对齐时间导航与并行数量曲线、七种任务状态、程序序列事件、候选项目库、侧边标签页、语言设置和只读 MCP 适配器。详见 [现场工作流与兼容协议](docs/field-contract.md)。公开发布版本仍为 0.4.3。
+0.5.1 加入独立显示设置、对齐时间导航与并行数量曲线、七种任务状态、程序序列事件、候选项目库、侧边标签页、语言设置和只读 MCP 适配器。详见 [现场工作流与兼容协议](docs/field-contract.md)。公开发布版本仍为 0.4.3。
 
 ## 功能范围
 
-- **指挥端（`AIT-Pulse`）**：导入四列 `.xlsx` 工作计划、可视化编排任务时段与共享并行组、管理可复用 `.aitprofile` 场景名单与 `.aitseq` 序列、支持五种执行状态与撤销重做，并内置 16 项虚构温室彩排合成演示。
+- **指挥端（`AIT-Pulse`）**：导入四列 `.xlsx` 工作计划、可视化编排任务时段与共享并行组、管理可复用 `.aitprofile` 场景名单与 `.aitseq` 序列、支持七种排程与执行状态与撤销重做，并内置 16 项合成图层演练，含全局及局部干涉阴影。
 - **同步中心（`AIT-Pulse-Server`）**：本机 HTTPS/TLS 同步中心，支持配对码签发、证书指纹校验、总指挥/操作员/只读三类角色授权、并发推送与 JSON/SQLite 备份恢复。
 - **独立看板（`AIT-Pulse-Board`）**：面向第二屏幕或大厅投影的只读看板，在原生 IPC 与服务端接口双层强制拒绝写操作。
 
@@ -31,16 +31,16 @@
 
 前置工具：PowerShell 7+、Node.js 20+、Rust 1.85+（MSVC）、Python 3.11+（含 `openpyxl`、`defusedxml`，Server 另需 `cryptography`）、.NET Framework 4.x `csc.exe`（可选 SCM 工作进程）与 NSIS 3.x（可选安装包）。
 
-1. **准备公开共享包（`@ait/ait-ui@0.1.1` 与 `@ait/ait-sdk@0.1.1`）**：
+1. **准备本地共享包（`@ait/ait-ui@0.2.0` 与 `@ait/ait-sdk@0.2.0`）**：
 
 ```powershell
-# 在线获取（从 OpenAstronautics GitHub Releases 下载并按 libraries.json 校验 SHA-256）：
+# 本地验证（候选包尚未公开发布，已放入 vendor 时使用）
 ./bootstrap.ps1
 
 # 离线导入（使用已下载的共享包目录并校验 SHA-256）：
 ./bootstrap.ps1 -VendorDir <共享包目录>
 
-# 或直接从干净的 ait-ui / ait-sdk 公开源码检出构建：
+# 或直接从干净的 ait-ui / ait-sdk 指定提交检出构建：
 ./bootstrap.ps1 -SharedRoot <两库共同父目录>
 ```
 
@@ -56,8 +56,8 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## 依赖说明
 
-- `@ait/ait-ui` `0.1.1`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
-- `@ait/ait-sdk` `0.1.1`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
+- `@ait/ait-ui` `0.2.0`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
+- `@ait/ait-sdk` `0.2.0`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
 - Windows 10/11 x64 系统共享 Evergreen WebView2 运行时
 - 第三方组件许可清单：[app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
 

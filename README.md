@@ -13,11 +13,11 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 ## Current development candidate
 
-The 0.5.0 candidate implements independent display settings, aligned time navigation, concurrency curves, seven task statuses, sequence events, project libraries, dock tabs, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
+The 0.5.1 candidate implements independent display settings, aligned time navigation, concurrency curves, seven task statuses, sequence events, project libraries, dock tabs, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
 
 ## What it does
 
-- **Control console (`AIT-Pulse`)**: Import 4-column `.xlsx` plans, edit task durations/intervals/parallel groups, manage reusable `.aitprofile` scene rosters and `.aitseq` sequences, track five execution states with undo/redo, and explore the built-in 16-task synthetic conservatory demo.
+- **Control console (`AIT-Pulse`)**: Import 4-column `.xlsx` plans, edit task durations/intervals/parallel groups, manage reusable `.aitprofile` scene rosters and `.aitseq` sequences, track seven scheduling and execution states with undo/redo, and explore the built-in 16-task synthetic canvas demo with two interference scopes.
 - **Sync server (`AIT-Pulse-Server`)**: Local HTTPS/TLS synchronization hub with pairing codes, certificate fingerprint pinning, Lead/Operator/Viewer roles, live revision fan-out, and JSON/SQLite backup & restore.
 - **Read-only board (`AIT-Pulse-Board`)**: Fullscreen or multi-monitor display client with enforced read-only permissions at both native IPC and API layers.
 
@@ -31,16 +31,16 @@ The 0.5.0 candidate implements independent display settings, aligned time naviga
 
 Prerequisites: PowerShell 7+, Node.js 20+, Rust 1.85+ (MSVC toolchain), Python 3.11+ (with `openpyxl`, `defusedxml`; plus `cryptography` for Server), .NET Framework 4.x `csc.exe` (for optional SCM worker), and NSIS 3.x (for optional installers).
 
-1. **Provision public shared packages (`@ait/ait-ui@0.1.1` and `@ait/ait-sdk@0.1.1`)**:
+1. **Provision local shared packages (`@ait/ait-ui@0.2.0` and `@ait/ait-sdk@0.2.0`)**:
 
 ```powershell
-# Online (downloads pinned GitHub Release tarballs and verifies SHA-256 against libraries.json):
+# Use local archives already staged under vendor (the candidate packages are not published):
 ./bootstrap.ps1
 
 # Offline (using pre-downloaded tarballs verified against libraries.json):
 ./bootstrap.ps1 -VendorDir <path-to-shared-tarballs>
 
-# Or build directly from clean public checkouts of ait-ui and ait-sdk:
+# Or build directly from clean pinned checkouts of ait-ui and ait-sdk:
 ./bootstrap.ps1 -SharedRoot <parent-dir-of-ait-ui-and-ait-sdk>
 ```
 
@@ -56,8 +56,8 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## Dependencies
 
-- `@ait/ait-ui` `0.1.1` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
-- `@ait/ait-sdk` `0.1.1` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
+- `@ait/ait-ui` `0.2.0` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
+- `@ait/ait-sdk` `0.2.0` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
 - Shared Evergreen WebView2 runtime on Windows 10/11 x64
 - Third-party component licenses: [app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
 

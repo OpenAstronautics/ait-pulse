@@ -1,4 +1,4 @@
-# Pulse 0.5.0 field workflows
+# Pulse 0.5.1 field workflows
 
 ## Display and execution
 
@@ -16,7 +16,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.0 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.1 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 
@@ -34,4 +34,23 @@ The Control dock provides independent tabs for task details, AI conversations, t
 
 ## Language
 
-Control, Board and Server expose a language setting (system, zh-CN, en). Catalogs are kept in the shared frontend i18n.js module. Add another catalog through I18n.register and include its locale in the preference validation and selection controls. Plan names, test content and external data stay in their original language. Current catalogs cover the main workflows and common interface labels; detailed legacy help and some dynamic messages are pending complete translation.
+Control, Board and Server expose a language setting (system, zh-CN, en). Catalogs are kept in the shared frontend i18n.js module. Add another catalog through I18n.register and include its locale in the preference validation and selection controls. Plan names, test content and external data stay in their original language. English and Simplified Chinese cover the main window, detached tools, help, prompts, manager, pairing and board. The workbook interchange headings and field names stay stable across languages. Synthetic task labels are localized for display only.
+
+## Reusing the assistant and sizing policy
+
+The local 0.2.0 archives are pinned by commit, SHA-256 and npm integrity in libraries.json. Use
+bootstrap.ps1 with -VendorDir before building this local candidate. These are local prerelease inputs.
+The SDK Host crate used by Toolbox is unchanged. The renderer in desktop.jsx subscribes to an independent
+SDK session per conversation and mounts the shared UI panel and tabs. The product supplies localized labels,
+offline queries and the authorized model adapter. A provider change starts a new outbound history.
+Cancelling abandons the renderer request and ignores a late reply. It cannot recall an already sent prompt.
+
+Use the logical work area, cap initial size at 96% of width and 94% of height, and clamp minimums to
+the same limits. The web host calls fitWindow. The native host uses window_limits with the target
+monitor scale, including the secondary monitor for the built-in board. Each detached tool keeps its
+own caption and scrollable body. The settings page splits navigation and content into separate scrolling
+regions. Use qa/locale-layout.cjs for viewport, dock, timeline and localization regression checks.
+
+The demo contains only generated shapes, lettered groups and synthetic identifiers. The gold band
+applies to all groups and the violet band applies to B and C. The same ranges are drawn on the navigator,
+axis, task rows, grouped slots and lanes. No existing workspace is rewritten when the sample changes.

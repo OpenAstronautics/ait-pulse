@@ -34,7 +34,9 @@ def test():
  start()
  a=pair(0,'lead');b=pair(1,'operator');v=pair(2,'viewer')
  s=change(a,read(a),'demo');ids=[t['id'] for t in s['plan']['tasks']];assert len(ids)==16
- assert set(read(v)['plan'])=={'day','title','sample','stage','model','place','tasks'}
+ visible=read(v)['plan']
+ assert set(visible)=={'day','title','sample','stage','model','place','tasks','demoMinute'}
+ assert visible['sample'] and visible['demoMinute']==750
  assert set(read(v)['plan']['tasks'][0])=={'id','group','team','minutes','start','status','actual','done','source','name','sequenceState','highlight','pinned','risk','warning','observedEnd'}
  expect(lambda:change(v,s,'status',id=ids[0],status=1))
  expect(lambda:change(b,s,'publish'))

@@ -8,8 +8,8 @@ const {launch,root,until,errors}=require('./lab.cjs'),fs=require('node:fs'),path
   const installed=process.argv[2]||path.join(process.env.LOCALAPPDATA,'Programs','AIT Pulse Server (User)');
   d=await launch('manager',installed,index);const p=d.page;
   await p.waitForFunction(()=>document.querySelector('#pinText')?.value.length===64,null,{timeout:45000});
-  const state=await p.evaluate(()=>api('admin',{op:'summary'}));assert.equal(state.version,'0.5.5');assert.equal(state.bind,'127.0.0.1');
-  console.log('INSTALLED USER CENTER READY 0.5.5 (isolated localhost)');
+  const state=await p.evaluate(()=>api('admin',{op:'summary'}));assert.equal(state.version,'0.5.6');assert.equal(state.bind,'127.0.0.1');
+  console.log('INSTALLED USER CENTER READY 0.5.6 (isolated localhost)');
   const scan=async(page,name)=>{
     await page.waitForTimeout(180);
     const residual=await page.evaluate(()=>document.body.innerText.split('\n').filter(x=>/\p{Script=Han}/u.test(x)));

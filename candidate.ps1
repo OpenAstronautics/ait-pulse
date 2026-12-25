@@ -4,7 +4,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$env:PULSE_BUILD="0.5.5-$Run"
+$env:PULSE_BUILD="0.5.6-$Run"
 & ./build.ps1 -RunTests
 $stage=Join-Path $WorkRoot "$Run-session"
 python -X utf8 stage.py $stage
@@ -24,5 +24,5 @@ try{
  python -X utf8 package.py manager
  if($LASTEXITCODE){throw 'user setup build'}
 }finally{Pop-Location;Remove-Item Env:PULSE_USER_SETUP -ErrorAction SilentlyContinue}
-Copy-Item -LiteralPath (Join-Path $stage 'dist/AIT-Pulse-Server-0.5.5-x64-Setup.exe') -Destination 'dist/AIT-Pulse-Server-User-0.5.5-x64-Setup.exe'
+Copy-Item -LiteralPath (Join-Path $stage 'dist/AIT-Pulse-Server-0.5.6-x64-Setup.exe') -Destination 'dist/AIT-Pulse-Server-User-0.5.6-x64-Setup.exe'
 & ./install-verify.ps1 -Run $Run

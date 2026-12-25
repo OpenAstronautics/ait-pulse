@@ -12,6 +12,27 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   if(process.env.PULSE_ARTIFACT)await p.screenshot({path:path.join(process.env.PULSE_ARTIFACT,'evidence','native-waves.png')});
   await p.click('#open');const b=await d.get('board');await ready(b);await b.waitForSelector('#pv-track');await b.evaluate(()=>I18n.set('zh-CN'));
   assert.equal(await p.locator('.axis canvas,#pv-curve-toggle,#pv-tools').count(),0);
+  for(const view of [p,b]){
+   await view.bringToFront();
+   const widths=()=>view.evaluate(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    return [rect('.axis .namecell').width,rect('.axis .ops').width,state.rev]
+   });
+   assert.equal((await widths())[1],view===p?178:132);
+   for(const [index,side] of ['name','ops'].entries()){
+    const grip=view.locator('.axis [data-side="'+side+'"]'),before=await widths();
+    const r=await grip.boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
+    await view.mouse.move(x,y);
+    assert.equal(await grip.evaluate(el=>getComputedStyle(el,'::after').opacity),'1');
+    await view.mouse.down();await view.mouse.move(x+(index?16:-16),y,{steps:4});await view.mouse.up();
+    const after=await widths();
+    assert.ok(Math.abs(before[index]-after[index]-16)<=1,JSON.stringify({before,after}));
+    assert.equal(before[1-index],after[1-index]);assert.equal(before[2],after[2]);
+    await grip.dblclick();assert.deepEqual(await widths(),before)
+   }
+   assert.equal(await view.evaluate(()=>PulseView.minute()),750)
+  }
+  await p.bringToFront();console.log('Native Control and Board independent handles, reset and demo clock PASS');
   await p.selectOption('#pv-horizon','fine');await p.waitForSelector('#pv-load');
   assert.equal(await b.inputValue('#pv-horizon'),'command');
   assert.ok(await p.evaluate(()=>Math.abs(document.getElementById('pv-selection').getBoundingClientRect().width/document.getElementById('pv-track').getBoundingClientRect().width-1/4)<.002));

@@ -77,7 +77,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   const id=await p.evaluate(()=>state.plan.tasks[0].id);
   await p.evaluate(()=>{const t=state.plan.tasks[0];PulseTools.meta(t)});
   await inspect(p,'warnings-en',true);await p.click('.pv-task-dialog [data-close]');
-  await p.fill('#search','Reset canvas');await p.waitForFunction(()=>document.querySelectorAll('#chart [data-id]').length===1);
+  await p.fill('#search','Blackout calibration');await p.waitForFunction(()=>document.querySelectorAll('#chart [data-id]').length===1);
   await p.fill('#search','');
   await p.evaluate(()=>{const input=document.createElement('p');input.setAttribute('data-user-content','');input.id='preserved';input.textContent='设置 测试 任务 关闭';document.body.append(input)});
   assert.equal(await p.innerText('#preserved'),'设置 测试 任务 关闭');await p.evaluate(()=>document.querySelector('#preserved').remove());

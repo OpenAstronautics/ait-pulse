@@ -149,6 +149,7 @@ function overview(){
  if(!legend){legend=document.createElement('div');legend.id='risk-legend';$('overview').after(legend)}
  PulseView.riskLegend(legend,p.tasks.filter(t=>t.risk&&timed(t)));
  if(board)$('title').textContent=[p.day.replaceAll('-','.'),p.model||'型号待确认',PulseView.v.showPlace?p.place:''].filter(Boolean).join(' · ');$('demoMark').hidden=!p.sample;
+ $('demoMark').textContent=PulseView.demoClock()?I18n.t('演示时刻')+' '+hh(p.demoMinute):I18n.t('演示');
  if(board)$('subtitle').textContent=[p.stage,dated(beijing())!==p.day?'非今日计划':''].filter(Boolean).join('　 /　');
  $('overview').innerHTML='<div class="metric">任务总数 <b>'+tot+'</b></div>'+labels.map((v,i)=>'<div class="metric s'+i+'"><i></i>'+v+' <b>'+count[i]+'</b></div>').join('')+'<div class="ratio"><div>完成率<strong>'+(tot?Math.round(count[4]/tot*100)+'%':'—')+'</strong></div><div class="track"><div style="width:'+(tot?count[4]/tot*100:0)+'%"></div></div></div>';
  if(board){
@@ -188,6 +189,32 @@ function byTeam(gs){
  }
  return result
 }
+// Equalize remaining rows without reordering them. Reserve repeated rows only
+// when at least one rotating slot remains. The same partition drives focus.
+function boardPages(rows,capacity,repeatRunning){
+ const active=repeatRunning&&rows.length>capacity?rows.filter(t=>t.status===1):[];
+ const pinned=active.length<capacity?active:[];
+ const rest=pinned.length?rows.filter(t=>t.status!==1):rows;
+ const count=Math.max(1,Math.ceil(rest.length/(capacity-pinned.length)));
+ const base=Math.floor(rest.length/count),extra=rest.length%count;
+ const offset=i=>i*base+Math.min(i,extra);
+ function locate(row){
+  if(pinned.includes(row))return 0;
+  const i=rest.indexOf(row),split=extra*(base+1);
+  if(i<0)return -1;
+  return i<split?Math.floor(i/(base+1)):extra+Math.floor((i-split)/base)
+ }
+ return {count,pinned:pinned.length,largest:pinned.length+base+Number(extra>0),locate,
+  at:i=>pinned.concat(rest.slice(offset(i),offset(i+1)))}
+}
+function boardSpace(area){
+ const axis=parseFloat(getComputedStyle(area).getPropertyValue('--axis'))||area.querySelector('.axis')?.offsetHeight||36;
+ const available=Math.max(1,area.clientHeight-axis-PulseView.navHeight()-2);
+ const font=parseFloat(getComputedStyle(document.body).fontSize)*PulseView.v.font/100;
+ const minimum=Math.max(42,PulseView.v.row||Math.max(state.screen.dense?46:54,font*(state.screen.dense?1.76:2.85)+4));
+ const capacity=Math.max(1,Math.min(40,Math.floor(available/minimum)));
+ return {available,capacity}
+}
 function chart(editPreview=false){
  if(!state||(drag&&editPreview!==true)||platform.tool)return;
  const editing=t=>editPreview===true&&drag?.moved&&dragIncludes(drag,t);
@@ -204,17 +231,20 @@ function chart(editPreview=false){
  [zoomMin,zoomMax]=PulseView.bounds();
  let width=PulseView.widths(area);
  if(board){
-  const available=Math.max(85,area.clientHeight-parseFloat(getComputedStyle(area).getPropertyValue('--axis'))-PulseView.navHeight()-9);
-  const size=Math.max(1,Math.min(40,Math.floor(available/Math.max(48,PulseView.v.row||Math.max(54,parseFloat(getComputedStyle(document.body).fontSize)*(state.screen.dense?1.76:2.85)+4)))));
-  const active=flat&&PulseView.v.sort!=='source'?displayRows.filter(t=>t.status===1).length:0;
-  const pinned=displayRows.length>size&&active<size?active:0,room=size-pinned;
-  pages=Math.max(1,Math.ceil((displayRows.length-pinned)/room));
+  const {available,capacity}=boardSpace(area);
+  const partition=boardPages(displayRows,capacity,flat&&PulseView.v.sort!=='source');
+  const {pinned,largest}=partition;
+  pages=partition.count;
   if(lastSeq===-1){
-   const i=displayRows.findIndex(g=>g.entries.some(t=>t.id===state.screen.focus));page=i>=0?Math.floor(Math.max(0,i-pinned)/room):state.screen.page<0?pages-1:state.screen.page;
+   const target=displayRows.find(g=>g.entries.some(t=>t.id===state.screen.focus));
+   const focusPage=partition.locate(target);
+   page=focusPage>=0?focusPage:state.screen.page<0?pages-1:state.screen.page;
    lastSeq=state.screen.seq;holdUntil=Date.now()+state.screen.period*1000
   }
-  page=Math.min(Math.max(0,page),pages-1);rowList=displayRows.slice(0,pinned).concat(displayRows.slice(pinned+page*room,pinned+(page+1)*room));
-  area.style.setProperty('--row',Math.max(42,Math.min(PulseView.v.row||Math.max(78,innerWidth*.079),Math.floor(available/Math.max(rowList.length,1))))+'px');
+  page=Math.min(Math.max(0,page),pages-1);rowList=partition.at(page);
+  // Keep the same row height at page changes, including the shorter last page.
+  const limit=Math.max(42,PulseView.v.row||Math.max(78,area.clientWidth*.079));
+  area.style.setProperty('--row',Math.min(limit,Math.floor(available/Math.max(largest,1)))+'px');
   $('page').textContent=(page+1)+' / '+pages;$('prev').disabled=page===0;$('next').disabled=page===pages-1;
   $('mode').textContent=(pinned?'运行置顶 '+pinned+' 项':sortNames[PulseView.v.sort])+'　'+(pages>1?(state.screen.rotate&&!window.boardPaused?state.screen.period+' 秒轮播':'固定页面'):'共 '+displayRows.length+(lanes?' 行泳道':flat?' 项任务':' 个时段及待排项'))
  }else{
@@ -237,7 +267,7 @@ function chart(editPreview=false){
  }
  const tickHTML=head=>ticks.map((n,i)=>'<span class="tick'+(i>0&&i===ticks.length-1?' pv-last-tick':'')+'" style="left:'+pct(n)+'">'+(head?(hh(n)):'')+'</span>').join('')+'<i class="now" hidden></i>';
  const background=tickHTML(false);
- const header='<div class="pv-sticky">'+PulseView.header()+'<div class="gridrow axis"><div class="namecell">'+(lanes?'分系统 / 排程项数':(board?'序号　测试内容 / 参加单位':'<input id="allRows" aria-label="全选当前结果" type="checkbox"> 序号　测试内容 / 参加单位'))+'</div><div class="lane">'+tickHTML(true)+PulseView.riskHTML()+'</div><div class="ops">'+(lanes?'本行工作内容':board?'执行状态 / 计划时段':'执行状态与操作')+'</div></div></div>';
+ const header='<div class="pv-sticky">'+PulseView.header()+'<div class="gridrow axis"><div class="namecell">'+(lanes?'分系统 / 排程项数':(board?'序号　测试内容 / 参加单位':'<input id="allRows" aria-label="全选当前结果" type="checkbox"> 序号　测试内容 / 参加单位'))+'</div><div class="lane">'+tickHTML(true)+PulseView.riskHTML()+'</div><div class="ops">'+(lanes?'本行工作内容':board?'执行状态 / 时段':'执行状态与操作')+'</div></div></div>';
  const actualRows=rowList;
  if(lanes)rowList=[];
  const body=actualRows.map((t,i)=>{
@@ -251,23 +281,23 @@ function chart(editPreview=false){
      if(!PulseView.clip(x)&&!editing(x))return '';
      return '<div data-pv-id="'+esc(x.id)+'" data-pv-group="'+esc(x.parent?x.group:'')+'" class="bar s'+x.status+PulseView.effect(x)+(canEdit?'':' fixed')+(wide<18?' short':'')+'" '+attr+(board?'':'tabindex="0" role="button"')+' title="'+ttl+'" style="left:'+pct(Math.max(zoomMin,x.start))+';width:'+PulseView.clip(x)/length*100+'%">'+(canEdit?'<i data-edge="start"></i>':'')+'<b>'+(wide>28?esc(tag+(wide>115?' '+x.name:'')):'')+'</b>'+(canEdit?'<i data-edge="end"></i>':'')+'</div>'
     }).join('');
-    return '<div class="gridrow teamrow"><div class="namecell"><span class="num">'+pad(i+1)+'</span><div class="item"><strong>'+esc(t.team)+(t.number>1?'（续）':'')+'</strong><small>'+t.entries.length+' 项　已完成 '+t.entries.filter(x=>x.status===4).length+'</small></div></div><div class="lane">'  +background+PulseView.riskHTML(t.entries,t.team)+bars+'</div><div class="ops s'+fg.status+'"><div class="item"><strong title="'+esc(fg.name)+'">'+esc(fg.name)+'</strong><small>'+labels[fg.status]+'　'+esc(times(fg))+'</small></div></div></div>'
+    return '<div class="gridrow teamrow"><div class="namecell"><span class="num">'+pad(i+1)+'</span><div class="item"><strong>'+esc(t.team)+(t.number>1?'（续）':'')+'</strong><small>'+t.entries.length+' 项　已完成 '+t.entries.filter(x=>x.status===4).length+'</small></div></div><div class="lane">'  +background+PulseView.riskHTML(t.entries,t.team)+bars+'</div><div class="ops s'+fg.status+'"><div class="item"><strong title="'+esc(fg.name)+'">'+labels[fg.status]+' · '+esc(fg.name)+'</strong><small class="stamp" data-pv-stamp="'+esc(fg.id)+'">'+esc(PulseView.displayTime(fg))+'</small></div></div></div>'
    }
    const group=t.parent,lock=(t.family||t.entries).some(protectedItem),num=group?'#':pad(t.index+1);
    const grip=flat&&!board?'<button type="button" class="handle" data-action="sort" title="上下拖动调整两屏顺序，点击输入位置。Alt + ↑ / ↓ 移一行" aria-label="调整第 '+num+' 项顺序">⠿</button>':'';
    const button=group&&!board?'<button class="expand" data-action="expand">'+(opened.has(t.group)?'−':'+')+'</button>':'<span class="num">'+num+'</span>';
    const title=PulseView.tooltip(t);
-   const label='<div class="namecell" '+(!board?'data-action="select"':'')+'>'+(!board?'<input class="pick" type="checkbox" aria-label="选择第 '+num+' 行">':'')+grip+button+'<div class="item"><strong title="'+esc(title)+'">'+esc(t.name)+(t.pinned?' ◆':'')+(t.warning||t.risk?' ⚠':'')+'</strong><small>'+(flat&&t.family?.length>1?'<span class="shared">共享 '+esc(t.group)+'</span> ':'')+esc(teams(t.team).join('、')||'未指定分系统')+(!board?'　<em>'+esc(times(t))+'</em>':'')+(lock&&!board?'　已保护':'')+'</small></div></div>';
+   const label='<div class="namecell" '+(!board?'data-action="select"':'')+'>'+(!board?'<input class="pick" type="checkbox" aria-label="选择第 '+num+' 行">':'')+grip+button+'<div class="item"><strong title="'+esc(title)+'">'+esc(t.name)+(t.pinned?' ◆':'')+(t.warning||t.risk?' ⚠':'')+'</strong><small>'+(flat&&t.family?.length>1?'<span class="shared">共享 '+esc(t.group)+'</span> ':'')+esc(teams(t.team).join('、')||'未指定分系统')+(!board?'　<em data-pv-stamp="'+esc(t.id)+'" title="'+esc(title)+'">'+esc(PulseView.displayTime(t))+'</em>':'')+(lock&&!board?'　已保护':'')+'</small></div></div>';
    let bar='';
-   if(t.child)bar='<span class="subnote">共用 '+esc(times(t))+'　'+esc(t.group)+'</span>';
+   if(t.child)bar='<span class="subnote">共用 '+esc(PulseView.displayTime(t))+'　'+esc(t.group)+'</span>';
    else if(timed(t)&&(PulseView.clip(t)>0||editing(t))){
     const w=PulseView.clip(t)/length*100,px=width*w/100,show=px>(board?145:111),at=(PulseView.end(t)-zoomMin)/length*100;
     const handle=(!board&&!lock);
-    bar='<div data-pv-id="'+esc(t.id)+'" data-pv-group="'+esc(t.parent?t.group:'')+'" class="bar'+PulseView.effect(t)+(handle?'':' fixed')+(px<18?' short':'')+'" '+(board?'':'tabindex="0" role="button"')+' aria-label="'+esc(t.name+' '+times(t))+'" title="'+esc(PulseView.tooltip(t))+'" style="left:'+pct(Math.max(zoomMin,t.start))+';width:'+w+'%">'+(handle?'<i data-edge="start"></i>':'')+'<b>'+(show?esc(times(t)):px>55?t.minutes+'m':'')+'</b>'+(handle?'<i data-edge="end"></i>':'')+'</div>';
-    if(!board&&!show&&px<=55&&at<80)bar+='<span class="barTime" style="left:calc('+at+'% + 8px)">'+t.minutes+' 分</span>'
+    bar='<div data-pv-id="'+esc(t.id)+'" data-pv-group="'+esc(t.parent?t.group:'')+'" class="bar'+PulseView.effect(t)+(handle?'':' fixed')+(px<18?' short':'')+'" '+(board?'':'tabindex="0" role="button"')+' aria-label="'+esc(t.name+' '+PulseView.displayTime(t))+'" title="'+esc(PulseView.tooltip(t))+'" style="left:'+pct(Math.max(zoomMin,t.start))+';width:'+w+'%">'+(handle?'<i data-edge="start"></i>':'')+'<b>'+(show?esc(PulseView.displayTime(t)):px>55?PulseView.displayMinutes(t)+'m':'')+'</b>'+(handle?'<i data-edge="end"></i>':'')+'</div>';
+    if(!board&&!show&&px<=55&&at<80)bar+='<span class="barTime" style="left:calc('+at+'% + 8px)">'+PulseView.displayMinutes(t)+' 分</span>'
    }else if(!timed(t))bar='<div class="pending">'+(board?labels[t.status]:(t.minutes?t.minutes+' 分钟　':'')+(lock?'时段受保护':'点击时间轴安排'))+'</div>';
    let ops;
-   if(board)ops='<div><div class="pill">'+labels[t.status]+'</div><div class="stamp" data-pv-stamp="'+esc(t.id)+'">'+esc(times(t))+'</div>'+(t.done?'<div class="stamp">完成 '+esc(t.done.slice(11,16))+'</div>':'')+'</div>';
+   if(board)ops='<div><div class="pill">'+labels[t.status]+'</div><div class="stamp" title="'+esc(title)+'" data-pv-stamp="'+esc(t.id)+'">'+esc(PulseView.displayTime(t))+'</div>'+(PulseView.extended(t)?'<div class="stamp">计划至 '+hh(t.start+t.minutes)+'</div>':t.done&&t.done.slice(11,16)!==hh(t.start+t.minutes)?'<div class="stamp">完成 '+esc(t.done.slice(11,16))+'</div>':'')+'</div>';
    else if(group)ops='<button data-action="expand">分项状态 '+t.n+'/'+t.entries.length+'</button><button data-action="edit">编辑时段</button>';
    else ops='<select aria-label="执行状态" '+(state.kind==='live'?'':'disabled')+'>'+labels.slice(0,state.contract?7:5).map((l,n)=>opt(n,l,t.status===n)).join('')+'</select><button data-action="more" class="menu" title="本行操作">•••</button>';
    return '<div class="gridrow s'+t.status+(t.child?' child':'')+'" data-row="'+i+'" tabindex="'+(board?-1:0)+'" data-id="'+t.id+'">'+label+'<div class="lane">'+(t.child?'':background)+PulseView.riskHTML(t.child?[t]:t.entries)+bar+'</div><div class="ops">'+ops+'</div></div>'

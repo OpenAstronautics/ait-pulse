@@ -195,7 +195,7 @@ class Plans:
      st=d['status']
      if type(st)!=int or st not in range(len(paper.STATES)):raise ValueError('无效状态')
      if st in (5,6) and any(t['group'] and any(o['group']==t['group'] and o not in chosen for o in rows) for t in chosen):raise ValueError('请先选择整组共享时段')
-     for t in chosen:field.schedule_status(t,st,now)
+     for t in chosen:field.schedule_status(t,st,paper.scenario_stamp(p,now))
      v.update(focus='' if p['order']=='running' else ids[0],page=0,seq=v['seq']+1)
      action='设置状态 · '+paper.STATES[st]
     elif mode=='sort':
@@ -210,7 +210,7 @@ class Plans:
      if any(t['group'] in shared and t['id'] not in ids for t in rows):raise ValueError('所选包含共享时段，请勾选整组或拆分后再排时')
      if any(t.get('locked') for t in chosen):raise ValueError('包含已锁定时段，整组未更改')
      if mode=='align':
-      bj=dt.datetime.now(paper.BJ);base=bj.hour*60+bj.minute
+      bj=dt.datetime.fromisoformat(paper.scenario_stamp(p,now));base=bj.hour*60+bj.minute
      elif mode=='plan':base=int(d['start'])
      else:base=0
      earliest=min((t['start'] for t in chosen if t['start'] is not None),default=base)

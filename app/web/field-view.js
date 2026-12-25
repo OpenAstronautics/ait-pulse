@@ -80,16 +80,21 @@ const PulseView=(()=>{
   const root=document.documentElement;for(const k of ['uiScale','font','controls','titleScale','headerScale','metricScale','toolbarScale','timeScale','axisScale','statusScale','sidebarScale','tabScale'])root.style.setProperty('--pv-'+k,current[k]/100);
   root.classList.toggle('pulse-no-motion',!current.motion);root.style.setProperty('--pv-rail', (current.rail||220)+'px');root.style.setProperty('--pv-inspector',(current.inspector||390)+'px');
  }
- const minute=()=> (Date.now()+clockOffset-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;
+ const demoClock=()=>state.plan.sample&&Number.isInteger(state.plan.demoMinute);
+ const minute=()=>demoClock()?state.plan.demoMinute:(Date.now()+clockOffset-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;
  function end(t){
   if(!timed(t))return null;
   if(t.parent&&t.entries?.length)return Math.max(...t.entries.filter(timed).map(end));
   const planned=t.start+t.minutes;
-  if(t.status===1&&(state.kind==='live'||board))return Math.max(planned,minute());
+  if(t.status===1&&(state.kind==='live'||board||demoClock()))return Math.max(planned,minute());
   if(t.observedEnd){const value=(Date.parse(t.observedEnd.replace(' ','T')+'+08:00')-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;return Math.max(planned,Number.isFinite(value)?value:planned)}
   return planned
  }
  const duration=t=>Math.max(0,end(t)-t.start);
+ // Keep the planned slot immutable. The chart, stamps and load curve share the drawn end.
+ const extended=t=>timed(t)&&end(t)>t.start+t.minutes;
+ const displayTime=t=>extended(t)?hhmm(t.start)+'–'+hhmm(end(t)):times(t);
+ const displayMinutes=t=>Math.floor(duration(t));
  function sorted(){
   const tasks=state.plan.tasks,manual=new Map(current.manual.map((id,i)=>[id,i]));
   return [...tasks].sort((a,b)=>{
@@ -169,9 +174,14 @@ const PulseView=(()=>{
   const [a,b]=constrain(start,start+width,[-1440,2880]);
   manual(a,b,[Math.min(domain[0],a),Math.max(domain[1],b)])
  }
+ // Base the read-only status column on its contents, independent of the display width.
+ function boardOps(v){
+  const font=Math.max(v.font,v.axisScale);
+  return Math.round(132*Math.max(1,Math.min(1.48,font/100)))
+ }
  function widths(area){
-  const total=Math.max(510,area.clientWidth),defaultName=board?Math.round(total*.29):Math.max(225,Math.min(390,Math.round(total*.33))),defaultOps=board?Math.round(total*.20):178;
-  const name=Math.max(150,Math.min(current.name??defaultName,total*.50)),ops=Math.max(board?122:145,Math.min(current.ops??defaultOps,total*.35));
+  const total=Math.max(510,area.clientWidth),defaultName=board?Math.round(total*.29):Math.max(225,Math.min(390,Math.round(total*.33))),defaultOps=board?boardOps(current):178;
+  const name=Math.max(140,Math.min(current.name??defaultName,total*.50,total-(board?104:145)-102)),ops=Math.max(board?104:145,Math.min(current.ops??defaultOps,total*.35,total-name-102));
   const width=Math.max(100,total-name-ops-2);
   area.style.setProperty('--name',name+'px');area.style.setProperty('--ops',ops+'px');area.style.setProperty('--time',width+'px');
   if(!board)area.style.setProperty('--row',Math.max(current.row||47,Math.ceil(36*current.font/100)+6)+'px');
@@ -195,9 +205,9 @@ const PulseView=(()=>{
   root.innerHTML=items.map(t=>{
    const scope=t.risk.scope,tag='#'+pad(t.source),name=I18n.sampleLabel(t.name);
    const label=I18n.t(scope==='all'?'全局干涉':'局部干涉');
-   const text=tag+' '+name+' · '+label+' · '+times(t)+(scope==='selected'?' · '+t.risk.teams.join(' / '):'');
+   const text=tag+' '+name+' · '+label+' · '+displayTime(t)+(scope==='selected'?' · '+t.risk.teams.join(' / '):'');
    return '<button class="risk-key '+scope+'" data-origin="'+esc(t.id)+'" title="'+esc(text+'\n'+t.risk.reason)+'" aria-label="'+esc(I18n.t('聚焦干涉来源')+' '+text)+'" aria-pressed="false"><i></i>'+
-    '<span>'+label+'</span><b'+(state.plan.sample?'':' data-user-content')+'>'+esc(tag+' '+t.name)+'</b><small>'+esc(times(t))+(scope==='selected'?' · '+esc(t.risk.teams.join(' / ')):'')+'</small></button>'
+    '<span>'+label+'</span><b'+(state.plan.sample?'':' data-user-content')+'>'+esc(tag+' '+t.name)+'</b><small>'+esc(displayTime(t))+(scope==='selected'?' · '+esc(t.risk.teams.join(' / ')):'')+'</small></button>'
   }).join('');
   root.onclick=e=>{const key=e.target.closest('[data-origin]');if(key)traceRisk(focusRisk===key.dataset.origin?'':key.dataset.origin)}
  }
@@ -265,7 +275,7 @@ const PulseView=(()=>{
    return '<span class="pv-risk pv-risk-'+t.risk.scope+'" data-origin="'+esc(t.id)+'" style="left:'+((a-lo)/(hi-lo)*100)+'%;width:'+((b-a)/(hi-lo)*100)+'%" title="'+esc(t.name+' · '+t.risk.reason)+'"></span>'
   }).join('')
  }
- function tooltip(t){return [t.name,times(t),timed(t)&&end(t)>t.start+t.minutes?'实际延长至 '+hhmm(end(t)):'',t.sequenceState&&t.sequenceState!=='idle'?seqLabel(t.sequenceState):'',t.warning,t.risk?(t.risk.scope==='all'?'全部分系统':t.risk.teams.join('、'))+' · '+t.risk.reason:'',t.note].filter(Boolean).join('\n')}
+ function tooltip(t){return [t.name,times(t),extended(t)?'实际延长至 '+hhmm(end(t)):'',t.sequenceState&&t.sequenceState!=='idle'?seqLabel(t.sequenceState):'',t.warning,t.risk?(t.risk.scope==='all'?'全部分系统':t.risk.teams.join('、'))+' · '+t.risk.reason:'',t.note].filter(Boolean).join('\n')}
  const seqLabel=k=>({idle:'未运行',running:'程序运行中',paused:'程序暂停',finished:'程序完成 · 待确认',aborted:'程序中止',unknown:'程序状态未知',unplanned:'未安排',deferred:'延后'})[k]||'';
  function effect(t){if(t.parent){const seq=t.entries.find(x=>x.status===1&&x.sequenceState==='running')||t.entries.find(x=>x.status===1&&x.sequenceState==='finished');if(seq)t=seq}return (t.status===1&&t.sequenceState==='running'?' pv-program-running':t.status===1&&t.sequenceState==='finished'?' pv-program-finished':t.sequenceState==='paused'?' pv-program-paused':t.sequenceState==='aborted'?' pv-program-aborted':'')+(t.highlight&&t.highlight!=='none'?' pv-highlight-'+t.highlight:'')}
  function clip(t){return Math.max(0,Math.min(zoomMax,end(t))-Math.max(zoomMin,t.start))}
@@ -371,11 +381,45 @@ const PulseView=(()=>{
    rangeDrag={id:e.pointerId,x:e.clientX,width:r.width,lo:zoomMin,hi:zoomMax,domain,edge,span,anchor:domain[0]+Math.round((e.clientX-r.left)*span/r.width)};
    document.body.classList.add('pv-grabbing')
   });
-  const axis=document.querySelector('#chart .axis');if(axis)for(const [side,child] of [['name',axis.querySelector('.namecell')],['ops',axis.querySelector('.ops')]]){const h=document.createElement('span');h.className='pv-col-resize '+side;h.tabIndex=0;h.title='拖动调整列宽，双击恢复自动';child.append(h);h.onpointerdown=e=>{e.stopPropagation();e.preventDefault();resizeDrag={side,x:e.clientX,base:child.getBoundingClientRect().width}};h.ondblclick=()=>set({[side]:null});h.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')set({[side]:Math.round(Math.max(side==='name'?140:95,Math.min(side==='name'?1000:650,child.getBoundingClientRect().width+(e.key==='ArrowLeft'?-12:12)*(side==='name'?1:-1))))})}}
+  const axis=document.querySelector('#chart .axis');
+  if(axis)for(const side of ['name','ops']){
+   const h=document.createElement('span'),left=side==='name',dir=left?1:-1;
+   const width=()=>parseFloat(getComputedStyle(axis).getPropertyValue('--'+side));
+   h.className='pv-col-resize';h.dataset.side=side;h.tabIndex=0;
+   h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');
+   h.setAttribute('aria-label',I18n.t(left?'左侧列宽':'右侧列宽'));
+   h.setAttribute('aria-valuenow',Math.round(width()));h.setAttribute('aria-valuemin',left?140:board?104:145);
+   h.setAttribute('aria-valuemax',left?1000:650);
+   h.title=I18n.t('拖动调整列宽，双击恢复自动');axis.append(h);
+   h.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary||drag||rangeDrag)return;
+    e.stopPropagation();e.preventDefault();
+    resizeDrag={side,id:e.pointerId,x:e.clientX,base:width(),dir,scale:axis.getBoundingClientRect().width/axis.offsetWidth};
+    document.body.dataset.resizing=side
+   };
+   h.ondblclick=()=>set({[side]:null});
+   h.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    set({[side]:e.key==='Home'?null:columnWidth(side,width()+dir*(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:10))});
+    document.querySelector('.pv-col-resize[data-side="'+side+'"]')?.focus({preventScroll:true})
+   }
+  }
   draw()
  }
+ function columnWidth(side,value){
+  const left=side==='name',total=Math.max(510,$('chart').clientWidth);
+  const opposite=parseFloat($('chart').style.getPropertyValue(left?'--ops':'--name'));
+  return Math.round(Math.max(left?140:board?104:145,Math.min(left?1000:650,total*(left ? .50 : .35),total-opposite-102,value)))
+ }
  document.addEventListener('pointermove',e=>{
-  if(resizeDrag){const d=resizeDrag;const value=Math.round(Math.max(d.side==='name'?140:95,Math.min(d.side==='name'?1000:650,d.base+(e.clientX-d.x)*(d.side==='name'?1:-1))));set({[d.side]:value});return}
+  if(resizeDrag){
+   const d=resizeDrag;if(e.pointerId!==d.id||Math.abs(e.clientX-d.x)<2&&!d.captured)return;
+   if(!d.captured){$('chart').setPointerCapture(d.id);d.captured=true}
+   const value=columnWidth(d.side,d.base+(e.clientX-d.x)*d.dir/d.scale);
+   if(current[d.side]!==value){current[d.side]=value;chart()}
+   return
+  }
   const d=rangeDrag;if(!d||d.id!==e.pointerId)return;
   const m=Math.round((e.clientX-d.x)/d.width*d.span);
   if(m===d.last||(!m&&d.last===undefined))return;
@@ -388,6 +432,11 @@ const PulseView=(()=>{
  });
  function release(e){
   if(rangeDrag&&e.pointerId!=null&&e.pointerId!==rangeDrag.id)return;
+  if(resizeDrag){
+   if(e.pointerId!=null&&e.pointerId!==resizeDrag.id)return;
+   if(resizeDrag.captured)save();
+   delete document.body.dataset.resizing
+  }
   const d=rangeDrag;
   if(e.type==='pointerup'&&d?.edge==='select'&&d.last===undefined){
    const half=(d.hi-d.lo)/2;manual(d.anchor-half,d.anchor+half)
@@ -485,7 +534,7 @@ const PulseView=(()=>{
   const select=(k,name,values)=>'<label>'+name+'<select data-hall="'+k+'">'+values.map(([v,n])=>opt(v,n,draft[k]===v)).join('')+'</select></label>';
   const check=(k,name)=>'<label class="ait-settings-check check"><input type="checkbox" data-hall="'+k+'" '+(draft[k]?'checked':'')+'><span>'+name+'</span></label>';
   const block=(name,html)=>'<section class="ait-settings-block ait-settings-stack"><h3>'+name+'</h3><div class="ait-settings-grid">'+html+'</div></section>';
-  const ranges=()=>sizeControls.filter(([k])=>!['rail','inspector','sidebarScale','tabScale','toolbarScale'].includes(k)).map(([k,n,min,max,d])=>
+  const ranges=()=>sizeControls.map(row=>row[0]==='ops'?['ops','右侧列宽',104,650,boardOps(draft)]:row).filter(([k])=>!['rail','inspector','sidebarScale','tabScale','toolbarScale'].includes(k)).map(([k,n,min,max,d])=>
    '<label><span>'+n+' <output>'+ (draft[k]??d)+'</output></span><input type="range" min="'+min+'" max="'+max+'" data-hall="'+k+'" value="'+(draft[k]??d)+'"></label>').join('');
   function renderHall(){
    const tabs=Object.entries(controls).map(([key,label])=>'<button type="button" data-hall-tab="'+key+'" aria-pressed="'+(key===section)+'">'+label+'</button>').join('');
@@ -542,7 +591,7 @@ const PulseView=(()=>{
  }
  async function settings(root){
   await load();let box=root;if(!box){box=document.createElement('dialog');box.className='pv-display-dialog';document.body.append(box)}
-  const sliders=sizeControls;
+  const sliders=sizeControls.map(row=>board&&row[0]==='ops'?['ops','右侧列宽',104,650,boardOps(current)]:row);
   box.innerHTML='<h2>显示设置</h2>'+clockSettings()+'<div class="pv-display-grid"><label>视图<select data-pv="layout">'+[['task','任务甘特图'],['group','合并共享时段'],['team','分系统泳道']].map(([v,n])=>opt(v,n,current.layout===v)).join('')+'</select></label><label>排序<select data-pv="sort">'+[['source','导入序号'],['running','运行在前'],['time','时间顺序'],['manual','手动排序'],['custom','自定义状态优先']].map(([v,n])=>opt(v,n,current.sort===v)).join('')+'</select></label><label>语言<select id="pv-language"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label>'+sliders.map(([k,n,min,max,d])=>'<label>'+n+' <output>'+ (current[k]??d)+'</output><input type="range" data-pv="'+k+'" min="'+min+'" max="'+max+'" value="'+(current[k]??d)+'"></label>').join('')+Object.entries({rotate:'自动轮播',dense:'紧凑行高',showRisk:'干涉警示',riskWaves:'干涉扩散',showPlace:'显示地点',motion:'动态高亮',usePins:'任务置顶'}).map(([k,n])=>'<label><input type="checkbox" data-pv="'+k+'" '+(current[k]?'checked':'')+'>'+n+'</label>').join('')+'<label>轮播秒数<input type="number" data-pv="period" min="5" max="120" value="'+current.period+'"></label><label>状态优先级<select id="pv-priority" size="6">'+current.priority.map(n=>opt(n,labels[n])).join('')+'</select><span><button id="pv-up">↑</button> <button id="pv-down">↓</button></span></label></div><div class="pv-dialog-actions"><button id="pv-reset">恢复默认</button><button id="pv-done" class="main">完成</button></div>';
   bindClock(box);
   box.querySelector('#pv-language').value=I18n.preference;
@@ -559,9 +608,47 @@ const PulseView=(()=>{
   if(board&&current.autoResume&&current.timeMode==='manual'&&Date.now()-pausedAt>=current.resumeSeconds*1000&&minute()>=0&&minute()<1440&&!document.querySelector('dialog[open]')){resume();return}
   const b=bounds(),track=document.getElementById('pv-track');
   if((track&&+track.dataset.hi!==overview()[1])||b[0]!==zoomMin||b[1]!==zoomMax){chart();return}
-  document.querySelectorAll('#chart .bar[data-pv-id]').forEach(el=>{const raw=state.plan.tasks.find(t=>t.id===el.dataset.pvId),group=el.dataset.pvGroup?state.plan.tasks.filter(x=>x.group===el.dataset.pvGroup):[];const t=group.find(x=>x.status===1)||raw;if(t?.status===1&&timed(t)){el.style.left=pct(Math.max(zoomMin,t.start));el.style.width=clip(t)/(zoomMax-zoomMin)*100+'%';el.style.setProperty('--pv-planned',Math.min(100,Math.max(0,(t.start+t.minutes-Math.max(zoomMin,t.start))/Math.max(.001,clip(t))*100))+'%');el.classList.toggle('pv-extended',end(t)>t.start+t.minutes);el.title=tooltip(t)+' · '+hhmm(end(t));if(el.nextElementSibling?.classList.contains('barTime'))el.nextElementSibling.textContent=Math.ceil(duration(t))+' 分';}});
-  for(const el of document.querySelectorAll('[data-pv-stamp]')){const t=state.plan.tasks.find(x=>x.id===el.dataset.pvStamp);if(t?.status===1&&timed(t))el.textContent=times(t)+(end(t)>t.start+t.minutes?' · → '+hhmm(end(t)):'')}
+  const tasks=new Map(state.plan.tasks.map(t=>[t.id,t]));
+  for(const group of currentGroups)if(group.parent)tasks.set(group.id,group);
+  for(const el of document.querySelectorAll('#chart .bar[data-pv-id]')){
+   const t=tasks.get(el.dataset.pvId);
+   if(!t||!timed(t))continue;
+   const diff=extended(t),planned=t.start+t.minutes;
+   const handle=el.querySelector('[data-edge=end]');
+   if(handle)handle.hidden=planned<zoomMin||planned>zoomMax;
+   const begin=el.querySelector('[data-edge=start]');
+   if(begin)begin.hidden=t.start<zoomMin;
+   if(!diff&&!el.classList.contains('pv-extended')&&t.status!==1&&!t.parent)continue;
+   const width=clip(t);
+   el.style.left=pct(Math.max(zoomMin,t.start));el.style.width=width/(zoomMax-zoomMin)*100+'%';
+   el.style.setProperty('--pv-planned',Math.min(100,Math.max(0,(planned-Math.max(zoomMin,t.start))/Math.max(.001,width)*100))+'%');
+   el.classList.toggle('pv-extended',diff);
+   const caption=el.querySelector('b');
+   if(caption&&!el.closest('.teamrow')){
+    const px=el.offsetWidth,label=px>(displayTime(t).length>11?148:board?145:111)?displayTime(t):px>55?displayMinutes(t)+'m':'';
+    if(caption.textContent!==label)caption.textContent=label;
+    const hint=el.nextElementSibling;
+    if(hint?.classList.contains('barTime')){
+     hint.hidden=px>55||end(t)>zoomMin+.8*(zoomMax-zoomMin);
+     hint.style.left='calc('+pct(end(t))+' + 8px)';
+     const text=displayMinutes(t)+' '+I18n.t('分');if(hint.textContent!==text)hint.textContent=text
+    }
+   }
+   if(diff&&!t.parent){
+    const title=demoClock()?I18n.translate(tooltip(t)):tooltip(t);
+    const label=I18n.sampleLabel(t.name)+' '+displayTime(t);
+    if(el.hasAttribute('aria-label')&&el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);
+    if(el.title!==title)el.title=title
+   }
+  }
+  for(const el of document.querySelectorAll('[data-pv-stamp]')){
+   const t=tasks.get(el.dataset.pvStamp);if(!t||!timed(t))continue;
+   const text=displayTime(t);
+   if(el.textContent!==text)el.textContent=text;
+   el.classList.toggle('pv-cross-day',text.includes('d '));
+   el.classList.toggle('pv-overtime',extended(t))
+  }
   draw()
  }
- return {get v(){return current},compact,load,apply,set,sorted,move,bounds,afterEdit,widths,minute,end,duration,clip,header,navHeight,overview,bind,riskHTML,riskLegend,waves,tooltip,effect,seqLabel,settings,hall,filter,tick,hhmm}
+ return {get v(){return current},compact,load,apply,set,sorted,move,bounds,afterEdit,widths,demoClock,minute,end,duration,extended,displayTime,displayMinutes,clip,header,navHeight,overview,bind,riskHTML,riskLegend,waves,tooltip,effect,seqLabel,settings,hall,filter,tick,hhmm}
 })();

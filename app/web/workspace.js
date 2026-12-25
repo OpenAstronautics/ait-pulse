@@ -110,7 +110,7 @@ function paintSelection(){
 }
 function selectAll(on){selection.clear();if(on)scopeRows().forEach(t=>selection.add(t.id));anchorId='';paintSelection()}
 function selectedTasks(){return sortedRows().filter(t=>selection.has(t.id))}
-function describe(t){return '<h3>'+esc(t.name)+'</h3><span class="pill s'+t.status+'">'+labels[t.status]+'</span><dl>'+[['计划时段',times(t)],['参加单位',teams(t.team).join('、')],['备注',t.note],['实际开始',t.actual],['实际完成',t.done]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v||'—')+'</dd>').join('')+'</dl>'}
+function describe(t){return '<h3>'+esc(t.name)+'</h3><span class="pill s'+t.status+'">'+labels[t.status]+'</span><dl>'+[['计划时段',times(t)],...(PulseView.extended(t)?[['图示时段',PulseView.displayTime(t)]]:[]),['参加单位',teams(t.team).join('、')],['备注',t.note],['实际开始',t.actual],['实际完成',t.done]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v||'—')+'</dd>').join('')+'</dl>'}
 function renderDetails(){
  const list=selectedTasks(),t=list[0]||scopeRows().find(x=>x.id===focusId)||scopeRows().find(x=>x.status===1)||scopeRows()[0];
  $('popDetail').disabled=!t;if(!$('details').hidden)$('inspectorLabel').textContent=list.length>1?'批量选择':'任务详情';

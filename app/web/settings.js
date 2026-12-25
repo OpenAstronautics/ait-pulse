@@ -24,7 +24,7 @@ for(const id of ids){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dropdown,nav'))dismiss()});
 window.addEventListener('blur',dismiss);window.addEventListener('resize',dismiss);
-function showHelp(){modal('使用说明 · AIT Pulse 0.5.5',
+function showHelp(){modal('使用说明 · AIT Pulse 0.5.6',
  '<h3>早班准备</h3><p>文件 → 下载空模板。只填写序号、测试内容、参加单位、备注。序号留空会自动补齐。文件 → 导入工作内容，预览后确认日期。也可直接新增任务。</p>'+
  '<h3>参加单位</h3><p>在「场景配置」填写可选分系统名单，每行一个或用顿号分隔。默认参加单位只用于新任务。给已有计划换名单，请在「当天测试」选择配置并保存。临时参加单位仅写入该任务。</p>'+
  '<h3>现场指挥</h3><p>上下拖行首调整排序，左右拖条身平移，拖动两端改时长。方向键微调，Shift 加方向键调整时长，按住 Alt 暂停吸附。锁定时段不可拖动。勾选或按 Ctrl 零散多选，Shift 连续选择。多选拖动保持间隔，对齐会让所有任务同时开始。状态操作免确认，Ctrl+Z 撤销。共享时段一起移动，进度逐项登记。</p>'+
@@ -45,7 +45,7 @@ function settingsPage(tab,record=true){
  const apply='<div class="apply"><span id="saved" role="status"></span><button class="main" id="apply">保存设置</button></div>';
  let html='';
  if(tab==='appearance')html='<p>指挥端和大厅可以独立选择配色。选择跟随系统后，Windows 更换主题时自动切换。</p><div class="themegrid">'+theme('controlTheme','测试指挥',p.controlTheme)+theme('boardTheme','大厅看板',p.boardTheme)+'</div><div class="flex">'+select('density','指挥端行高',[['normal','标准'],['compact','紧凑']],p.density)+select('defaultSnap','默认吸附间隔',[1,5,10,15,30,60].map(k=>[k,k+' 分钟']),p.snap)+'</div>'+check('hoursMode','指挥端累计时间用总小时',p.hours!==false)+check('boardHoursMode','内置大厅累计时间用总小时',p.boardHours!==false)+apply;
- if(tab==='data')html='<p>单机数据库在 %LOCALAPPDATA%\\AIT-Pulse\\v2。中心模式写入服务器。跨库迁移时先导出完整进度，切换连接后恢复到草稿并核对。</p>'+btn('restoreBackup','从完整进度恢复…','仅选择 AIT Pulse 导出的 JSON。恢复计划、状态、排序和计时器，操作日志留在备份中供查阅。')+btn('tryDemo','载入 16 项演示','合成图层演练，展示全局干涉与指定组干涉。已有任务时将建立独立演示草稿。')+'<h3>本机历史</h3><div id="archive">正在读取…</div>';
+ if(tab==='data')html='<p>单机数据库在 %LOCALAPPDATA%\\AIT-Pulse\\v2。中心模式写入服务器。跨库迁移时先导出完整进度，切换连接后恢复到草稿并核对。</p>'+btn('restoreBackup','从完整进度恢复…','仅选择 AIT Pulse 导出的 JSON。恢复计划、状态、排序和计时器，操作日志留在备份中供查阅。')+btn('tryDemo','载入 16 项演示','灯光联排演示固定在 12:30，展示运行、超时与两种干涉范围。已有任务时将建立独立演示草稿。')+'<h3>本机历史</h3><div id="archive">正在读取…</div>';
  c.hidden=false;c.innerHTML='<aside><button id="back">关闭窗口</button><h2>设置</h2>'+Object.entries(sections).map(([k,n])=>'<button data-tab="'+k+'" class="'+(tab===k?'selected':'')+'">'+n+'</button>').join('')+'</aside><article><div class="settingsInner"><h2>'+sections[tab]+'</h2>'+html+'</div></article>';
  $('back').onclick=()=>{close()};$('back').focus();
  for(const b of c.querySelectorAll('[data-tab]'))b.onclick=()=>settingsPage(b.dataset.tab);

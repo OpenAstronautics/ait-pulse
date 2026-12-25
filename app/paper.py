@@ -78,22 +78,32 @@ def parse(raw):
    while next_id in ids:next_id+=1
    t['source']=next_id;ids.add(next_id)
  return p
+def scenario_stamp(plan,wall):
+ # Scenario timestamps never replace real audit or connection timestamps.
+ if plan.get('sample') and 'demoMinute' in plan:
+  hour,minute=divmod(plan['demoMinute'],60)
+  return f"{plan['day']} {hour:02}:{minute:02}:00"
+ return wall
 def sample():
- """Build a new, isolated plan from the synthetic canvas exercise."""
+ """A repeatable, synthetic light show rehearsal at 12:30 on the plan day."""
  folder=Path(__file__).parent/'samples'
  profile=json.loads((folder/'demo.aitprofile').read_text('utf8'))
  rows=json.loads((folder/'demo.json').read_text('utf8'))
  scene=profile['data'].copy()
  p=fresh()
- p.update(title=scene.pop('name'),sample=True,**scene)
+ p.update(title=scene.pop('name'),sample=True,demoMinute=750,**scene)
  allowed=set(team_options(p))
  for n,row in enumerate(rows,1):
   teams=row['teams']
   if not teams or not allowed.issuperset(teams):raise ValueError('演示任务与场景名单不一致')
   hour,minute=map(int,row['time'].split(':'))
+  start=hour*60+minute
+  def stamp(at):return f"{p['day']} {at//60:02}:{at%60:02}:00"
+  actual=stamp(start) if row['status'] in (1,2,4) else ''
+  done=stamp(start+row['minutes']) if row['status']==4 else ''
   p['tasks'].append(dict(source=n,id=uuid.uuid4().hex,name=row['name'],team='、'.join(teams),
-                         note='',group=row['group'],minutes=row['minutes'],start=hour*60+minute,
-                         status=row['status'],short='',actual='',done='',**row['meta']))
+                         note='',group=row['group'],minutes=row['minutes'],start=start,
+                         status=row['status'],short='',actual=actual,done=done,**row['meta']))
  return p
 def excel(state,mode):
  from openpyxl.styles import PatternFill

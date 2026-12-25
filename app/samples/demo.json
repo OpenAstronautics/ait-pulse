@@ -1,9 +1,9 @@
 [
   {
-    "time": "08:30",
+    "time": "09:00",
     "minutes": 30,
     "status": 4,
-    "name": "D01 · 标记预置",
+    "name": "D01 · 灯阵通电检查",
     "teams": [
       "A"
     ],
@@ -11,10 +11,10 @@
     "meta": {}
   },
   {
-    "time": "08:45",
-    "minutes": 45,
+    "time": "09:20",
+    "minutes": 40,
     "status": 4,
-    "name": "D02 · 色块校验",
+    "name": "D02 · 参考色板比对",
     "teams": [
       "B"
     ],
@@ -22,28 +22,28 @@
     "meta": {}
   },
   {
-    "time": "09:30",
-    "minutes": 60,
+    "time": "10:00",
+    "minutes": 45,
     "status": 4,
-    "name": "D03 · 画布复位",
+    "name": "D03 · 全场暗场校准",
     "teams": [
       "C"
     ],
     "group": "",
     "meta": {
-      "warning": "画布复位期间暂停所有图层编辑",
+      "warning": "全场暗场校准，暂停所有灯区的亮度调整",
       "risk": {
         "scope": "all",
         "teams": [],
-        "reason": "全局干涉 · 画布复位"
+        "reason": "全局干涉 · 暗场校准"
       }
     }
   },
   {
-    "time": "10:00",
-    "minutes": 30,
+    "time": "10:10",
+    "minutes": 35,
     "status": 4,
-    "name": "D04 · 图层切换",
+    "name": "D04 · 场地照度记录",
     "teams": [
       "D"
     ],
@@ -51,10 +51,10 @@
     "meta": {}
   },
   {
-    "time": "10:45",
+    "time": "11:35",
     "minutes": 70,
     "status": 1,
-    "name": "D05 · 光环绘制",
+    "name": "D05 · 环幕渐亮测试",
     "teams": [
       "A"
     ],
@@ -64,10 +64,10 @@
     }
   },
   {
-    "time": "11:10",
+    "time": "11:05",
     "minutes": 65,
     "status": 2,
-    "name": "D06 · 栅格扫描",
+    "name": "D06 · 渐变曲线采样",
     "teams": [
       "B"
     ],
@@ -76,9 +76,9 @@
   },
   {
     "time": "11:25",
-    "minutes": 60,
+    "minutes": 50,
     "status": 1,
-    "name": "D07 · 边界确认",
+    "name": "D07 · 边灯亮度复核",
     "teams": [
       "C"
     ],
@@ -91,20 +91,20 @@
     "time": "12:15",
     "minutes": 80,
     "status": 3,
-    "name": "D08 · 局部重绘",
+    "name": "D08 · 共用调光切换",
     "teams": [
       "B"
     ],
     "group": "",
     "meta": {
-      "warning": "仅影响图层 B 和 C",
+      "warning": "共用调光通道，B 区和 C 区需错峰切换",
       "risk": {
         "scope": "selected",
         "teams": [
           "B",
           "C"
         ],
-        "reason": "局部干涉 · 共享选区"
+        "reason": "局部干涉 · 共用调光通道"
       }
     }
   },
@@ -112,7 +112,7 @@
     "time": "12:40",
     "minutes": 45,
     "status": 0,
-    "name": "D09 · 图形拼接",
+    "name": "D09 · 侧幕补光检查",
     "teams": [
       "C"
     ],
@@ -121,9 +121,9 @@
   },
   {
     "time": "13:30",
-    "minutes": 90,
+    "minutes": 65,
     "status": 0,
-    "name": "D10 · 蓝色图层",
+    "name": "D10 · 蓝区同步点亮",
     "teams": [
       "A"
     ],
@@ -132,9 +132,9 @@
   },
   {
     "time": "13:30",
-    "minutes": 90,
+    "minutes": 65,
     "status": 0,
-    "name": "D11 · 金色图层",
+    "name": "D11 · 金区同步点亮",
     "teams": [
       "B"
     ],
@@ -143,9 +143,9 @@
   },
   {
     "time": "13:30",
-    "minutes": 90,
+    "minutes": 65,
     "status": 0,
-    "name": "D12 · 青色图层",
+    "name": "D12 · 青区同步点亮",
     "teams": [
       "C"
     ],
@@ -154,9 +154,9 @@
   },
   {
     "time": "13:30",
-    "minutes": 90,
+    "minutes": 65,
     "status": 0,
-    "name": "D13 · 白色图层",
+    "name": "D13 · 白区同步点亮",
     "teams": [
       "D"
     ],
@@ -164,10 +164,10 @@
     "meta": {}
   },
   {
-    "time": "15:10",
-    "minutes": 40,
+    "time": "14:45",
+    "minutes": 55,
     "status": 0,
-    "name": "D14 · 图层合并",
+    "name": "D14 · 全场联排",
     "teams": [
       "A"
     ],
@@ -175,10 +175,10 @@
     "meta": {}
   },
   {
-    "time": "16:00",
-    "minutes": 30,
+    "time": "15:45",
+    "minutes": 35,
     "status": 0,
-    "name": "D15 · 轮廓预览",
+    "name": "D15 · 观众席效果回看",
     "teams": [
       "B"
     ],
@@ -186,10 +186,10 @@
     "meta": {}
   },
   {
-    "time": "16:40",
-    "minutes": 20,
+    "time": "16:30",
+    "minutes": 30,
     "status": 0,
-    "name": "D16 · 导出画布",
+    "name": "D16 · 灯光场景归档",
     "teams": [
       "D"
     ],

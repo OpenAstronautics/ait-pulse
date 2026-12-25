@@ -2,14 +2,14 @@
   "format": "ait.profile",
   "version": 2,
   "data": {
-    "name": "Grid 01",
-    "model": "SYNTH-01",
-    "place": "Sandbox",
+    "name": "Light Lab",
+    "model": "LUMEN-01",
+    "place": "Studio 01",
     "stage": "A / B / C / D",
     "serial": "",
     "defaultTeam": "",
     "shift": "",
-    "workspaceName": "Sandbox",
+    "workspaceName": "Light Lab",
     "teamOptions": "A、B、C、D"
   }
 }

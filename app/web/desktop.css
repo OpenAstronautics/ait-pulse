@@ -435,3 +435,22 @@ body.pv-compact #workspace #inspector:not(.fold){right:0}
 #chart .pv-emitter-label.pv-risk-focus{box-shadow:0 0 0 2px var(--pv-origin)}
 .pulse-no-motion #chart .pv-moving::after{display:none;animation:none}
 @media(prefers-reduced-motion:reduce){#chart .pv-moving::after{display:none;animation:none}}
+/* Compact board status, using the same two lines at every density. */
+body.board #chart .gridrow:not(.pv-navigator) .ops{padding:2px 7px;justify-content:center;text-align:center}
+body.board #chart .gridrow:not(.axis,.pv-navigator) .ops>div{width:100%;display:block;container-type:inline-size}
+body.board #chart .gridrow .ops .pill{font-size:clamp(11px,min(calc(var(--row)*.25*var(--pv-font,1)),18cqi),30px);line-height:1.28}
+html[lang^=en] body.board #chart .gridrow .ops .pill{font-size:clamp(10px,min(calc(var(--row)*.26*var(--pv-font,1)),14cqi),24px)}
+body.board #chart .gridrow .ops .stamp{font-size:clamp(10px,min(calc(var(--row)*min(.215,.19 * var(--pv-font,1))),15cqi),19px);letter-spacing:0}
+body.board #chart .gridrow .ops .stamp.pv-cross-day{font-size:min(10.4cqi,16px)}
+body.board #chart .gridrow .ops .stamp.pv-overtime{color:var(--teal)}
+body.board #chart .gridrow .ops .stamp.pv-overtime:before{content:"";display:inline-block;vertical-align:middle;height: .6em;border-left:2px solid currentColor;margin-right:3px}
+body.board #chart .teamrow .ops small{font-size:clamp(10px,13cqi,18px)}
+body.board #chart .pv-nav-right{padding-inline:4px}
+body.board #chart .axis .ops{line-height:1.05;text-wrap:balance}
+body.board #chart .pv-nav-right #pv-now{padding-inline:3px}
+@container (width < 118px){body.board #chart .pv-nav-right :is(#pv-prev,#pv-next){display:block}}
+/* Editing always targets the planned boundary. Overtime is a derived region. */
+#chart .bar.pv-extended [data-edge=end]{left:calc(var(--pv-planned) - 4px);right:auto}
+#chart .bar.pv-extended.active:before{display:none}
+#chart .bar.pv-extended.active [data-edge=end]{left:auto;right:-3px}
+#chart .bar.pv-extended.active b{visibility:hidden}

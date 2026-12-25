@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.ServiceProcess;
 using System.Text;
 using System.Threading;
-[assembly:System.Reflection.AssemblyVersion("0.5.5.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.5.5.0")]
+[assembly:System.Reflection.AssemblyVersion("0.5.6.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.5.6.0")]
 [assembly:System.Reflection.AssemblyProduct("AIT Pulse Server")]
 class PulseService : ServiceBase {
     private readonly string home = AppDomain.CurrentDomain.BaseDirectory;
@@ -33,7 +33,7 @@ class PulseService : ServiceBase {
         start.RedirectStandardInput=true;start.RedirectStandardError=true;start.RedirectStandardOutput=true;
         start.StandardOutputEncoding=Encoding.UTF8;start.StandardErrorEncoding=Encoding.UTF8;
         worker=new Process();worker.StartInfo=start;worker.EnableRaisingEvents=true;
-        worker.OutputDataReceived+=(sender,e)=>{if(e.Data==null)return;Log(e.Data);if(e.Data.StartsWith("AIT Pulse 0.5.5"))ready.Set();};
+        worker.OutputDataReceived+=(sender,e)=>{if(e.Data==null)return;Log(e.Data);if(e.Data.StartsWith("AIT Pulse 0.5.6"))ready.Set();};
         worker.ErrorDataReceived+=(sender,e)=>{if(e.Data!=null)Log(e.Data);};
         worker.Exited+=(sender,e)=>{if(!stopping){Log("Worker exited unexpectedly.");Environment.Exit(81);}};
         worker.Start();worker.BeginOutputReadLine();worker.BeginErrorReadLine();

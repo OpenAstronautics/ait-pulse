@@ -1,4 +1,4 @@
-# Pulse 0.5.5 field workflows
+# Pulse 0.5.6 field workflows
 
 ## Built-in board and scene profiles
 
@@ -32,7 +32,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.5 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.6 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 
@@ -67,6 +67,25 @@ monitor scale, including the secondary monitor for the built-in board. Each deta
 own caption and scrollable body. The settings page splits navigation and content into separate scrolling
 regions. Use qa/locale-layout.cjs for viewport, dock, timeline and localization regression checks.
 
-The demo contains only generated shapes, lettered groups and synthetic identifiers. The gold band
+The synthetic light show rehearsal uses lettered zones and a fixed 12:30 scenario clock. The gold band
 applies to all groups and the violet band applies to B and C. The same ranges are drawn on the navigator,
 axis, task rows, grouped slots and lanes. No existing workspace is rewritten when the sample changes.
+## Board layout and clock semantics
+
+Both header separators belong to the axis grid. Move a separator to resize its adjacent column,
+use arrow keys for 10 px steps (Shift for 1 px), or double-click it to restore automatic sizing.
+Board status defaults to 132 CSS pixels at normal type scale, with a 104 px manual minimum.
+The wider control column also contains the editing actions. Preferences stay local to each role.
+
+The board subtracts the navigator and header from its viewport and computes a row limit from
+the remaining height, text scale, density and optional row height. When all running rows can repeat
+and still leave one rotating slot, they repeat on each task page. The remaining rows are split into
+the fewest possible pages. Each receives the integer quotient, with one extra row on each of the
+first remainder pages. Focus lookup uses these same boundaries. The largest page sets row height.
+
+New built-in rehearsals include an optional integer `demoMinute` (750 minutes after midnight) on
+the sample plan and its read-only projection. It determines task timestamps, alignment, load and
+the scan line. The Beijing clock, connection checks and audit log still use wall time. Ordinary
+plans ignore this field. Older samples without the field retain their original clock behavior.
+The displayed bar stretches for overtime. The editor, planned boundary and export retain the
+original slot. The synthetic D07 slot ends at 12:15 and its displayed end is 12:30.

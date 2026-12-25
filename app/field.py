@@ -7,7 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 
-VERSION = "0.5.5"
+VERSION = "0.5.6"
 PROTOCOL = "1.1"
 SCHEMA = "1.1"
 CAPABILITIES = ["task-scheduling", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]

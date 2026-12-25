@@ -13,13 +13,13 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 ## Current development candidate
 
-Version 0.5.5 separates built-in board preferences from Control, reflows the profile library and editor, and shows selectable interference sources with outward waves.
+Version 0.5.6 separates built-in board preferences from Control, reflows the profile library and editor, and shows selectable interference sources with outward waves.
 
 The local candidate includes independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
 
 ## What it does
 
-- **Control console (`AIT-Pulse`)**: Import 4-column `.xlsx` plans, edit task durations/intervals/parallel groups, manage reusable `.aitprofile` scene rosters and `.aitseq` sequences, track seven scheduling and execution states with undo/redo, and explore the built-in 16-task synthetic canvas demo with two interference scopes.
+- **Control console (`AIT-Pulse`)**: Import 4-column `.xlsx` plans, edit task durations/intervals/parallel groups, manage reusable `.aitprofile` scene rosters and `.aitseq` sequences, track seven scheduling and execution states with undo/redo, and explore the built-in 16-task synthetic light show rehearsal at 12:30 with two interference scopes.
 - **Sync server (`AIT-Pulse-Server`)**: Local HTTPS/TLS synchronization hub with pairing codes, certificate fingerprint pinning, Lead/Operator/Viewer roles, live revision fan-out, and JSON/SQLite backup & restore.
 - **Read-only board (`AIT-Pulse-Board`)**: Fullscreen or multi-monitor display client with enforced read-only permissions at both native IPC and API layers.
 

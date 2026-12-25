@@ -80,6 +80,8 @@ def verify(p):
  for k in ['title','serial','place','stage','model']:
   if not isinstance(p[k],str) or len(p[k])>150:raise ValueError('计划标题、期号、阶段或地点过长')
  if not isinstance(p['sample'],bool):raise ValueError('计划类型异常')
+ if not p['sample']:p.pop('demoMinute',None)
+ if 'demoMinute' in p and (type(p['demoMinute'])!=int or not 0<=p['demoMinute']<1440):raise ValueError('计划类型异常')
  if set(p['sections'])!=set(SECTIONS)-{'工作内容'}:raise ValueError('日报栏目不完整')
  for rows in p['sections'].values():
   if not isinstance(rows,list) or len(rows)>600 or not all(isinstance(r,list) and len(r)==3 and all(isinstance(x,str) and len(x)<=6000 for x in r) for r in rows):raise ValueError('附加栏目数据异常')
@@ -202,7 +204,7 @@ def change(state,d):
     if type(st)!=int or st not in range(len(STATES)):raise ValueError('状态无效')
     if st==before:return s,'状态未变'
     if st in (5,6) and len(group)>1:raise ValueError('请先拆分共享时段或选择整组')
-    field.schedule_status(t,st,at)
+    field.schedule_status(t,st,paper.scenario_stamp(p,at))
     action=t['name'][:70]+' · '+STATES[before]+' → '+STATES[st]
    elif op in ('create','edit','move'):
     a,m=d['start'],d['minutes']
@@ -244,6 +246,7 @@ def summary(full,sid=''):
  else:
   s['prefs']={'boardTheme':plans.live['prefs']['boardTheme']}
   slim=dict(day=p['day'],title=p['title'],sample=p['sample'],stage=p['stage'],model=p.get('model',''),place=p['place'],tasks=[])
+  if p['sample'] and 'demoMinute' in p:slim['demoMinute']=p['demoMinute']
   for t in p['tasks']:
    q={k:t[k] for k in ('id','group','team','minutes','start','status','actual','done','source','sequenceState','highlight','pinned','risk','warning','observedEnd')}
    q['name']=t['short'] or t['name'];slim['tasks'].append(q)
@@ -492,7 +495,7 @@ if __name__=='__main__':
   server=Server(('127.0.0.1',cfg.port),Handler)
  host='127.0.0.1:'+str(server.server_port);origin='http://'+host
  if cfg.desktop:print('PULSE '+str(server.server_port),flush=True)
- else:print('AIT Pulse 0.5.5',host,flush=True)
+ else:print('AIT Pulse 0.5.6',host,flush=True)
  if cfg.managed:
   def supervisor():
    sys.stdin.readline()

@@ -20,10 +20,17 @@ function diagnostics(status){
  return ['AIT Pulse Server '+AIT.version,$('elevate')?'系统服务':'用户会话','管理连接 · '+status,'检查时间 UTC '+new Date().toISOString()].join('\n')
 }
 text('diagnose',diagnostics('正在检查'))
+function enableActions(ready){
+ for(const key of ['issue','configure','backupNow','serviceStop'])$(key).disabled=!ready
+}
+async function centerReady(){
+ const state=await api('service',{cmd:'readiness'});
+ return state.ready===true
+}
 function render(x){
  serviceReady=true;tray('ready')
  text('serviceState','当前用户的中心正在运行。关闭此窗口不影响联动。')
- for(const key of ['issue','configure','backupNow','serviceStop'])$(key).disabled=false
+ enableActions(true)
  $('serviceStart').disabled=true
  const roles={lead:'总指挥',operator:'协同指挥',viewer:'只读看板'};
  const online=x.users.filter(t=>t.online).length;
@@ -86,9 +93,13 @@ function render(x){
  if(x.created)note('备份校验通过 · '+x.created)
 }
 async function refresh(op='summary',d={}){
- if((refreshing||starting||paused)&&op==='summary')return;refreshing=true;
- try{const data=await api('admin',{op,...d});if(paused||starting)return;render(data);if(op==='configure')note('已保存，停止再启动服务后应用')}
- catch(e){if(paused||starting)return;if(['inspectPlan','manageTask','managePlan'].includes(op)){note(e.message);return}text('diagnose',diagnostics(serviceReady?'连接已中断':'尚未就绪'));tray('wait');if(!starting&&!paused)$('serviceStart').disabled=false;$('warning').hidden=false;text('warning',e.message+'　请检查进程、端口和用户中心日志。');text('connection','管理连接未就绪')}
+ if(starting||paused||(!serviceReady&&op!=='summary')||(refreshing&&op==='summary'))return;
+ refreshing=true;
+ try{
+  // Also gate background retries after a timeout or an unexpected process exit.
+  if(!serviceReady&&(!(await centerReady())||paused||starting))return;
+  const data=await api('admin',{op,...d});if(paused||starting)return;render(data);if(op==='configure')note('已保存，停止再启动服务后应用')}
+ catch(e){if(paused||starting)return;if(['inspectPlan','manageTask','managePlan'].includes(op)){note(e.message);return}text('diagnose',diagnostics(serviceReady?'连接已中断':'尚未就绪'));tray('wait');if(op==='summary'){serviceReady=false;enableActions(false);$('serviceStart').disabled=false}$('warning').hidden=false;text('warning',e.message+'　请检查进程、端口和用户中心日志。');text('connection','管理连接未就绪')}
  finally{refreshing=false}
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
@@ -113,30 +124,28 @@ function stopped(message){tray('stopped');
  serviceReady=false;AIT.records($('planRows'),[],()=>{})
  for(const key of ['terminalRows','files','auditRows','logRows','diagnose'])$(key).textContent='';
  text('diagnose',diagnostics('服务已停止或未就绪'));
- for(const key of ['issue','configure','backupNow','serviceStop'])$(key).disabled=true;
+ enableActions(false);
  $('serviceStart').disabled=false
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function startCenter(){
  if(starting)return;
- starting=true;paused=false;$('serviceStart').disabled=true;
+ starting=true;paused=false;serviceReady=false;enableActions(false);$('serviceStart').disabled=true;$('serviceQuery').disabled=true;
  text('connection','中心启动中…');text('serviceState','正在检查当前用户的中心进程。');
  try{
    const info=await api('service',{cmd:'query'});
    if(!info.running&&await platform.run('startcenter')==='error')throw Error('进程启动失败。');
    const start=performance.now()
    while(performance.now()-start<40000){
-    let data
-    try{data=await api('admin',{op:'summary'})}
-    catch{
-     if(performance.now()-start>6500){
-      const proc=await api('service',{cmd:'query'})
-      if(!proc.running)throw Error('中心进程未启动。请检查端口占用及用户中心日志。')
-      text('connection','进程已启动，正在等待中心应答…')
-     }
-     await wait(350);continue
+    if(await centerReady()){
+     render(await api('admin',{op:'summary'}));return
     }
-    render(data);return
+    if(performance.now()-start>6500){
+     const proc=await api('service',{cmd:'query'})
+     if(!proc.running)throw Error('中心进程未启动。请检查端口占用及用户中心日志。')
+     text('connection','进程已启动，正在等待中心应答…')
+    }
+    await wait(350)
    }
    throw Error('中心暂未应答，正在自动重试。请检查端口及用户中心日志。')
  }catch(e){
@@ -145,7 +154,7 @@ async function startCenter(){
    text('diagnose',diagnostics('启动未完成，正在重试'))
    $('serviceStart').disabled=false
  }
- finally{starting=false}
+ finally{starting=false;$('serviceQuery').disabled=false}
 }
 $('serviceStart').onclick=startCenter;
 $('serviceQuery').onclick=async()=>{
@@ -153,6 +162,7 @@ $('serviceQuery').onclick=async()=>{
  catch(e){note(e.message)}
 };
 $('serviceStop').onclick=async()=>{
+ if(starting||!serviceReady)return;
  if(!I18n.confirm('停止用户中心会中断所有远程指挥和大厅，继续？'))return;
  paused=true;$('serviceStop').disabled=true;
  try{

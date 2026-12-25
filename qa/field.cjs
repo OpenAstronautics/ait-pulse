@@ -29,7 +29,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   assert.equal(await p.evaluate(({id,start})=>send('move',{id,start,minutes:10}),{id:t.id,start}),true);
   await p.evaluate(()=>PulseView.set({timeMode:'manual',start:0,end:Math.max(240,Math.ceil(PulseView.minute()+30))}));
   await p.waitForFunction(id=>document.querySelector('[data-pv-id="'+id+'"]')?.classList.contains('pv-extended'),t.id);
-  const align=await p.evaluate(id=>{const bar=document.querySelector('[data-pv-id="'+id+'"]').getBoundingClientRect(),line=document.querySelector('.axis .now').getBoundingClientRect(),mark=document.querySelector('#pv-track-now').getBoundingClientRect();return [Math.abs(bar.right-line.left),Math.abs(mark.left-line.left)]},t.id);
+  const align=await p.evaluate(id=>{const bar=document.querySelector('[data-pv-id="'+id+'"]').getBoundingClientRect(),line=document.querySelector('.axis .now').getBoundingClientRect(),mark=document.querySelector('#pv-track-now').getBoundingClientRect();return [Math.abs(bar.right-line.left),Math.abs(mark.left-(()=>{const track=document.getElementById('pv-track'),r=track.getBoundingClientRect();return r.left+(PulseView.minute()-track.dataset.lo)/(track.dataset.hi-track.dataset.lo)*r.width})())]},t.id);
   assert.ok(align.every(n=>n<3),align);
   await p.evaluate(id=>send('taskMeta',{id,changes:{externalSequence:'synthetic-program'}}),t.id);
   await p.evaluate(id=>send('sequenceEvent',{id,event:{type:'sequence.started',sequenceId:'synthetic-program',runId:'run-001'}}),t.id);
@@ -44,7 +44,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   await p.evaluate(()=>PulseView.set({timeMode:'auto'}));
   await p.evaluate(()=>I18n.set('en'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='File');
   await p.evaluate(()=>I18n.set('zh-CN'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='文件');
-  const modern=await p.evaluate(()=>api('/api/state'));assert.equal(modern.contract.version,'0.5.2');
+  const modern=await p.evaluate(()=>api('/api/state'));assert.equal(modern.contract.version,'0.5.3');
   const created=await p.evaluate(()=>send('libraryAdd',{items:[{id:'synthetic-1',name:'Synthetic unplanned',team:'Team A',minutes:30,note:''}]}));assert.equal(created,true);
   const added=await p.evaluate(()=>state.plan.tasks.find(t=>t.name==='Synthetic unplanned'));assert.equal(added.status,5);assert.equal(added.start,null);
   await p.evaluate(id=>send('status',{id,status:6}),added.id);

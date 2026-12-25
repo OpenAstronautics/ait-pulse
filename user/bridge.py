@@ -33,7 +33,7 @@ class Bridge:
    except Exception:self.current={}
  def info(self):
   with self.guard:
-   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.2',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
+   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.3',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
  def manager(self):
   path=Path(os.environ['LOCALAPPDATA'])/'AIT-Pulse'/'UserServer'/'manager.json'
   if not path.exists():raise ValueError('当前用户的中心尚未启动')
@@ -106,8 +106,21 @@ class Bridge:
    atom(self.cfg,dict(remote=op!='local',sealed=saved))
    self.current=cfg;self.remote=op!='local';self.generation+=1;return self.info()
  def service(self,cmd):
-  if self.kind!='manager' or cmd not in ('stop','query'):raise PermissionError('请使用用户中心管理端')
+  if self.kind!='manager' or cmd not in ('stop','query','readiness'):raise PermissionError('请使用用户中心管理端')
   if cmd=='stop':return self.call('/api/admin',dict(op='stop-user-center'))
+  if cmd=='readiness':
+   # The process lock precedes SQLite, TLS configuration and the listener. During
+   # startup never contend for that lock or expose the descriptor to the UI.
+   path=Path(os.environ['LOCALAPPDATA'])/'AIT-Pulse'/'UserServer'/'manager.json'
+   try:info=json.loads(path.read_text('utf8'))
+   except FileNotFoundError:return dict(ready=False,phase='initializing')
+   if info.get('host')!='127.0.0.1':raise ValueError('管理连接未就绪')
+   try:identity=self.call('/api/me',options=info)
+   except (ConnectionError,TimeoutError,http.client.HTTPException):
+    # A descriptor left by an interrupted session is not proof of readiness.
+    return dict(ready=False,phase='waiting')
+   if identity.get('role')!='admin':raise PermissionError('需要管理员')
+   return dict(ready=True,phase='ready')
   import msvcrt
   folder=Path(os.environ['LOCALAPPDATA'])/'AIT-Pulse'/'UserServer'
   folder.mkdir(exist_ok=True,parents=True)

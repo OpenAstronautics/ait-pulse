@@ -887,7 +887,7 @@ const I18n=(()=>{
  "启动失败。请检查 WebView2 和安装目录。": "Startup failed. Check WebView2 and the installation folder.",
  "找不到程序目录": "Program directory not found",
  "找不到当前用户目录": "Current user directory not found",
- "使用说明 · AIT Pulse 0.5.2": "User guide · AIT Pulse 0.5.2",
+ "使用说明 · AIT Pulse 0.5.3": "User guide · AIT Pulse 0.5.3",
  "全局干涉": "All teams",
  "局部干涉": "Selected teams",
  "画布预览": "Preview canvas",
@@ -1036,7 +1036,13 @@ const I18n=(()=>{
   "关闭对话": "Close conversation",
   "关闭当前对话并清除消息？": "Close this conversation and clear its messages?",
   "拖动调整侧边栏宽度，双击恢复自动": "Drag to resize the sidebar. Double-click to reset.",
-  "显示并行测试折线图": "Show concurrent test chart",
+  "跟随": "Follow",
+  "全天总览": "Full day",
+  "负载总览": "Workload overview",
+  "已选时段": "Window",
+  "过去": "Past",
+  "总览小时数（0 为全天）": "Overview hours (0 for full day)",
+  "跟随视窗小时数": "Trailing window hours",
   "向前一小时": "One hour earlier",
   "向后一小时": "One hour later",
   "并行峰值": "Peak",
@@ -1072,7 +1078,7 @@ const I18n=(()=>{
   if(el.id==='title'&&raw==='大厅看板')return t(raw);
   if(el.id==='subtitle'&&raw.includes('非今日计划'))return raw.replace('非今日计划',t('非今日计划'));
   if(el.id==='appName'&&el.closest('.control:not(.admin)'))return raw.replace('当天测试',t('当天测试')).replace('型号待确认',t('型号待确认')).replace('位置待确认',t('位置待确认')).replace('正在读取现场…',t('正在读取现场…'));
-  if(attribute&&el.matches('.item strong,.bar,.pv-risk,.risk-key,#pv-curve')){
+  if(attribute&&el.matches('.item strong,.bar,.pv-risk,.risk-key,#pv-track')){
     if(isDemo())return translate(raw);
     return raw.split('\n').map((line,i)=>i===1||i===2&&/^(程序|实际延长至)/.test(line)?translate(line):line).join('\n')
   }

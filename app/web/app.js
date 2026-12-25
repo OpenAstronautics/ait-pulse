@@ -207,9 +207,8 @@ function chart(){
  const valid=gs.filter(timed);
  [zoomMin,zoomMax]=PulseView.bounds();
  let width=PulseView.widths(area);
- area.style.setProperty('--curve-height',PulseView.curveHeight()+'px');
  if(board){
-  const available=Math.max(85,area.clientHeight-parseFloat(getComputedStyle(area).getPropertyValue('--axis'))-PulseView.navHeight()-PulseView.curveHeight()-9);
+  const available=Math.max(85,area.clientHeight-parseFloat(getComputedStyle(area).getPropertyValue('--axis'))-PulseView.navHeight()-9);
   const size=Math.max(1,Math.min(40,Math.floor(available/Math.max(48,PulseView.v.row||Math.max(54,parseFloat(getComputedStyle(document.body).fontSize)*(state.screen.dense?1.76:2.85)+4)))));
   const active=flat&&PulseView.v.sort!=='source'?displayRows.filter(t=>t.status===1).length:0;
   const pinned=displayRows.length>size&&active<size?active:0,room=size-pinned;
@@ -242,7 +241,7 @@ function chart(){
  }
  const tickHTML=head=>ticks.map((n,i)=>'<span class="tick'+(i>0&&i===ticks.length-1?' pv-last-tick':'')+'" style="left:'+pct(n)+'">'+(head?(hh(n)):'')+'</span>').join('')+'<i class="now" hidden></i>';
  const background=tickHTML(false);
- const header='<div class="pv-sticky">'+PulseView.header()+'<div class="gridrow axis"><div class="namecell">'+(lanes?'分系统 / 排程项数':(board?'序号　测试内容 / 参加单位':'<input id="allRows" aria-label="全选当前结果" type="checkbox"> 序号　测试内容 / 参加单位'))+(PulseView.v.showCurve?'<small id="pv-peak"></small>':'')+'</div><div class="lane">'+tickHTML(true)+PulseView.riskHTML()+PulseView.axisCurve()+'</div><div class="ops">'+(lanes?'本行工作内容':board?'执行状态 / 计划时段':'执行状态与操作')+'</div></div></div>';
+ const header='<div class="pv-sticky">'+PulseView.header()+'<div class="gridrow axis"><div class="namecell">'+(lanes?'分系统 / 排程项数':(board?'序号　测试内容 / 参加单位':'<input id="allRows" aria-label="全选当前结果" type="checkbox"> 序号　测试内容 / 参加单位'))+'</div><div class="lane">'+tickHTML(true)+PulseView.riskHTML()+'</div><div class="ops">'+(lanes?'本行工作内容':board?'执行状态 / 计划时段':'执行状态与操作')+'</div></div></div>';
  const actualRows=rowList;
  if(lanes)rowList=[];
  const body=actualRows.map((t,i)=>{

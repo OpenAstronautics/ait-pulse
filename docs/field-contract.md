@@ -1,8 +1,12 @@
-# Pulse 0.5.2 field workflows
+# Pulse 0.5.3 field workflows
 
 ## Display and execution
 
-Each Control, built-in Board, and standalone Board stores its own display preferences. Changing the view, sorting, time window, scale, columns, or rotation does not change the plan. The time navigator, axis and rows use the same visible time interval. Drag the strip to shift the window, resize either edge, or double-click to restore Fit. Dragging the time header moves the timeline under the pointer. The arrows shift by one hour. The optional stepped line appears in the header above the tick labels. Its visibility is off by default and local to each display. The line represents the count of tasks whose scheduled or extended effective intervals overlap each instant. It is not a measurement of external test software activity. The hatched overlays indicate registered interference intervals and their task or team scope.
+Control, built-in Board and standalone Board keep independent display preferences. The top track summarizes concurrency over the day or a rolling number of hours. Its handles select the interval expanded in the timeline below. A three-hour window on a twelve-hour overview occupies one quarter of the track. Drag the handles to zoom, drag the selection to pan, or drag an empty area to select another range. Double-click to fit the plan. The lower header displays time ticks and interference bands. Dates, interference and current-time markers use each scale independently.
+
+Concurrency counts overlapping scheduled or extended intervals in the open plan, including each task once, with exclusive end times. External software activity is reported separately. A running sequence has a repeating light sweep. A finished sequence awaiting human confirmation pulses. Reduced motion disables both effects.
+
+The user-session manager queries local readiness before requesting a summary. Once the endpoint is published it verifies the loopback TLS connection and admin identity through GET /api/me. A missing descriptor, a stale endpoint and a ready center are distinct states. Ordinary terminal reads still retry on connection loss. Writes during downtime cannot fall back to a local plan.
 
 An in-progress task retains its planned duration and extends its displayed end when the center clock passes the planned end. The execution end is recorded when the task leaves in-progress. The blue running state is independent of the program sequence state: running program (rotating border), program completed and awaiting confirmation (pulse), paused, aborted, idle and unknown. Unscheduled and deferred tasks have no current slot and can be scheduled later. A deferred task is excluded from automatic arrangement.
 
@@ -16,7 +20,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.2 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.3 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 

@@ -1,4 +1,4 @@
-/* Field display. The navigator and axis share one grid and one coordinate space. */
+/* Field display. The navigator and axis share a grid, with independent time scales. */
 #chart .pv-sticky{position:sticky;top:0;z-index:9;background:var(--head)}
 #chart .pv-sticky .axis{position:relative;top:auto}
 #chart .pv-navigator{height:calc(48px * var(--pv-timeScale,1));min-height:calc(48px * var(--pv-timeScale,1));background:var(--head);align-items:stretch;border-top:0}
@@ -18,10 +18,14 @@
 #chart .bar{height:clamp(12px,calc(var(--row)*.51),60px);max-height:82%}
 #chart .gridrow .lane{overflow:hidden}
 #chart .gridrow.s5,#chart .s5{--tone:#8997aa}.s6{--tone:#ad8ebd}
-.pv-program-running{outline:2px solid #00d6c2;outline-offset:1px}
-.pv-program-running:after{content:"";position:absolute;inset:-3px;border-radius:7px;padding:3px;background:conic-gradient(from var(--pv-angle),#f24d5b,#ffdb57,#6feab3,#63b4ff,#b98cf6,#f24d5b);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:pv-spin 1.6s linear infinite;pointer-events:none}
-@property --pv-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
-@keyframes pv-spin{to{--pv-angle:360deg}}
+/* Sequence activity is indeterminate. The length of the bar still encodes time. */
+.pv-program-running{outline:2px solid var(--tone);outline-offset:1px;isolation:isolate}
+.pv-program-running:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;transform-origin:left center;
+ background:linear-gradient(90deg,#fff1 0%,#fff3 65%,#fff6 97%,#fffd 100%);animation:pv-charge 2.2s ease-in-out infinite}
+.pv-program-running b{position:relative;z-index:1}
+@keyframes pv-charge{0%{transform:scaleX(0);opacity:0}12%{opacity:1}78%{transform:scaleX(1);opacity:1}94%,100%{transform:scaleX(1);opacity:0}}
+.pulse-no-motion .pv-program-running:after{display:none}
+@media(prefers-reduced-motion:reduce){.pv-program-running:after{display:none}}
 .pv-program-finished{outline:2px solid var(--tone);outline-offset:3px;animation:pv-pulse 1.15s ease-out infinite}
 @keyframes pv-pulse{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 75%,transparent)}55%{box-shadow:0 0 0 9px color-mix(in srgb,var(--tone) 25%,transparent)}}
 .pv-program-paused{outline:3px dashed #e9b64d}.pv-program-aborted{outline:3px dashed #e67c71}

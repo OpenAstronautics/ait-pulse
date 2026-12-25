@@ -7,7 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 PROTOCOL = "1.1"
 SCHEMA = "1.1"
 CAPABILITIES = ["task-scheduling", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]
@@ -180,14 +180,14 @@ def check_legacy_write(plan, change):
 VIEW_NUMBERS = {
     "name": (140, 1000), "ops": (95, 650), "row": (32, 170), "rail": (140, 650),
     "inspector": (200, 1000), "font": (70, 160), "controls": (70, 160), "uiScale": (70, 150),
-    "hours": (1, 24), "period": (5, 120), "page": (0, 1000), "start": (-1440, 2850),
+    "hours": (1, 24), "overviewHours": (0, 24), "period": (5, 120), "page": (0, 1000), "start": (-1440, 2850),
     "end": (-1410, 2880), "titleScale": (70, 160), "headerScale": (70, 160),
     "metricScale": (70, 160), "toolbarScale": (70, 160), "timeScale": (70, 160),
     "axisScale": (70, 160), "statusScale": (70, 160), "sidebarScale": (70, 160), "tabScale": (70, 160)
 }
 VIEW_ENUMS = {"layout": ("task", "group", "team"), "sort": ("source", "running", "manual", "custom", "time"),
               "timeMode": ("auto", "day", "manual", "past"), "language": LANGUAGES}
-VIEW_BOOLS = ("rotate", "dense", "showPlace", "showRisk", "showCurve", "showNotes", "motion", "usePins")
+VIEW_BOOLS = ("rotate", "dense", "showPlace", "showRisk", "showNotes", "motion", "usePins")
 
 
 def validate_view(value):
@@ -195,6 +195,8 @@ def validate_view(value):
         raise ValueError("显示设置无效")
     result = {}
     for key, val in value.items():
+        if key == "showCurve" and type(val) is bool:
+            continue  # Pre-0.5.3 header plot preference.
         if key in VIEW_NUMBERS:
             if val is None and key in ("name", "ops", "row"):
                 result[key] = None

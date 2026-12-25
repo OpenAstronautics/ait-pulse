@@ -250,37 +250,45 @@ body.pv-narrow #mainBar{gap:4px}
 body.pv-narrow #mainBar #native button{width:32px}
 body.pv-narrow #mainBar :is(#navBack,#navForward){display:none}
 
-/* Keep the navigator, optional workload plot and tick labels on one grid. */
-body #chart .pv-sticky .axis{height:calc(var(--axis) + var(--curve-height));min-height:calc(var(--axis) + var(--curve-height))}
+/* The overview and detail share physical edges, with one scale per time range. */
+body #chart .pv-sticky .axis{height:var(--axis);min-height:var(--axis)}
 #chart .axis .lane{cursor:grab;touch-action:none}
-#chart .axis .lane .tick{top:var(--curve-height);white-space:nowrap;pointer-events:none}
-#chart .axis #pv-curve{position:absolute;inset:0 0 auto;width:100%;height:var(--curve-height);cursor:crosshair;z-index:1}
-#chart .axis #pv-peak{display:block;margin-left:auto;flex:none;color:var(--teal);font:600 11px 'Segoe UI',sans-serif}
-#chart .axis .namecell{container-type:inline-size}
-@container (width < 245px){#chart .axis #pv-peak{display:none}}
-#chart .pv-navigator .pv-track{align-self:center;height:clamp(14px,calc(18px * var(--pv-timeScale,1)),26px);min-height:0;touch-action:none;
- background:repeating-linear-gradient(90deg,transparent 0 calc(4.166667% - 1px),color-mix(in srgb,var(--teal) 22%,transparent) calc(4.166667% - 1px) 4.166667%),color-mix(in srgb,var(--teal) 12%,var(--paper));
- box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teal) 55%,var(--border));border-radius:4px}
-#chart .pv-track:hover,#chart .pv-track:focus-visible,body.pv-grabbing #chart .pv-track{box-shadow:inset 0 0 0 1.5px var(--teal)}
-#chart .pv-track .pv-grip{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:var(--teal);color:var(--teal);box-shadow:-5px 0,5px 0;transform:translate(-50%,-50%);pointer-events:none}
-#chart .pv-grab{width:10px;display:grid;place-items:center;background:var(--teal);z-index:2}
-#chart .pv-grab:after{content:'';height:52%;width:2px;border-inline:1px solid var(--paper);opacity:.88}
-#chart #pv-track-now{background:#ffbc31;box-shadow:0 0 0 .5px #71400040}
-#chart .pv-navigator :is(.pv-nav-left,.pv-nav-right){flex-wrap:nowrap;align-items:center;gap:5px;padding-inline:6px;overflow:hidden}
-#chart .pv-navigator .pv-nav-left{container-type:inline-size}
-#chart .pv-nav-left #pv-mode{max-width:55%;flex:0 1 auto;min-width:48px}
-#chart .pv-window{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font:600 11px Consolas,monospace;color:var(--minor)}
-@container (width < 225px){#chart .pv-window{display:none}}
+#chart .axis .lane .tick{top:0;white-space:nowrap;pointer-events:none}
+#chart .pv-navigator .pv-track{align-self:center;height:calc(var(--nav-height) - 8px);min-height:0;touch-action:none;cursor:crosshair;
+ color:var(--minor);background:var(--paper);box-shadow:inset 0 0 0 1px var(--border);border-radius:4px;isolation:isolate}
+#pv-load{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#chart .pv-track .pv-risk{bottom:16px}
+#pv-selection{position:absolute;top:0;bottom:15px;cursor:grab;z-index:2;border-radius:3px;background:color-mix(in srgb,var(--teal) 10%,transparent);
+ box-shadow:inset 0 0 0 1.5px var(--teal),0 0 0 5000px color-mix(in srgb,var(--minor) 10%,transparent)}
+#chart .pv-track:focus-visible,#chart .pv-track:hover{box-shadow:inset 0 0 0 1px var(--teal)}
+#chart .pv-track .pv-grip{position:absolute;left:50%;top:5px;width:3px;height:3px;border-radius:50%;background:var(--teal);color:var(--teal);box-shadow:-5px 0,5px 0;transform:translateX(-50%);pointer-events:none}
+#chart .pv-grab{width:9px;display:grid;place-items:center;background:var(--teal);opacity:1;z-index:2}
+#chart .pv-grab:after{content:'';height:38%;width:2px;border-inline:1px solid var(--paper);opacity:.88}
+#chart .pv-selection-small .pv-start{left:-8px}
+#chart .pv-selection-small .pv-end{right:-8px}
+#chart .pv-selection-small .pv-grip{display:none}
+#chart .pv-selection-small.pv-at-start .pv-start{left:0;top:0;bottom:50%}
+#chart .pv-selection-small.pv-at-end .pv-end{right:0;top:50%;bottom:0}
+#chart .pv-selection-small.pv-at-start .pv-end{top:50%}
+#chart .pv-selection-small.pv-at-end .pv-start{bottom:50%}
+#chart #pv-track-now{background:#ffba32;bottom:16px;box-shadow:0 0 0 .5px #71400040}
+#chart .pv-navigator :is(.pv-nav-left,.pv-nav-right){flex-flow:column nowrap;align-items:stretch;justify-content:center;gap:3px;padding:2px 6px;overflow:hidden;container-type:inline-size}
+#chart .pv-nav-row{display:flex;gap:4px;align-items:center;min-width:0;justify-content:flex-start;max-width:100%}
+#chart .pv-nav-right .pv-nav-row{justify-content:center}
+#chart .pv-nav-row :is(#pv-mode,#pv-horizon){max-width:100%;flex:0 1 auto;min-width:0;font-size:clamp(11px,calc(11px * var(--pv-controls,1)),14px);height:25px}
+#chart .pv-nav-row #pv-mode{max-width:calc(100% - 31px)}
+#chart .pv-window,#chart .pv-peak,#chart .pv-duration{font:600 11px Consolas,monospace;color:var(--minor);white-space:nowrap;min-width:0;text-align:center}
+#chart .pv-window,#chart #pv-peak{margin-left:auto;white-space:nowrap}
+#chart #pv-peak{font:600 11px 'Segoe UI',sans-serif;color:var(--teal)}
+@container (width < 249px){#chart .pv-window{display:none}}
+@container (width < 177px){#chart #pv-peak{display:none}}
 #chart .pv-navigator button{display:inline-grid;place-items:center;min-width:21px;min-height:25px;white-space:nowrap;line-height:1.1;font-weight:500;border-radius:5px}
-#chart .pv-navigator :is(#pv-next,#pv-prev){font-size:16px;padding:1px}
-#chart .pv-navigator #pv-curve-toggle[aria-pressed=true]{color:var(--teal);border-color:var(--teal);background:var(--highlight)}
-#chart .pv-nav-right{container-type:inline-size}
-#chart .pv-nav-right #pv-search{min-width:20px}
+#chart .pv-navigator .pv-nav-right #pv-search{width:100%;min-width:0;flex:0 0 24px;height:24px}
 @container (width < 155px){
  #chart .pv-nav-right #pv-now{font-size:0;min-width:23px}
  #chart .pv-nav-right #pv-now:before{content:'◎';font:16px/1 'Segoe UI Symbol',sans-serif}
 }
-@container (width < 135px){#chart .pv-nav-right :is(#pv-prev,#pv-next){display:none}}
+@container (width < 118px){#chart .pv-nav-right :is(#pv-prev,#pv-next){display:none}}
 /* Each tool owns a persistent panel. The tool strip remains visible when folded. */
 #workspace{--tool-width:clamp(45px,calc(54px * var(--pv-tabScale,1)),72px)}
 #workspace #pv-tools{display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:0 0 var(--tool-width);width:var(--tool-width);padding:7px 4px;overflow-y:auto;scrollbar-width:none;background:var(--strip);border-left:1px solid var(--border);z-index:13}
@@ -318,4 +326,4 @@ body.pv-compact #workspace #inspector:not(.fold){right:var(--tool-width);max-wid
 #inspector #pv-pane-library .pv-profile-toolbar{margin-block:8px}
 
 #chart .pv-navigator .pv-nav-right :is(#pv-prev,#pv-next){min-width:22px;padding:2px;font:16px/1.1 'Segoe UI',sans-serif}
-#chart .pv-navigator .pv-nav-right :is(#pv-now,#pv-curve-toggle){min-width:25px;min-height:25px}
+#chart .pv-navigator .pv-nav-right #pv-now{min-width:25px;min-height:25px}

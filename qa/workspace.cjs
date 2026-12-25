@@ -22,8 +22,10 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
 
   const size=async page=>page.evaluate(()=>{
    const r=k=>document.querySelector(k).getBoundingClientRect(),axis=r('.axis .lane'),bar=r('#pv-track');
-   const chart=document.getElementById('pv-curve');
-   return {start:zoomMin,end:zoomMax,delta:[Math.abs(bar.x-axis.x),Math.abs(bar.right-axis.right)],chart:chart?chart.closest('.axis')!==null:false,curve:chart?[r('#pv-curve').x-axis.x,r('#pv-curve').right-axis.right,r('#pv-curve').bottom-r('.axis .tick').top]:null}
+   const selection=r('#pv-selection'),{lo,hi}=document.getElementById('pv-track').dataset;
+   const x=t=>bar.x+(t-lo)/(hi-lo)*bar.width;
+   return {start:zoomMin,end:zoomMax,delta:[Math.abs(bar.x-axis.x),Math.abs(bar.right-axis.right),
+     Math.abs(x(zoomMin)-selection.x),Math.abs(x(zoomMax)-selection.right)],span:hi-lo,ratio:selection.width/bar.width}
   });
   const shot=async(page,key)=>page.screenshot({path:path.join(shots,key+'.png')});
   const clickDrag=async(page,selector,ratio)=>{
@@ -36,37 +38,46 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await pg.bringToFront();await pg.evaluate(()=>I18n.set('zh-CN'));await pg.waitForTimeout(420);
    const prefix=pg===p?'cmd':'hall';
    let info=await size(pg);
-   assert.ok(!info.chart&&info.delta.every(x=>x<1),JSON.stringify(info));
+   assert.ok(info.ratio<1&&info.delta.every(x=>x<1),JSON.stringify(info));
    assert.equal(await pg.locator('#pv-track .pv-risk').count(),2);
    await shot(pg,prefix+'-plain');
-   await pg.click('#pv-curve-toggle');await pg.waitForSelector('.axis #pv-curve');
-   info=await size(pg);assert.ok(info.chart&&info.curve.every(n=>Math.abs(n)<1.5),JSON.stringify(info));
-   assert.equal(await pg.locator('#pv-track canvas').count(),0);
-   assert.equal(await pg.locator('#pv-curve').getAttribute('data-peak'),'5');
-   if(pg===p)assert.equal((await size(q)).chart,false);
-   await shot(pg,prefix+'-curve');
+   assert.equal(await pg.locator('.axis canvas,#pv-curve-toggle,.axis #pv-peak').count(),0);
+   assert.equal(await pg.locator('#pv-track #pv-load').count(),1);
+   assert.ok(+await pg.locator('#pv-load').getAttribute('data-peak')>=5);
+   const motion=()=>pg.evaluate(()=>getComputedStyle(document.querySelector('.pv-program-running'),'::after').animationName);
+   assert.equal(await motion(),'pv-charge');
+   assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.pv-program-finished')).animationName),'pv-pulse');
+   await pg.emulateMedia({reducedMotion:'reduce'});assert.equal(await motion(),'none');
+   await pg.emulateMedia({reducedMotion:'no-preference'});
    await pg.click('#pv-next');let moved=await size(pg);
    assert.equal(moved.start-info.start,60);assert.equal(moved.end-info.end,60);
-   await pg.click('#pv-prev');await clickDrag(pg,'#pv-track',0.1);moved=await size(pg);
-   assert.ok(Math.abs(moved.start-info.start-(info.end-info.start)*.1)<3,JSON.stringify(moved));
+   await pg.click('#pv-prev');await clickDrag(pg,'#pv-selection',0.1);moved=await size(pg);
+   assert.ok(Math.abs(moved.start-info.start-info.span*.1)<3,JSON.stringify(moved));
    assert.equal(moved.end-moved.start,info.end-info.start);
-   await clickDrag(pg,'.axis .lane',.1);const back=await size(pg);
+   await clickDrag(pg,'.axis .lane',.1*info.span/(info.end-info.start));const back=await size(pg);
    assert.ok(Math.abs(back.start-info.start)<3);
    await clickDrag(pg,'.pv-start',.1);const left=await size(pg);
    assert.ok(left.start>back.start&&left.end===back.end);
    await clickDrag(pg,'.pv-end',-.1);const right=await size(pg);
    assert.ok(right.start===left.start&&right.end<left.end);
    await pg.dblclick('#pv-track');assert.equal(await pg.inputValue('#pv-mode'),'auto');
-   await pg.click('#pv-settings');await pg.uncheck('[data-pv=showCurve]');await pg.click('#pv-done');
-   assert.equal((await size(pg)).chart,false);
-   await pg.click('#pv-curve-toggle');await pg.waitForTimeout(500);
-   await pg.reload();await pg.waitForSelector('.axis #pv-curve');await pg.waitForTimeout(250);
+   await pg.selectOption('#pv-horizon','12');
+   await pg.click('#pv-settings');await pg.fill('[data-pv=hours]','3');await pg.click('#pv-done');
+   const past=await size(pg);assert.equal(past.span,720);assert.ok(Math.abs(past.ratio-.25)<.002,JSON.stringify(past));
+   if(pg===p)assert.equal(await q.inputValue('#pv-horizon'),'0');
+   await pg.waitForTimeout(550);await pg.reload();await pg.waitForSelector('#pv-selection');await pg.waitForTimeout(350);
+   assert.ok(Math.abs((await size(pg)).ratio-.25)<.002);
+   await shot(pg,prefix+'-past');
+   await clickDrag(pg,'#pv-selection',-.12);
+   const history=await size(pg);
+   assert.ok(Math.abs(history.start-past.start+86)<4&&history.delta.every(n=>n<1),JSON.stringify(history));
+   await shot(pg,prefix+'-history');
    for(const mode of ['task','team','group']){
     await pg.evaluate(layout=>PulseView.set({layout}),mode);
-    const r=await size(pg);assert.ok(r.delta.every(n=>n<1)&&r.curve.every(n=>Math.abs(n)<1.5));
+    const r=await size(pg);assert.ok(r.delta.every(n=>n<1)&&Math.abs(r.ratio-.25)<.002);
    }
-   await pg.evaluate(()=>PulseView.set({layout:'task'}));
-   console.log(prefix,'pan, edges, reset, curve, persistence, 3 views PASS')
+   await pg.evaluate(()=>PulseView.set({layout:'task',timeMode:'auto'}));
+   console.log(prefix,'pan, edges, reset, overview, charging, persistence, 3 views PASS')
   }
   await p.bringToFront();await p.waitForTimeout(400);
   assert.equal(await p.locator('#pv-tabs,#pv-newtab,.ait-tabs').count(),0);

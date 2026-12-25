@@ -4,6 +4,8 @@ import {flushSync} from 'react-dom'
 import {ToolTitleBar,attachDesktop,showDock,populateMenu,WindowControls,AboutPanel,RecordList,ThemePicker,desktopThemes,applyDesktopTheme} from '@ait/ait-ui'
 import {observeSystemColor,captionActions,bindWindowCaption,roleActions,bindTitleRegion,windowAdapter,parseDuration,formatDuration,scopedId} from '@ait/ait-sdk'
 import '@ait/ait-ui/desktop.css'
+import './dialogs.css'
+export {dialog,ask} from './dialogs.js'
 import meta from './release.json'
 const roots=new WeakMap()
 function mount(el,child){
@@ -51,14 +53,14 @@ export {caption,captionActions,bindWindowCaption,attachDesktop,showDock,populate
 
 
 import {AssistantPanel,DockTabs} from "@ait/ait-ui"
-import {createAssistantSession,fitWindow} from "@ait/ait-sdk"
-function Conversation({session,labels,prefix}){
+import {createAssistantSession,fitWindow,assistantProviders} from "@ait/ait-sdk"
+function Conversation({session,labels,prefix,options}){
  const snapshot=React.useSyncExternalStore(session.subscribe,session.getSnapshot)
- return <AssistantPanel {...snapshot} prefix={prefix} labels={labels} allowContext allowRemote
-   error={snapshot.error?(snapshot.error==="model"?labels.missingModel:labels.error):undefined}
+ return <AssistantPanel {...snapshot} {...options} prefix={prefix} labels={labels} allowContext allowRemote
+   error={snapshot.error?(({model:labels.missingModel,endpoint:labels.invalidAddress,credential:labels.missingKey})[snapshot.error]||labels.error):undefined}
    onSend={session.send} onCancel={session.cancel} onClear={session.clear}/>
 }
-function assistant(el,session,labels,prefix){mount(el,<Conversation session={session} labels={labels} prefix={prefix}/>)}
+function assistant(el,session,labels,prefix,options){mount(el,<Conversation options={options} session={session} labels={labels} prefix={prefix}/>)}
 function dockTabs(el,props){mount(el,<DockTabs {...props}/>)}
 function release(el){roots.get(el)?.unmount();roots.delete(el)}
-export {createAssistantSession,assistant,dockTabs,release,fitWindow}
+export {assistantProviders,createAssistantSession,assistant,dockTabs,release,fitWindow}

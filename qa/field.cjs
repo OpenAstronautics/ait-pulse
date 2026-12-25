@@ -45,7 +45,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   await p.evaluate(()=>PulseView.set({timeMode:'auto'}));
   await p.evaluate(()=>I18n.set('en'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='File');
   await p.evaluate(()=>I18n.set('zh-CN'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='文件');
-  const modern=await p.evaluate(()=>api('/api/state'));assert.equal(modern.contract.version,'0.5.6');
+  const modern=await p.evaluate(()=>api('/api/state'));assert.equal(modern.contract.version,'0.5.7');
   const created=await p.evaluate(()=>send('libraryAdd',{items:[{id:'synthetic-1',name:'Synthetic unplanned',team:'Team A',minutes:30,note:''}]}));assert.equal(created,true);
   const added=await p.evaluate(()=>state.plan.tasks.find(t=>t.name==='Synthetic unplanned'));assert.equal(added.status,5);assert.equal(added.start,null);
   await p.evaluate(id=>send('status',{id,status:6}),added.id);

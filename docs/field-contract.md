@@ -1,4 +1,4 @@
-# Pulse 0.5.6 field workflows
+# Pulse 0.5.7 field workflows
 
 ## Built-in board and scene profiles
 
@@ -32,7 +32,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.6 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.7 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 
@@ -54,8 +54,8 @@ Control, Board and Server expose a language setting (system, zh-CN, en). Catalog
 
 ## Reusing the assistant and sizing policy
 
-The local UI 0.2.1 and SDK 0.2.0 archives are pinned by commit, SHA-256 and npm integrity in libraries.json. Use
-bootstrap.ps1 with -VendorDir before building this local candidate. These are local prerelease inputs.
+The UI v0.3.0 and SDK v0.3.0 source tags are pinned by commit, archive SHA-256 and npm integrity in libraries.json.
+Run `./bootstrap.ps1` to build the archives from clean LF checkouts. Use `-VendorDir` for prebuilt archives.
 The SDK Host crate used by Toolbox is unchanged. The renderer in desktop.jsx subscribes to an independent
 SDK session per conversation and mounts the shared UI panel. The product supplies localized labels,
 offline queries and the authorized model adapter. A provider change starts a new outbound history.

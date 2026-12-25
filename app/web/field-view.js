@@ -590,15 +590,31 @@ const PulseView=(()=>{
   renderHall()
  }
  async function settings(root){
-  await load();let box=root;if(!box){box=document.createElement('dialog');box.className='pv-display-dialog';document.body.append(box)}
+  await load();
+  if(!root&&document.querySelector('dialog[data-kind="display"][open]'))return;
   const sliders=sizeControls.map(row=>board&&row[0]==='ops'?['ops','右侧列宽',104,650,boardOps(current)]:row);
-  box.innerHTML='<h2>显示设置</h2>'+clockSettings()+'<div class="pv-display-grid"><label>视图<select data-pv="layout">'+[['task','任务甘特图'],['group','合并共享时段'],['team','分系统泳道']].map(([v,n])=>opt(v,n,current.layout===v)).join('')+'</select></label><label>排序<select data-pv="sort">'+[['source','导入序号'],['running','运行在前'],['time','时间顺序'],['manual','手动排序'],['custom','自定义状态优先']].map(([v,n])=>opt(v,n,current.sort===v)).join('')+'</select></label><label>语言<select id="pv-language"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label>'+sliders.map(([k,n,min,max,d])=>'<label>'+n+' <output>'+ (current[k]??d)+'</output><input type="range" data-pv="'+k+'" min="'+min+'" max="'+max+'" value="'+(current[k]??d)+'"></label>').join('')+Object.entries({rotate:'自动轮播',dense:'紧凑行高',showRisk:'干涉警示',riskWaves:'干涉扩散',showPlace:'显示地点',motion:'动态高亮',usePins:'任务置顶'}).map(([k,n])=>'<label><input type="checkbox" data-pv="'+k+'" '+(current[k]?'checked':'')+'>'+n+'</label>').join('')+'<label>轮播秒数<input type="number" data-pv="period" min="5" max="120" value="'+current.period+'"></label><label>状态优先级<select id="pv-priority" size="6">'+current.priority.map(n=>opt(n,labels[n])).join('')+'</select><span><button id="pv-up">↑</button> <button id="pv-down">↓</button></span></label></div><div class="pv-dialog-actions"><button id="pv-reset">恢复默认</button><button id="pv-done" class="main">完成</button></div>';
+  const views='<div class="pv-display-grid"><label>视图<select data-pv="layout">'+[['task','任务甘特图'],['group','合并共享时段'],['team','分系统泳道']].map(([v,n])=>opt(v,n,current.layout===v)).join('')+'</select></label><label>排序<select data-pv="sort">'+[['source','导入序号'],['running','运行在前'],['time','时间顺序'],['manual','手动排序'],['custom','自定义状态优先']].map(([v,n])=>opt(v,n,current.sort===v)).join('')+'</select></label><label>语言<select id="pv-language"><option value="system">跟随系统</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label>'+Object.entries({rotate:'自动轮播',dense:'紧凑行高',showRisk:'干涉警示',riskWaves:'干涉扩散',showPlace:'显示地点',motion:'动态高亮',usePins:'任务置顶'}).map(([k,n])=>'<label><input type="checkbox" data-pv="'+k+'" '+(current[k]?'checked':'')+'>'+n+'</label>').join('')+'<label>轮播秒数<input type="number" data-pv="period" min="5" max="120" value="'+current.period+'"></label><label>状态优先级<select id="pv-priority" size="6">'+current.priority.map(n=>opt(n,labels[n])).join('')+'</select><span><button id="pv-up">↑</button> <button id="pv-down">↓</button></span></label></div>';
+  const sizes='<div class="pv-display-grid">'+sliders.map(([k,n,min,max,d])=>
+   '<label>'+n+' <output>'+ (current[k]??d)+'</output><input type="range" data-pv="'+k+'" min="'+min+'" max="'+max+'" value="'+(current[k]??d)+'"></label>').join('')+'</div>';
+  const pages=[['clock','时间轴',clockSettings()],['view','视图与排序',views],['sizes','界面尺寸',sizes]];
+  const content='<div class="pulse-pages">'+pages.map(([key,name])=>'<button type="button" data-page="'+key+'">'+name+'</button>').join('')+'</div>'+
+   pages.map(([key,,body])=>'<section data-pane="'+key+'">'+body+'</section>').join('');
+  const actions='<button id="pv-reset">恢复默认</button><button id="pv-done" class="main">完成</button>';
+  const box=root||AIT.dialog({title:'显示设置',kind:'display',className:'pv-display-dialog',content,actions});
+  if(root)root.innerHTML=content+'<div class="pv-dialog-actions">'+actions+'</div>';
+  function show(key){
+   for(const b of box.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===key));
+   for(const section of box.querySelectorAll('[data-pane]'))section.hidden=section.dataset.pane!==key;
+   (box.querySelector('.pulse-pop-body')||box).scrollTop=0
+  }
+  for(const b of box.querySelectorAll('[data-page]'))b.onclick=()=>show(b.dataset.page);
+  show('clock');
   bindClock(box);
   box.querySelector('#pv-language').value=I18n.preference;
   box.querySelector('#pv-language').onchange=e=>{I18n.set(e.target.value);if(role!=='control')set({language:e.target.value},false)};
   for(const input of box.querySelectorAll('[data-pv]'))input.oninput=()=>{const k=input.dataset.pv,value=input.type==='checkbox'?input.checked:input.type==='number'||input.type==='range'?Number(input.value):input.value;if(!input.checkValidity()||input.value==='')return;if(input.previousElementSibling?.tagName==='OUTPUT')input.previousElementSibling.value=value;set({[k]:value});
   };
-  for(const [id,delta] of [['pv-up',-1],['pv-down',1]])box.querySelector('#'+id).onclick=()=>{const s=box.querySelector('#pv-priority'),i=s.selectedIndex,j=i+delta;if(i<0||j<0||j>=current.priority.length)return;const p=[...current.priority];[p[i],p[j]]=[p[j],p[i]];set({priority:p,sort:'custom'});s.innerHTML=p.map(n=>opt(n,labels[n])).join('');s.selectedIndex=j};
+  for(const [id,delta] of [['pv-up',-1],['pv-down',1]])box.querySelector('#'+id).onclick=()=>{const s=box.querySelector('#pv-priority'),i=s.selectedIndex,j=i+delta;if(i<0||j<0||j>=current.priority.length)return;const p=[...current.priority];[p[i],p[j]]=[p[j],p[i]];set({priority:p,sort:'custom'});box.querySelector('[data-pv=sort]').value='custom';s.innerHTML=p.map(n=>opt(n,labels[n])).join('');s.selectedIndex=j};
   box.querySelector('#pv-reset').onclick=()=>{set({...defaults});if(!root){box.close();box.remove();settings()}};
   box.querySelector('#pv-done').onclick=()=>{if(!root){box.close();box.remove()}else note('已保存显示设置')};
   if(!root)box.showModal()

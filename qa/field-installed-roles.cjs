@@ -8,8 +8,8 @@ const {launch,root,until,errors}=require('./lab.cjs'),fs=require('node:fs'),path
   const installed=process.argv[2]||path.join(process.env.LOCALAPPDATA,'Programs','AIT Pulse Server (User)');
   d=await launch('manager',installed,index);const p=d.page;
   await p.waitForFunction(()=>document.querySelector('#pinText')?.value.length===64,null,{timeout:45000});
-  const state=await p.evaluate(()=>api('admin',{op:'summary'}));assert.equal(state.version,'0.5.6');assert.equal(state.bind,'127.0.0.1');
-  console.log('INSTALLED USER CENTER READY 0.5.6 (isolated localhost)');
+  const state=await p.evaluate(()=>api('admin',{op:'summary'}));assert.equal(state.version,'0.5.7');assert.equal(state.bind,'127.0.0.1');
+  console.log('INSTALLED USER CENTER READY 0.5.7 (isolated localhost)');
   const scan=async(page,name)=>{
     await page.waitForTimeout(180);
     const residual=await page.evaluate(()=>document.body.innerText.split('\n').filter(x=>/\p{Script=Han}/u.test(x)));
@@ -18,7 +18,7 @@ const {launch,root,until,errors}=require('./lab.cjs'),fs=require('node:fs'),path
     return residual
   };
   const residuals=[];
-  await p.click('#manager-language');await p.selectOption('#pulse-lang','en');await p.click('dialog button');
+  await p.click('#manager-language');await p.selectOption('#pulse-lang','en');await p.click('dialog [data-close]');
   for(const view of ['summary','users','plans','backup','events']){
     await p.click('[data-view='+view+']');residuals.push(...await scan(p,view))
   }
@@ -30,7 +30,9 @@ const {launch,root,until,errors}=require('./lab.cjs'),fs=require('node:fs'),path
   try{await b.page.waitForFunction(()=>document.body.textContent.includes('AIT Pulse Board'));await b.page.waitForSelector('#boardConfig',{state:'visible'});const x=await b.page.evaluate(()=>({hasAI:!!document.querySelector('[data-open-tab=ai],[data-tool=ai],#pv-tabs,[data-open=ai]'),hasMCP:!!document.querySelector('#mcpBtn')}));assert.equal(x.hasAI,false);assert.equal(x.hasMCP,false);const prefs=await b.get('boardprefs');await prefs.waitForSelector('#boardLanguage');await prefs.selectOption('#boardLanguage','en');
    residuals.push(...await scan(prefs,'boardprefs'));residuals.push(...await scan(b.page,'standalone'));
    console.log('INSTALLED BOARD UI READY')}finally{await b.stop()}
-  await p.click('[data-view=summary]');await p.click('#serviceStop');await until(()=>!fs.existsSync(path.join(data,'manager.json')),15000);
+  await p.click('[data-view=summary]');await p.click('#serviceStop');await p.click('dialog [data-close]');
+  assert.ok(fs.existsSync(path.join(data,'manager.json')));
+  await p.click('#serviceStop');await p.click('dialog [data-accept]');await until(()=>!fs.existsSync(path.join(data,'manager.json')),15000);
   console.log('USER CENTER STOP PASS');assert.deepEqual(errors,[]);assert.deepEqual(residuals,[])
  }finally{if(d){
    if(fs.existsSync(path.join(data,'manager.json')))await d.page.evaluate(()=>api('service',{cmd:'stop'})).catch(()=>{});

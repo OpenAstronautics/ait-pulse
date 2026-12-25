@@ -7,15 +7,30 @@
 
 ## Status
 
-Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.4.3`.
+Source version **v0.5.7** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.5.7`.
 
 > **Verification boundary:** Source builds, unit/API/concurrency tests, synthetic demo workflows, and isolated user-session Control / Server / Board coordination are verified on Windows 10/11 x64. Windows SCM system-service installation (`PulseService.cs`) and code-signed enterprise deployment require separate administrator/environment qualification.
 
-## Current development candidate
+## Changes in 0.5.7
 
-Version 0.5.6 separates built-in board preferences from Control, reflows the profile library and editor, and shows selectable interference sources with outward waves.
+Program state, interference warnings, library selection, display preferences, language and confirmations use a shared dialog layout. Controls stack in narrow windows. Only the body scrolls, keeping the actions available. Interference targets appear when you select specific teams.
 
-The local candidate includes independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
+This version includes independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). This source tag does not include Windows installers.
+
+### Model connections and task activity
+
+Open a side chat from the Control sidebar. Local queries can summarize the current workload, selected tasks and interference without a model. For inference, select a provider and enter its connection details. No credentials are bundled.
+
+| Connection | Configuration |
+| --- | --- |
+| DeepSeek LAN | Enter the private IPv4 or loopback base URL and the model identifier configured by your administrator. The server must expose OpenAI-compatible Chat Completions. Prefer HTTPS. Plain HTTP exposes the entire exchange, including any key, on the network. |
+| DeepSeek API | Supply a DeepSeek key and an available model. The destination is fixed to [DeepSeek Chat Completions](https://api-docs.deepseek.com/). |
+| OpenAI GPT | Supply an OpenAI API key and an available GPT model. Pulse uses the [Responses API](https://developers.openai.com/api/docs/guides/text) with `store: false`. API billing is separate from ChatGPT subscriptions. |
+| Compatible | Enter an HTTPS base or full chat completions URL. Loopback also accepts HTTP. |
+
+Sending to a model includes your question and recent conversation on that connection. Sharing the previewed summary is optional. It contains counts only. Do not type confidential data or keys into questions. Changing providers clears the key and sharing choice. Clear or close the conversation to discard its messages. Answers are displayed as text and cannot change the plan.
+
+A cyan sweep indicates active execution. Amber pulses indicate that the program has finished and the experiment awaits confirmation. Both keep the running task color and time span. With reduced motion, colored borders distinguish the two states.
 
 ## What it does
 
@@ -31,15 +46,15 @@ The local candidate includes independent display settings, a workload overview w
 
 ## Build from source (Windows x64)
 
-Prerequisites: PowerShell 7+, Node.js 20+, Rust 1.85+ (MSVC toolchain), Python 3.11+ (with `openpyxl`, `defusedxml`; plus `cryptography` for Server), .NET Framework 4.x `csc.exe` (for optional SCM worker), and NSIS 3.x (for optional installers).
+Prerequisites: PowerShell 7+, Git, Node.js 22.12+, Rust 1.85+ (MSVC toolchain), Python 3.11+ (with `openpyxl`, `defusedxml`; plus `cryptography` for Server), .NET Framework 4.x `csc.exe` (for optional SCM worker), and NSIS 3.x (for optional installers).
 
-1. **Provision local shared packages (`@ait/ait-ui@0.2.1` and `@ait/ait-sdk@0.2.0`)**:
+1. **Build shared packages (`@ait/ait-ui@0.3.0` and `@ait/ait-sdk@0.3.0`)**:
 
 ```powershell
-# Use local archives already staged under vendor (the candidate packages are not published):
+# Build from pinned GitHub tags with LF checkouts and verify both archives
 ./bootstrap.ps1
 
-# Offline (using pre-downloaded tarballs verified against libraries.json):
+# Import prebuilt archives. Add -Offline when the npm cache is complete.
 ./bootstrap.ps1 -VendorDir <path-to-shared-tarballs>
 
 # Or build directly from clean pinned checkouts of ait-ui and ait-sdk:
@@ -58,8 +73,8 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## Dependencies
 
-- `@ait/ait-ui` `0.2.1` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
-- `@ait/ait-sdk` `0.2.0` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
+- `@ait/ait-ui` `0.3.0` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
+- `@ait/ait-sdk` `0.3.0` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
 - Shared Evergreen WebView2 runtime on Windows 10/11 x64
 - Third-party component licenses: [app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
 

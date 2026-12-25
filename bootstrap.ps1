@@ -24,14 +24,27 @@ foreach ($pair in $spec.packages.PSObject.Properties) {
     $src = Join-Path $VendorDir $pkg.file
     Verify-Archive $src $pkg
     Copy-Item -LiteralPath $src -Destination $dest -Force
-  } elseif ($SharedRoot) {
-    $repoPath = Join-Path $SharedRoot $repoName
-    if ((git -C $repoPath rev-parse HEAD) -ne $pkg.commit -or (git -C $repoPath status --porcelain --untracked-files=no)) {
-      throw "Use a clean checkout of $repoName at $($pkg.commit)"
+  } elseif ($SharedRoot -or (!$Offline -and !$pkg.url)) {
+    if ($SharedRoot) {
+      $repoPath = Join-Path $SharedRoot $repoName
+    } else {
+      # Keep LF bytes even on Windows. Only build the revision pinned by libraries.json.
+      $sources = New-Item -ItemType Directory -Force -Path (Join-Path $folder.FullName '.sources')
+      $repoPath = Join-Path $sources.FullName "$repoName-$($pkg.commit)"
+      if (!(Test-Path -LiteralPath $repoPath)) {
+        git -c core.autocrlf=false clone --config core.autocrlf=false --depth 1 --single-branch --branch "v$($pkg.version)" -- $pkg.repository $repoPath
+        if ($LASTEXITCODE) { throw "Cannot obtain $repoName v$($pkg.version)" }
+      }
     }
+    $head = git -C $repoPath rev-parse HEAD
+    if ($LASTEXITCODE -or $head -ne $pkg.commit) { throw "Unexpected $repoName revision. Expected $($pkg.commit)" }
+    $changes = git -C $repoPath status --porcelain
+    if ($LASTEXITCODE -or $changes) { throw "Use a clean checkout of $repoName at $($pkg.commit)" }
     Push-Location $repoPath
     try {
-      npm ci --ignore-scripts --no-audit --no-fund
+      $install = @('ci','--ignore-scripts','--no-audit','--no-fund')
+      if ($Offline) { $install += '--offline' }
+      npm @install
       if ($LASTEXITCODE) { throw "npm ci failed in $repoName" }
       npm test
       if ($LASTEXITCODE) { throw "npm test failed in $repoName" }
@@ -51,7 +64,7 @@ foreach ($pair in $spec.packages.PSObject.Properties) {
 }
 
 $ciArgs = @('ci', '--no-audit', '--no-fund')
-if ($Offline -or !$pkg.url) { $ciArgs += '--offline' }
+if ($Offline) { $ciArgs += '--offline' }
 npm @ciArgs
 if ($LASTEXITCODE) { throw 'npm ci failed for ait-pulse' }
 New-Item -ItemType Directory -Force host/icons | Out-Null

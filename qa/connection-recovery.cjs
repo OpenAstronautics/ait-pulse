@@ -27,7 +27,7 @@ async function startCenter(first){
  assert.ok(!requests.some(([p,t,s])=>s>=400),'Unexpected manager error during normal startup');
 }
 async function stopCenter(){
- await gui.click('#serviceStop');
+ await gui.click('#serviceStop');await gui.click('dialog [data-accept]');
  await gui.waitForFunction(()=>!document.getElementById('serviceStart').disabled&&!document.getElementById('pinText').value,null,{timeout:35000});
  assert.ok(!published());
 }

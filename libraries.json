@@ -3,23 +3,23 @@
   "packages": {
     "ait-ui": {
       "name": "@ait/ait-ui",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "repository": "https://github.com/OpenAstronautics/ait-ui",
-      "commit": "79923a17fd224965709e998845434f37bd2992c4",
-      "file": "ait-ait-ui-0.2.1.tgz",
-      "bytes": 25320,
-      "sha256": "039403b77745d5a6e06dbf4c75f4f8c87288fe24cdc969f1d1b875db973d184b",
-      "integrity": "sha512-gwX/cui9Hugx8Y2ndP0A/sQK/dxh5eRoK3XBYCx2BmQklcQI8LnMj9wdeNMcP3b2BzaWl6ZiLt69PRHK/++Omw=="
+      "commit": "d4c8c0168fae42336ee6610cc40012b74f419d01",
+      "file": "ait-ait-ui-0.3.0.tgz",
+      "bytes": 26268,
+      "sha256": "36124e542f8d595b6dcb260a758d830b519c2a72cf7e6738f8f150df4712259a",
+      "integrity": "sha512-4YmePceUURE51Q1BB+LOdG0Bp5vt0/O1VckYXcSQIQveot+ihkXVpMMhmvMliv9z0yclZe2vA4tfXtAMC7E8ug=="
     },
     "ait-sdk": {
       "name": "@ait/ait-sdk",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "repository": "https://github.com/OpenAstronautics/ait-sdk",
-      "commit": "256a6da95721ae041b819850143f9997bdb25386",
-      "file": "ait-ait-sdk-0.2.0.tgz",
-      "bytes": 11640,
-      "sha256": "941d106c519e87d0a742aad3e800fbe4ea47e4f35f1585fb321b6de084ffabeb",
-      "integrity": "sha512-DUZzwnbrjVpLf11RR5Inyf/hp+Y6cMVxscrGGssygXQpvCg70+X0P4HtsB4WSFt8lIcvXDbyZFmGIrjlLmtP9w=="
+      "commit": "26bbdac0b5086952a7f9e110417de4dd712fd177",
+      "file": "ait-ait-sdk-0.3.0.tgz",
+      "bytes": 13012,
+      "sha256": "c0e7ca4a4dcbe0aebc7f4475855c7ee062dada6af5330fdccef2ddaf72344213",
+      "integrity": "sha512-zPmK8WEdIlm8ANy34Rhn6M7s7j7o2vCZ0kVcmFjRcjy2XDrYOqREwo6Wg4L4ZOTUsvDfFauzepHrc8gMKlzrFQ=="
     }
   }
 }

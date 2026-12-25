@@ -11,8 +11,8 @@
 | AIT-4L Layer | Source Paths / Packages | Notes |
 | --- | --- | --- |
 | **PRODUCT** | `app/*.py`, `app/web/*.{html,js,css}`, `exchange.js`, `app/samples/demo.*`, `app/templates/` | Test-day scheduling model, Excel/JSON/`.aitseq`/`.aitprofile` exchange, SQLite persistence, TLS sync center, and role authorization. |
-| **UI** | `@ait/ait-ui` (`v0.1.1`) via `desktop.jsx` -> `app/web/shared.{js,css}` | Frameless window chrome, theme tokens, about panel, record list, and menu primitives. |
-| **PLATFORM** | `@ait/ait-sdk` (`v0.1.1`) via `desktop.jsx` | Window caption/role adapters, system color observer, duration parsing, and scoped preference IDs. |
+| **UI** | `@ait/ait-ui` (`v0.3.0`) via `desktop.jsx` -> `app/web/shared.{js,css}` | Frameless window chrome, theme tokens, about panel, record list, and menu primitives. |
+| **PLATFORM** | `@ait/ait-sdk` (`v0.3.0`) via `desktop.jsx` | Window caption/role adapters, system color observer, duration parsing, and scoped preference IDs. |
 | **HOST** | `host/`, `user/`, `PulseService.cs` | Tauri 2 / Rust desktop hosts with strict per-window command allowlists, SHA-256 payload verification, and Windows Job Object sidecar supervision. |
 
 ## Roles and deployment boundaries

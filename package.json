@@ -1,6 +1,6 @@
 {
   "name": "ait-pulse-desktop",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "private": true,
   "license": "Apache-2.0",
   "repository": {
@@ -9,12 +9,12 @@
   },
   "type": "module",
   "dependencies": {
-    "@ait/ait-ui": "file:vendor/ait-ait-ui-0.2.1.tgz",
-    "@ait/ait-sdk": "file:vendor/ait-ait-sdk-0.2.0.tgz",
+    "@ait/ait-sdk": "file:vendor/ait-ait-sdk-0.3.0.tgz",
+    "@ait/ait-ui": "file:vendor/ait-ait-ui-0.3.0.tgz",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "vite": "8.3.4"
+    "vite": "8.3.8"
   }
 }

@@ -14,7 +14,7 @@ async function connectionPanel(box,standalone=false){
  const status=message=>$('testResult').textContent=message;
  const read=op=>({op,host:$('addr').value.trim(),port:Number($('port').value),pin:$('finger').value.trim(),terminal:$('terminal').value.trim(),code:$('code').value.trim(),remember:$('remember').checked});
  async function change(op){
-  if(op==='local'&&!I18n.confirm('切换到本机独立数据库？中心现场不会更改。'))return;
+  if(op==='local'&&!await I18n.confirm('切换到本机独立数据库？中心现场不会更改。'))return;
   if(op==='pair'&&(!$('terminal').value.trim()||!$('code').value.trim()))return status('请填写终端名和注册码');
   status('正在核对服务器身份…');
   try{

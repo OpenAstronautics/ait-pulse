@@ -24,15 +24,15 @@ for(const id of ids){
 }
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dropdown,nav'))dismiss()});
 window.addEventListener('blur',dismiss);window.addEventListener('resize',dismiss);
-function showHelp(){modal('使用说明 · AIT Pulse 0.5.6',
+function showHelp(){modal('使用说明 · AIT Pulse 0.5.7',
  '<h3>早班准备</h3><p>文件 → 下载空模板。只填写序号、测试内容、参加单位、备注。序号留空会自动补齐。文件 → 导入工作内容，预览后确认日期。也可直接新增任务。</p>'+
  '<h3>参加单位</h3><p>在「场景配置」填写可选分系统名单，每行一个或用顿号分隔。默认参加单位只用于新任务。给已有计划换名单，请在「当天测试」选择配置并保存。临时参加单位仅写入该任务。</p>'+
  '<h3>现场指挥</h3><p>上下拖行首调整排序，左右拖条身平移，拖动两端改时长。方向键微调，Shift 加方向键调整时长，按住 Alt 暂停吸附。锁定时段不可拖动。勾选或按 Ctrl 零散多选，Shift 连续选择。多选拖动保持间隔，对齐会让所有任务同时开始。状态操作免确认，Ctrl+Z 撤销。共享时段一起移动，进度逐项登记。</p>'+
  '<h3>双屏展示</h3><p>Ctrl+B 打开左侧导航，Ctrl+I 打开任务详情。按 Win + P 选择扩展，再点打开大厅。两端共享任务，各自保存显示设置。页脚报告大屏回执，连接中断后请先核实状态。北京时间按 UTC+8 显示。器时和器上累计时间由指挥校准。</p>'+
  '<h3>交班</h3><p>文件 → 导出与交接。可选工作内容、当日执行结果、次日交接表或完整进度。切换计划自动归档，文件 → 设置 → 数据与恢复可找回。</p>',null)}
-function settingsPage(tab,record=true){
+async function settingsPage(tab,record=true){
  if(!platform.tool)return platform.open('settings',{tab});
- if(!switchable())return;
+ if(dirty&&!await switchable())return;
  $('shade').hidden=true;
  toolClean();
  document.body.append($('shade'));$('shade').classList.remove('embedded');$('dialog').classList.remove('embedded');
@@ -73,7 +73,7 @@ function settingsPage(tab,record=true){
   $('restoreBackup').onclick=()=>$('restoreFile').click();$('tryDemo').onclick=()=>replacePlan('demo');
   const dest=$('archive');
   api('/api/history').then(rows=>{dest.innerHTML=rows.map(([n,day,time,count])=>'<button data-old="'+n+'"><b>'+esc(day)+'　'+count+' 项</b><span>保存于 '+esc(time)+'　R'+n+'</span><em>恢复</em></button>').join('')||'<p>尚未切换过计划。</p>';
-   for(const b of dest.querySelectorAll('button'))b.onclick=()=>{if(I18n.confirm('恢复 '+b.innerText.split('\n')[0]+' 的计划和计时器？'))replacePlan('history',{fromRev:+b.dataset.old},rev)}
+   for(const b of dest.querySelectorAll('button'))b.onclick=async()=>{if(await I18n.confirm('恢复 '+b.innerText.split('\n')[0]+' 的计划和计时器？'))replacePlan('history',{fromRev:+b.dataset.old},rev)}
   }).catch(()=>dest.textContent='读取失败，请检查连接')
  }
 }

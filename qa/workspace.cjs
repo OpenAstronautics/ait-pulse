@@ -46,6 +46,11 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    assert.ok(+await pg.locator('#pv-load').getAttribute('data-peak')>=5);
    const motion=()=>pg.evaluate(()=>getComputedStyle(document.querySelector('.pv-program-running'),'::after').animationName);
    assert.equal(await motion(),'pv-charge');
+   const visual=await pg.evaluate(()=>{
+    const running=document.querySelector('.pv-program-running'),waiting=document.querySelector('.pv-program-finished');
+    return [getComputedStyle(running,'::after').backgroundImage,getComputedStyle(waiting).outlineColor]
+   });
+   assert.ok(!visual[0].includes('255, 255, 255'));assert.equal(visual[1],'rgb(237, 151, 26)');
    assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.pv-program-finished')).animationName),'pv-pulse');
    await pg.emulateMedia({reducedMotion:'reduce'});assert.equal(await motion(),'none');
    await pg.emulateMedia({reducedMotion:'no-preference'});

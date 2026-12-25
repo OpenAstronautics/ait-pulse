@@ -249,6 +249,31 @@ const I18n=(()=>{
  "拖动改变右边界": "Drag right boundary",
  "向前平移": "Pan earlier",
  "向后平移": "Pan later",
+ "DeepSeek 局域网": "DeepSeek LAN",
+ "DeepSeek 官方 API": "DeepSeek API",
+ "OpenAI 官方 API · GPT": "OpenAI API · GPT",
+ "兼容接口": "Compatible endpoint",
+ "默认本地查询。外部模型接收问题与本会话同一连接的历史，密钥仅在内存中使用。": "Local by default. Remote models receive your question and this connection’s history. Keys stay in memory only.",
+ "填写内网 IP 和部署模型名。HTTP 为明文，仅在可信网络使用，建议 HTTPS。": "Enter a private IP and deployed model name. HTTP is unencrypted. Use only on trusted networks. Prefer HTTPS.",
+ "使用官方 API Key，按 API 用量计费。": "Uses the official API key. API usage is billed separately.",
+ "填写 HTTPS 基址或完整的聊天补全地址。": "Enter an HTTPS base URL or full chat completions URL.",
+ "模型地址": "Model URL",
+ "发送以下统计摘要": "Share the statistics below",
+ "请检查模型地址和连接模式。": "Check the endpoint and connection mode.",
+ "请输入官方 API Key。": "Enter the official API key.",
+ "当前并行任务数": "Concurrent tasks now",
+ "哪些任务存在干涉风险？": "Which tasks have interference risks?",
+ "查看选中任务": "Review selected tasks",
+ "当前没有选中的任务。": "No tasks selected.",
+ "当前负载如何？": "What is the current workload?",
+ "局域网模式请填写内网 IP 地址": "Enter a private IP for LAN mode",
+ "界面尺寸": "Interface sizes",
+ "视图与排序": "View and order",
+ "时间轴": "Timeline",
+ "确认": "Confirm",
+ "受影响分系统": "Affected teams",
+ "请先在场景配置中添加分系统": "Add teams to the scene profile first.",
+ "任务已更新，请关闭后重新打开。": "The plan has changed. Close and reopen this dialog.",
  "演示时刻": "Demo time",
  "图示时段": "Displayed span",
  "执行状态 / 时段": "Status / Time",
@@ -891,7 +916,7 @@ const I18n=(()=>{
  "启动失败。请检查 WebView2 和安装目录。": "Startup failed. Check WebView2 and the installation folder.",
  "找不到程序目录": "Program directory not found",
  "找不到当前用户目录": "Current user directory not found",
- "使用说明 · AIT Pulse 0.5.6": "User guide · AIT Pulse 0.5.6",
+ "使用说明 · AIT Pulse 0.5.7": "User guide · AIT Pulse 0.5.7",
  "全局干涉": "All teams",
  "局部干涉": "Selected teams",
  "画布预览": "Preview canvas",
@@ -1184,8 +1209,11 @@ const I18n=(()=>{
  window.addEventListener('storage',e=>{if(e.key===key&&e.newValue)adopt(e.newValue)});
  if(path==='/manager'){
   const b=document.createElement('button');b.textContent='语言';b.id='manager-language';document.getElementById('mainBar').insertBefore(b,document.getElementById('native'));
-  b.onclick=()=>{const d=document.createElement('dialog');d.className='pv-display-dialog';document.body.append(d);panel(d);const c=document.createElement('button');c.textContent='关闭';c.onclick=()=>d.close();d.onclose=()=>d.remove();d.append(c);d.showModal()}
+  b.onclick=()=>{
+   const d=AIT.dialog({title:'语言',kind:'language',className:'pv-display-dialog',showClose:false,actions:'<button type="button" class="main" data-close>完成</button>'});
+   const body=d.querySelector('.pulse-pop-body');panel(body);body.querySelector('h2').remove();d.showModal()
+  }
  }
  if(!hasHost){const section=document.createElement('section');document.querySelector('main').append(section);panel(section)}
- return {t,translate,sampleLabel:text=>isDemo()&&lang==='en'&&Object.hasOwn(demo,text)?demo[text]:text,confirm:s=>window.confirm(translate(s)),set,adopt,panel,get preference(){return preference},get language(){return lang},register(code,dict){catalogs[code]={...dict};refresh()},refresh};
+ return {t,translate,sampleLabel:text=>isDemo()&&lang==='en'&&Object.hasOwn(demo,text)?demo[text]:text,confirm:s=>AIT.ask(translate(s)),set,adopt,panel,get preference(){return preference},get language(){return lang},register(code,dict){catalogs[code]={...dict};refresh()},refresh};
 })();

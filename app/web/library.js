@@ -1,9 +1,9 @@
 'use strict';
 const folders=()=>[...new Set(state.days.map(x=>x.workspaceName||'默认工作区'))]
-function planAction(day,k){
+async function planAction(day,k){
  const x=state.days.find(a=>a.sid===day)
  if(!x||x.kind==='live')return
- if(k==='trashPlan'&&!I18n.confirm('移入回收站？可以从左侧回收站还原。'))return
+ if(k==='trashPlan'&&!await I18n.confirm('移入回收站？可以从左侧回收站还原。'))return
  api('/api/change',{sid:day,op:k,rev:x.rev,kind:x.kind,run:state.run,request:crypto.randomUUID()}).then(()=>loadNow()).catch(e=>note(e.message))
 }
 function dayMenu(day){
@@ -57,10 +57,10 @@ function presetsPage(el,selected=''){
   for(const r of rows){const on=chosen.has(r.dataset.id);r.classList.toggle('selected',on);r.querySelector('input').checked=on}
  }
  const page=id=>presetsPage(el,id);
- const change=id=>{if(switchable()){page(id);$('comboName').focus()}};
- const toggle=id=>{if(switchable())save({defaultPreset:id===pref.defaultPreset?'':id},id,'默认配置已更新')};
- function removeChosen(){
-  if(!chosen.size||!I18n.confirm('删除所选 '+chosen.size+' 项配置？')||!switchable())return;
+ const change=async id=>{if(!dirty||await switchable()){page(id);$('comboName').focus()}};
+ const toggle=async id=>{if(!dirty||await switchable())save({defaultPreset:id===pref.defaultPreset?'':id},id,'默认配置已更新')};
+ async function removeChosen(){
+  if(!chosen.size||!await I18n.confirm('删除所选 '+chosen.size+' 项配置？')||dirty&&!await switchable())return;
   save({presets:list.filter(x=>!chosen.has(x.id)),defaultPreset:chosen.has(pref.defaultPreset)?'':pref.defaultPreset||''},'','已删除')
  }
  function exportOne(id){
@@ -91,7 +91,7 @@ function presetsPage(el,selected=''){
   catch(e){note(e.message)}
  }
  const generic=()=>({defaultModel:text('defaultModel'),locations:text('placeList')})
- $('fromPlan').onclick=()=>{if(!dirty||I18n.confirm('用当前测试日的场景信息填入表单？'))fill(state.plan)}
+ $('fromPlan').onclick=async()=>{if(!dirty||await I18n.confirm('用当前测试日的场景信息填入表单？'))fill(state.plan)}
  $('storeCombo').onclick=()=>{
   try{
    const values=Object.fromEntries(presetFields.map(([k])=>[k,text('preset_'+k)]))
@@ -109,7 +109,7 @@ function presetsPage(el,selected=''){
   const input=e.target
   try{
    const record=AIT.readProfile(await readExchange(input.files[0],'aitprofile'))
-   if(!input.isConnected||!switchable())return
+   if(!input.isConnected||dirty&&!await switchable())return
    page('');let name=record.name,n=1
    while(list.some(x=>x.name===name))name=record.name.slice(0,90)+' ('+(++n)+')'
    $('comboName').value=name;$('comboName').focus();fill(record);$('profileStatus').textContent='已读取，请核对后保存'
@@ -128,11 +128,11 @@ function attachPresets(copyMode,ids={}){
  el.innerHTML=opt('','选择场景配置或最近记录')+list.map(x=>opt(x.id,x.name)).join('')
  let previous=''
  const original=Object.fromEntries(presetFields.map(([k,,id])=>[k,$(ids[k]||id).value]))
- function fill(force){
+ async function fill(force){
   const item=list.find(x=>x.id===el.value)||original
   const fields=presetFields.map(([k,t,id])=>[k,t,ids[k]||id]).filter(([k])=>item[k]||k==='teamOptions'||k==='defaultTeam')
   const conflict=fields.filter(([k,,id])=>text(id)&&text(id)!==item[k])
-  if(!force&&conflict.length&&!I18n.confirm('用所选场景替换'+conflict.map(x=>x[1]).join('、')+'？取消将保留当前内容。')){
+  if(!force&&conflict.length&&!await I18n.confirm('用所选场景替换'+conflict.map(x=>x[1]).join('、')+'？取消将保留当前内容。')){
    el.value=previous
    return
   }

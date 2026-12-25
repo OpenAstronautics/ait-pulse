@@ -1,13 +1,45 @@
 'use strict';
 const PulseTools=(()=>{
  const capable=k=>state?.contract?.capabilities?.includes(k);
- function dialog(title,content){const d=document.createElement('dialog');d.className='pv-task-dialog';d.innerHTML='<h2>'+esc(title)+'</h2>'+content+'<div class="pv-dialog-actions"><button data-close>取消</button><button class="main" data-save>保存</button></div>';d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d}
  function meta(t){
   if(!capable('sequence-state'))return note('当前中心需要升级');
   const seq=['idle','running','paused','finished','aborted','unknown','unplanned','deferred'],risk=t.risk;
-  const options=[...new Set([...(state.teams||[]).filter(x=>typeof x==='string'),...state.plan.tasks.flatMap(x=>teams(x.team))])];
-  const d=dialog('程序状态、干涉与警告','<label>程序序列状态<select id="pv-sequence">'+seq.map(k=>opt(k,PulseView.seqLabel(k),k===t.sequenceState)).join('')+'</select></label><label>外部序列 ID<input id="pv-external" value="'+esc(t.externalSequence||'')+'" maxlength="160"></label><label>高亮<select id="pv-highlight">'+[['none','无'],['attention','关注'],['verify','待复核'],['anomaly','异常']].map(([k,n])=>opt(k,n,k===t.highlight)).join('')+'</select></label><label><input id="pv-pin" type="checkbox" '+(t.pinned?'checked':'')+'>任务置顶</label><label>备注与警告<textarea id="pv-warning" maxlength="2000">'+esc(t.warning||'')+'</textarea></label><label>干涉范围<select id="pv-scope">'+[['none','无'],['all','全部分系统'],['selected','选定分系统']].map(([k,n])=>opt(k,n,k===(risk?.scope||'none'))).join('')+'</select></label><div id="pv-teams">'+options.map(k=>'<label><input type="checkbox" value="'+esc(k)+'" '+(risk?.teams.includes(k)?'checked':'')+'>'+esc(k)+'</label>').join('')+'</div><label>干涉说明<textarea id="pv-reason" maxlength="1000">'+esc(risk?.reason||'')+'</textarea></label>');
-  d.querySelector('[data-save]').onclick=async()=>{const scope=$('pv-scope').value,chosen=[...d.querySelectorAll('#pv-teams input:checked')].map(x=>x.value);if(scope==='selected'&&!chosen.length)return note('请选择受影响分系统');if(await send('taskMeta',{id:t.id,changes:{sequenceState:$('pv-sequence').value,highlight:$('pv-highlight').value,pinned:$('pv-pin').checked,externalSequence:$('pv-external').value,warning:$('pv-warning').value,risk:scope==='none'?null:{scope,teams:chosen,reason:$('pv-reason').value}}}))d.close()}
+  const options=[...new Set([...(state.teams||[]).filter(x=>typeof x==='string'),...state.plan.tasks.flatMap(x=>teams(x.team)),...(risk?.teams||[])])];
+  const html='<div class="pulse-grid">'+
+    '<label>程序序列状态<select id="pv-sequence" autofocus>'+seq.map(k=>opt(k,PulseView.seqLabel(k),k===t.sequenceState)).join('')+'</select></label>'+
+    '<label>外部序列 ID<input id="pv-external" value="'+esc(t.externalSequence||'')+'" maxlength="160"></label>'+
+    '<label>高亮<select id="pv-highlight">'+[['none','无'],['attention','关注'],['verify','待复核'],['anomaly','异常']].map(([k,n])=>opt(k,n,k===t.highlight)).join('')+'</select></label>'+
+    '<label class="pulse-check"><input id="pv-pin" type="checkbox" '+(t.pinned?'checked':'')+'>任务置顶</label>'+
+    '<label class="pulse-wide">备注与警告<textarea id="pv-warning" rows="2" maxlength="2000">'+esc(t.warning||'')+'</textarea></label></div>'+
+    '<section class="pulse-section"><label>干涉范围<select id="pv-scope">'+[['none','无'],['all','全部分系统'],['selected','选定分系统']].map(([k,n])=>opt(k,n,k===(risk?.scope||'none'))).join('')+'</select></label>'+
+    '<div id="pv-targets"><div class="pulse-group-label"><b id="pv-affected">受影响分系统</b><span class="muted">可多选分系统</span></div>'+
+    '<div id="pv-teams" role="group" aria-labelledby="pv-affected">'+options.map(k=>'<label class="pulse-chip"><input type="checkbox" value="'+esc(k)+'" '+(risk?.teams?.includes(k)?'checked':'')+'><span>'+esc(k)+'</span></label>').join('')+'</div></div>'+
+    '<label id="pv-reason-row">干涉说明<textarea id="pv-reason" rows="2" maxlength="1000">'+esc(risk?.reason||'')+'</textarea></label></section>';
+  const rev=state.rev,sid=state.sid;
+  const d=AIT.dialog({title:'程序状态、干涉与警告',subtitle:I18n.sampleLabel(t.name),kind:'sequence',className:'pv-task-dialog',content:html,
+   actions:'<button type="button" data-close>取消</button><button type="button" class="main" data-save>保存</button>'});
+  const scope=d.querySelector('#pv-scope'),error=d.querySelector('[role=alert]'),save=d.querySelector('[data-save]');
+  function sync(){
+   $('pv-targets').hidden=scope.value!=='selected';
+   $('pv-reason-row').hidden=scope.value==='none';
+   error.textContent=scope.value==='selected'&&!options.length?'请先在场景配置中添加分系统':''
+  }
+  sync();scope.onchange=sync;
+  $('pv-teams').onchange=()=>{error.textContent=''};
+  save.onclick=async()=>{
+   const chosen=scope.value==='selected'?[...d.querySelectorAll('#pv-teams input:checked')].map(x=>x.value):[];
+   if(scope.value==='selected'&&!chosen.length){
+    error.textContent=options.length?'请选择受影响分系统':'请先在场景配置中添加分系统';
+    d.querySelector('#pv-teams input')?.focus();return
+   }
+   if(sid!==state.sid||rev!==state.rev){error.textContent='任务已更新，请关闭后重新打开。';return}
+   const changes={sequenceState:$('pv-sequence').value,highlight:$('pv-highlight').value,pinned:$('pv-pin').checked,
+    externalSequence:$('pv-external').value,warning:$('pv-warning').value,risk:scope.value==='none'?null:{scope:scope.value,teams:chosen,reason:$('pv-reason').value}};
+   error.textContent='';save.disabled=true;d.setAttribute('aria-busy','true');
+   try{if(await send('taskMeta',{id:t.id,changes},rev))d.close()}
+   finally{save.disabled=false;d.removeAttribute('aria-busy')}
+  };
+  d.showModal()
  }
  function details(t){
   if(!capable('sequence-state'))return;
@@ -15,7 +47,7 @@ const PulseTools=(()=>{
   root.insertAdjacentHTML('beforeend','<div class="origin"><small>程序序列状态</small><p>'+esc(PulseView.seqLabel(t.sequenceState)||'—')+'</p>'+(t.warning?'<p data-user-content>⚠ '+esc(t.warning)+'</p>':'')+(t.risk?'<p data-user-content>⚠ '+esc(t.risk.reason)+' · '+esc(t.risk.scope==='all'?'全部分系统':t.risk.teams.join('、'))+'</p>':'')+(editable()?'<button id="pv-meta">程序状态、干涉与警告…</button>':'')+'</div>');
   if($('pv-meta'))$('pv-meta').onclick=()=>meta(t)
  }
- let active='details',serial=0,conversation=null,lib=[],libSelected=new Set();
+ let active='details',serial=0,conversation=null;
  const conversations=[];
  const tools={
   details:['任务详情','详情','M5 3h14v18H5z M8 8h8M8 12h8M8 16h5'],
@@ -133,10 +165,10 @@ const PulseTools=(()=>{
   if(target.offsetLeft<root.scrollLeft)root.scrollLeft=target.offsetLeft;
   else if(target.offsetLeft+target.offsetWidth>root.scrollLeft+root.clientWidth)root.scrollLeft=target.offsetLeft+target.offsetWidth-root.clientWidth
  }
- function closeTab(tab){
+ async function closeTab(tab){
   if(tab.chat){
    const c=tab.chat;
-   if((c.host.querySelector('.ait-message')||c.host.querySelector('textarea')?.value)&&!I18n.confirm('关闭当前对话并清除消息？'))return;
+   if((c.host.querySelector('.ait-message')||c.host.querySelector('textarea')?.value)&&!await I18n.confirm('关闭当前对话并清除消息？'))return;
    c.session.clear();AIT.release(c.host);c.host.remove();conversations.splice(conversations.indexOf(c),1)
   }
   const i=tabs.indexOf(tab);if(i<0)return;
@@ -177,6 +209,7 @@ const PulseTools=(()=>{
   refresh()
  }
  function refresh(){
+  if(state&&active==='ai'&&conversation?.host&&conversation.preview!==statistics())chat($('pv-pane-ai'),conversation);
   if(!state||!$('pv-tabs')||!['summary','history'].includes(active))return;
   const root=$('pv-pane-'+active);
   if(active==='summary'){
@@ -186,42 +219,99 @@ const PulseTools=(()=>{
     '<h4>干涉警示</h4>'+tasks.filter(t=>t.risk).map(t=>'<div class="pv-event"><strong data-user-content>'+esc(I18n.sampleLabel(t.name))+'</strong><small>'+esc(times(t))+' · '+(t.risk.scope==='all'?'全局干涉':'局部干涉')+'</small></div>').join('')
   }else root.innerHTML=state.log.slice(0,30).map(x=>'<div class="pv-event"><small>'+esc(x.at)+'</small><div data-user-content>'+esc(x.text)+'</div></div>').join('')||'<p>暂无记录</p>'
  }
- async function loadLibrary(){try{lib=await api('/api/library')}catch(e){note(e.message)}}
- function library(root){
-  root.innerHTML='<input id="pv-lib-search" type="search" placeholder="查找任务"><div class="pv-profile-toolbar"><button id="pv-importlib">导入 ZIP</button><input id="pv-libfile" type="file" accept=".zip" hidden><button id="pv-addlib" class="main">添加所选项目</button></div><div id="pv-librows"></div><details><summary>ZIP 清单格式</summary><code>library.json · ait.task-library v1</code><pre>{"format":"ait.task-library","version":1,"title":"Library","items":[{"id":"demo-01","name":"Test","team":"Team A","minutes":30}]}</pre></details>';
-  function list(){const q=$('pv-lib-search').value.toLowerCase();$('pv-librows').innerHTML=lib.filter(x=>[x.name,x.team,x.note].join(' ').toLowerCase().includes(q)).map(x=>'<label class="pv-library-row"><input type="checkbox" value="'+esc(x.id)+'" '+(libSelected.has(x.id)?'checked':'')+'><b>'+esc(x.name)+'</b><small> · '+esc(x.team)+' · '+x.minutes+'m</small></label>').join('')||'<p>项目库为空或无匹配项目</p>';for(const b of root.querySelectorAll('#pv-librows input'))b.onchange=()=>b.checked?libSelected.add(b.value):libSelected.delete(b.value)}
-  $('pv-lib-search').oninput=list;$('pv-importlib').onclick=()=>$('pv-libfile').click();$('pv-libfile').onchange=async e=>{try{if(e.target.files[0])lib=await api('/api/library',e.target.files[0]);list()}catch(err){note(err.message)}};
-  $('pv-addlib').onclick=async()=>{const items=lib.filter(x=>libSelected.has(x.id));if(!items.length)return note('请选择测试项目');if(!capable('test-library'))return note('当前中心需要升级');if(await send('libraryAdd',{items})){libSelected.clear();list()}};
-  loadLibrary().then(()=>{if(root.isConnected&&$('pv-librows'))list()})
+ function library(root,popup=null){
+  const local=popup?'pv-picker-':'pv-',selectedIds=new Set();
+  let items=[],request=0;
+  root.innerHTML='<div class="pulse-library-tools"><input id="'+local+'lib-search" type="search" placeholder="查找任务" aria-label="查找任务" autofocus>'+
+   '<button id="'+local+'importlib">导入 ZIP</button><input id="'+local+'libfile" type="file" accept=".zip" hidden></div>'+
+   '<div class="pulse-lib-rows" id="'+local+'librows"></div>'+
+   '<details><summary>ZIP 清单格式</summary><code>library.json · ait.task-library v1</code><pre>{"format":"ait.task-library","version":1,"title":"Library","items":[{"id":"demo-01","name":"Test","team":"Team A","minutes":30}]}</pre></details>'+
+   (popup?'':'<div class="pulse-library-tools"><span role="status"></span><button id="pv-addlib" class="main">添加所选项目</button></div>');
+  const get=id=>root.querySelector('#'+local+id),search=get('lib-search'),rows=get('librows');
+  const add=popup?popup.querySelector('[data-save]'):get('addlib'),count=(popup||root).querySelector('[role=status]');
+  function update(){
+   count.textContent=I18n.t('已选')+' '+selectedIds.size;
+   add.disabled=!selectedIds.size
+  }
+  function list(){
+   const q=search.value.trim().toLowerCase();
+   rows.innerHTML=items.filter(x=>[x.name,x.team,x.note].join(' ').toLowerCase().includes(q)).map(x=>
+    '<label class="pv-library-row"><input type="checkbox" value="'+esc(x.id)+'" '+(selectedIds.has(x.id)?'checked':'')+'><b>'+esc(x.name)+'</b><small>'+esc(x.team)+' · '+x.minutes+'m</small></label>'
+   ).join('')||'<p>项目库为空或无匹配项目</p>';
+   update()
+  }
+  rows.onchange=e=>{const box=e.target;if(box.checked)selectedIds.add(box.value);else selectedIds.delete(box.value);update()};
+  async function load(file){
+   const serial=++request;
+   try{
+    const data=await api('/api/library',file);
+    if(serial!==request||!root.isConnected)return;
+    items=data;
+    if(file){selectedIds.clear();search.value=''}
+    list()
+   }catch(e){if(root.isConnected)note(e.message)}
+  }
+  search.oninput=list;get('importlib').onclick=()=>get('libfile').click();
+  get('libfile').onchange=e=>{const file=e.target.files[0];if(file)load(file);e.target.value=''};
+  add.onclick=async()=>{
+   const chosen=items.filter(x=>selectedIds.has(x.id));
+   if(!chosen.length)return note('请选择测试项目');
+   if(!capable('test-library'))return note('当前中心需要升级');
+   add.disabled=true;popup?.setAttribute('aria-busy','true');
+   try{
+    if(await send('libraryAdd',{items:chosen})){
+     selectedIds.clear();list();popup?.close()
+    }
+   }finally{popup?.removeAttribute('aria-busy');update()}
+  };
+  update();load()
  }
  function summary(){if(!state)return '';const counts=labels.map((s,i)=>I18n.t(s)+' '+state.plan.tasks.filter(t=>t.status===i).length);return counts.join(' · ')}
+ function statistics(){
+  const tasks=state.plan.tasks;
+  return summary()+'\n'+I18n.t('当前并行任务数')+' '+tasks.filter(t=>t.status===1).length+' · '+I18n.t('干涉警示')+' '+tasks.filter(t=>t.risk).length
+ }
  function question(q){
-  if(/风险|干涉|冲突|risk|conflict/i.test(q))return state.plan.tasks.filter(t=>t.risk||t.warning).map(t=>t.name+' · '+(t.risk?.reason||t.warning)).join('\n')||I18n.t('当前计划没有登记干涉警示。');
-  if(/运行|等待|running|pending/i.test(q))return state.plan.tasks.filter(t=>t.status===1).map(t=>t.name+' · '+I18n.t(PulseView.seqLabel(t.sequenceState))).join('\n')||I18n.t('当前没有进行中的任务。');
-  return summary()
+  if(/选中|selected/i.test(q))return state.plan.tasks.filter(t=>selection.has(t.id)).map(t=>
+   I18n.sampleLabel(t.name)+' · '+I18n.t(labels[t.status])+' · '+I18n.t(PulseView.seqLabel(t.sequenceState))+
+    (t.risk?' · '+I18n.t('干涉警示'):'')).join('\n')||I18n.t('当前没有选中的任务。');
+  const tasks=state.plan.tasks;
+  if(/风险|干涉|冲突|risk|conflict|interference/i.test(q))return tasks.filter(t=>t.risk||t.warning).map(t=>I18n.sampleLabel(t.name)+' · '+(t.risk?.reason||t.warning||I18n.t('干涉警示'))).join('\n')||I18n.t('当前计划没有登记干涉警示。');
+  if(/运行|等待|running|pending/i.test(q))return tasks.filter(t=>t.status===1).map(t=>I18n.sampleLabel(t.name)+' · '+I18n.t(PulseView.seqLabel(t.sequenceState))).join('\n')||statistics();
+  return statistics()
  }
  function chat(root,t){
   if(!t.host){
    t.host=document.createElement('section');t.host.className='pv-tab-panel pv-assistant';root.append(t.host);
    t.session=AIT.createAssistantSession({
     local:({question:q})=>'['+I18n.t('本地查询')+'] '+question(q),
-    context:summary,
+    context:()=>t.preview,
     remote:async({question,context,history,signal},connection)=>(await api('/api/assistant',{...connection,question,context:context||'',history},{signal})).answer
    })
   }
-  const labels={title:'AI 对话',description:'默认在本机查询。启用模型后，提问及本次模型会话记录会发往所填地址。',connection:'模型连接',
-   endpoint:'模型端点（兼容 OpenAI）',model:'模型名称',credential:'接口密钥',optIn:'允许发送当前场次摘要',
+  t.preview=statistics();
+  const labels={title:'AI 对话',description:'默认本地查询。外部模型接收问题与本会话同一连接的历史，密钥仅在内存中使用。',connection:'模型连接',
+   endpoint:'模型地址',model:'模型名称',credential:'接口密钥',optIn:'发送以下统计摘要',
    prompt:'询问任务状态、当前负荷或潜在干涉',send:'发送',cancel:'取消',clear:'清空对话',busy:'正在生成…',user:'我',assistant:'助手',local:'本地查询',remote:'外部模型',
-   error:'模型请求失败，请检查地址、模型和授权。',missingModel:'请输入模型名称'};
+   error:'模型请求失败，请检查地址、模型和授权。',missingModel:'请输入模型名称',missingKey:'请输入官方 API Key。',invalidAddress:'请检查模型地址和连接模式。'};
   for(const k in labels)labels[k]=I18n.t(labels[k]);
-  AIT.assistant(t.host,t.session,labels,t.prefix??=(conversations.some(x=>x!==t&&x.prefix==='pv')?'pv-'+t.id:'pv'))
+  const names={'deepseek-lan':'DeepSeek 局域网',deepseek:'DeepSeek 官方 API',openai:'OpenAI 官方 API · GPT',compatible:'兼容接口'};
+  const providers=AIT.assistantProviders.map(item=>({...item,label:I18n.t(names[item.id]),
+   placeholder:item.id==='deepseek-lan'?'http://127.0.0.1:8000/v1':'https://example.org/v1',
+   hint:I18n.t(item.requiresKey?'使用官方 API Key，按 API 用量计费。':item.id==='deepseek-lan'?'填写内网 IP 和部署模型名。HTTP 为明文，仅在可信网络使用，建议 HTTPS。':'填写 HTTPS 基址或完整的聊天补全地址。')}));
+  const suggestions=['当前负载如何？','哪些任务存在干涉风险？','查看选中任务'].map(s=>I18n.t(s));
+  AIT.assistant(t.host,t.session,labels,t.prefix??=(conversations.some(x=>x!==t&&x.prefix==='pv')?'pv-'+t.id:'pv'),{providers,suggestions,contextPreview:t.preview})
  }
  window.addEventListener('pulse-locale',()=>{if($('pv-tabs'))display()});
  function interfaces(root){
   const c=state.contract||{},v=Object.entries(c.protocol||{}).map(([k,v])=>k+'='+v).join(', ');
   root.innerHTML='<h2>接口与 MCP</h2><p>中心版本 '+esc(c.version||'0.4.x')+' · 协议 '+esc(v||'1.0')+' · 信息模板 '+esc(c.schema?c.schema.major+'.'+c.schema.max:'1.0')+'</p><p>能力 '+esc((c.capabilities||[]).join(', '))+'</p><h3>数据交互</h3><p>HTTPS 中心 /api/hello、/api/state、/api/change、/api/events。使用终端授权令牌，并发送 X-Pulse-Protocol: 1.1 与 X-Pulse-Schema: 1.1。</p><h3>MCP</h3><p>随附 mcp.py，使用 stdio 协议。通过环境变量 PULSE_CENTER、PULSE_PIN、PULSE_TOKEN 配置中心地址、证书 SHA-256 和授权令牌。</p><h3>AI</h3><p>点击右侧新标签页中的侧边聊天打开 AI 对话。模型由用户显式配置；默认只执行本地查询。</p>'
  }
- function openLibrary(){const d=dialog('候选测试项目库','<section id="pv-library-dialog"></section>');d.querySelector('[data-save]').hidden=true;library(d.querySelector('section'))}
+ function openLibrary(){
+  const d=AIT.dialog({title:'候选测试项目库',className:'pv-task-dialog',kind:'picker',content:'<section id="pv-library-dialog"></section>',
+   actions:'<span role="status"></span><button type="button" data-close>取消</button><button type="button" class="main" data-save>添加所选项目</button>'});
+  library(d.querySelector('section'),d);d.showModal()
+ }
  document.addEventListener('DOMContentLoaded',init);
  return {meta,details,interfaces,open,refresh,openLibrary}
 })();

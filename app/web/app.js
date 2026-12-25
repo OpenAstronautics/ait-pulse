@@ -14,7 +14,10 @@ const times=t=>t.start==null?(labels[t.status]||'待排时')+(t.minutes?' · '+t
 const timed=t=>t.start!=null&&t.minutes>0,protectedItem=t=>!!t.locked;
 let state=null,clockOffset=0,lastSeen=0,lastLive=null,writing=false,drag=null,opened=new Set(),page=0,pages=1,holdUntil=0,lastSeq=-1,zoomMin=0,zoomMax=1440,rowList=[],currentGroups=[],pending=null,rendered=-1,noteTimer,action,formRev=-1;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-function note(msg){clearTimeout(noteTimer);$('toast').hidden=false;$('toast').textContent=msg;noteTimer=setTimeout(()=>$('toast').hidden=true,3600)}
+function note(msg){
+ const alert=document.querySelector('dialog.pulse-pop[open] [role=alert]');
+ if(alert){alert.textContent=msg;return}
+ clearTimeout(noteTimer);$('toast').hidden=false;$('toast').textContent=msg;noteTimer=setTimeout(()=>$('toast').hidden=true,3600)}
 function offline(msg){$('offline').hidden=!msg;$('offline').textContent=msg||''}
 async function api(path,body,extra={}){
  const headers=board?{'X-Board':'screen','X-Viewer':platform.grant}:{'X-Pulse':token};Object.assign(headers,{'X-Pulse-Protocol':'1.1','X-Pulse-Schema':'1.1'});
@@ -115,7 +118,7 @@ async function send(op,params={},rev=state.rev){
  }catch(e){
   let msg=e.code?e.message:'没有保存回执，正在核对现场版本';
   if(e.code===409&&!platform.tool)try{await loadNow()}catch{}
-  if($('shade').hidden)note(msg);else $('err').textContent=msg;
+  if($('shade').hidden||document.querySelector('dialog.pulse-pop[open]'))note(msg);else $('err').textContent=msg;
   return false
  }finally{writing=false}
 }
@@ -254,7 +257,7 @@ function chart(editPreview=false){
     rowList.push(g);if(g.parent&&(opened.has(g.group)||$('filter').value||$('search').value||$('unit').value))for(const x of visible)rowList.push({...x,child:true,entries:g.entries})
   }
   if(lanes)rowList=displayRows;
-  
+
   $('counts').textContent=merged.length+' 个时段　'+p.tasks.filter(t=>!timed(t)).length+' 项待排时'
  }
  const length=zoomMax-zoomMin;

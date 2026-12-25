@@ -38,9 +38,9 @@ function render(x){
   id:t.sid,title:[t.workspaceName,t.day,t.model,t.place].filter(Boolean).join(' · '),
   detail:({live:'正在指挥',draft:'草稿',old:'历史',archived:'已归档',trash:'回收站'})[t.kind]+'　R'+t.rev+'　'+t.count+' 项，未完成 '+t.left+' 项',
   actions:t.kind==='live'?[]:[...(t.kind==='draft'?[{id:'inspect',label:'任务'}]:[]),...(['archived','trash'].includes(t.kind)?[{id:'recoverPlan',label:'还原'}]:[{id:'filePlan',label:'归档'}]),...(t.kind==='trash'?[]:[{id:'trashPlan',label:'移入回收站'}])]
- })),(sid,action)=>{
+ })),async (sid,action)=>{
   if(action==='inspect')return refresh('inspectPlan',{sid})
-  if(action==='trashPlan'&&!I18n.confirm('移入回收站？可以还原。'))return
+  if(action==='trashPlan'&&!await I18n.confirm('移入回收站？可以还原。'))return
   refresh('managePlan',{action,sid,rev:x.plans.find(t=>t.sid===sid).rev,request:crypto.randomUUID()})
  })
  const panel=$('taskPanel'),ins=x.inspection
@@ -58,10 +58,10 @@ function render(x){
     all.onclick=()=>{const value=!!group.querySelector('input:not(:checked)');for(const el of group.querySelectorAll('input'))el.checked=value};group.append(all)
     for(const [action,title] of (kind==='draft'?[['fileTask','归档'],['delete','移入回收站']]:[['restoreTask','还原']])){
      const button=document.createElement('button');button.textContent=title
-     button.onclick=()=>{
+     button.onclick=async()=>{
       const ids=Array.from(group.querySelectorAll('input:checked'),el=>el.value)
       if(!ids.length)return note('请勾选任务')
-      if(action==='delete'&&!I18n.confirm('将选中任务移入回收站？'))return
+      if(action==='delete'&&!await I18n.confirm('将选中任务移入回收站？'))return
       refresh('manageTask',{action,sid:ins.sid,rev:ins.rev,ids,request:crypto.randomUUID()})
      };group.append(button)
     }
@@ -98,13 +98,13 @@ $('clearCode').onclick=()=>{$('pairCode').value='';$('issued').hidden=true};
 $('configure').onclick=()=>refresh('configure',Object.fromEntries(['bind','port','interval','retention'].map(k=>[k,$(k).value])));
 $('issue').onclick=()=>{if(!$('person').value.trim())return note('请输入姓名或岗位');$('clearCode').click();refresh('issue',{person:$('person').value,role:$('role').value})};
 $('backupNow').onclick=()=>refresh('backup');$('refresh').onclick=()=>refresh();$('elevate').onclick=()=>platform.run('elevate');
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const d=e.target.dataset;
- if(d.revoke&&I18n.confirm('撤销此终端授权并断开访问？'))refresh('revoke',{id:d.revoke});
- if(d.restore&&I18n.confirm('已暂停所有指挥操作？恢复将替换整个测试库。恢复前会创建快照。\n'+d.restore))refresh('restore',{file:d.restore})
+ if(d.revoke&&await I18n.confirm('撤销此终端授权并断开访问？'))refresh('revoke',{id:d.revoke});
+ if(d.restore&&await I18n.confirm('已暂停所有指挥操作？恢复将替换整个测试库。恢复前会创建快照。\n'+d.restore))refresh('restore',{file:d.restore})
 });
 for(const cmd of ['Start','Stop','Query'])$('service'+cmd).onclick=async()=>{
- if(cmd==='Stop'&&!I18n.confirm('停止中心服务会中断所有远程指挥和大厅，继续？'))return;
+ if(cmd==='Stop'&&!await I18n.confirm('停止中心服务会中断所有远程指挥和大厅，继续？'))return;
  try{const x=await api('service',{cmd:cmd.toLowerCase()});text('serviceState',x.text||'返回码 '+x.code);setTimeout(()=>refresh(),1400)}catch(e){note(e.message)}
 };
 document.oncontextmenu=e=>{if(!e.target.closest('input,textarea,pre,td'))e.preventDefault()};

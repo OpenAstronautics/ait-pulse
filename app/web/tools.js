@@ -117,7 +117,7 @@ function keysChart(e){
 let dirty=false,activeOptions=platform.initial;
 function markDirty(on){if(!platform.tool||dirty===on)return;dirty=on;if(platform.desktop)platform.run(on?'dirty':'clean')}
 function toolClean(){markDirty(false)}
-function switchable(){if(!dirty)return true;if(!I18n.confirm('放弃窗口中未保存的内容？'))return false;toolClean();return true}
+async function switchable(){if(!dirty)return true;if(!await I18n.confirm('放弃窗口中未保存的内容？'))return false;toolClean();return true}
 function newDay(d){
  const p=state.plan,copyMode=d.copy;
  modal('新建测试日', '<p>'+(copyMode?'从 '+esc(planLabel(p))+' 复制任务。清空状态、实际起止与校时，请重新核对位置。':'先建草稿，核对完工作内容再设为现场。')+'</p>'+
@@ -149,7 +149,7 @@ function audit(){
  modal('变更记录',state.log.map(x=>'<div class="log"><small>R'+x.rev+'　'+esc(x.at)+'　'+esc(x.actor||'')+'</small>'+esc(x.text)+(x.changes?.length?'<details><summary>查看变化</summary>'+x.changes.map(t=>'<div>'+pad(t.seq)+'　'+Object.keys(t.after).map(k=>esc(({start:'计划起点',minutes:'时长',status:'状态',actual:'实际开始',done:'完成时间'})[k]||k)+' '+esc(k==='status'?labels[t.before[k]]:k==='start'?hh(t.before[k]):t.before[k])+' → '+esc(k==='status'?labels[t.after[k]]:k==='start'?hh(t.after[k]):t.after[k])).join('，')+'</div>').join('')+'</details>':'')+'</div>').join('')||'暂无变更',null,true)
 }
 async function retarget(d){
- if(!switchable())return;
+ if(dirty&&!await switchable())return;
  activeOptions=d;
  try{if(platform.tool!=='guide'||!d.about)await loadNow(d.sid||'')}
  catch(e){
@@ -198,7 +198,7 @@ document.oncontextmenu=context;document.addEventListener('keydown',shortcuts);
 if(platform.tool){
  document.addEventListener('input',e=>{
   // Selection and live preferences have no pending form to save.
-  if(e.target.closest('.pv-hall')||e.target.type==='file'||e.target.matches('#following,#pulse-lang,#pv-language,#pv-priority,[data-pv],.pv-profile-list input'))return;
+  if(e.target.closest('dialog,.pv-hall')||e.target.type==='file'||e.target.matches('#following,#pulse-lang,#pv-language,#pv-priority,[data-pv],.pv-profile-list input'))return;
   markDirty(true)
  });
  document.addEventListener('click',e=>{if(e.target.closest('[data-team]'))markDirty(true)});

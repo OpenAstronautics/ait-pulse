@@ -47,7 +47,7 @@ function clockDialog(){
   const k=button.dataset.clock,op=button.dataset.do,old=state.clocks[k],val=text(k+'Val'),day=text(k+'Day');
   let data={key:k,running:op==='start'};
   if(op==='toggle')data.running=!old.running;
-  else if(op==='reset'){if(!I18n.confirm('清除此计时器？'))return;data.clear=true}
+  else if(op==='reset'){if(!await I18n.confirm('清除此计时器？'))return;data.clear=true}
   else{
    if(!val){$('err').textContent='请填写有效的时分秒';return}
    if(k==='elapsed'&&$('elapsedVal').type==='text'){
@@ -98,8 +98,8 @@ function edit(t=null,at=null){
  if(!original){const button=document.createElement('button');button.textContent='从项目库快速添加…';button.onclick=()=>PulseTools.openLibrary();$('body').prepend(button);$('taskName').focus();return}
  const single=async(op,params)=>{if(await send(op,params,formRev))close()};
  $('setLock').onclick=()=>single('unlock',{id:t.id});$('focusBoard').disabled=state.kind!=='live';$('focusBoard').onclick=()=>single('screen',{focus:t.id});
- $('del').onclick=()=>{if(I18n.confirm('删除这项工作？'))single('delete',{id:t.id})};
- if($('detach'))$('detach').onclick=()=>{if(I18n.confirm('将本项放在组后，并独立调整时间？'))single('detach',{id:t.id})}
+ $('del').onclick=async()=>{if(await I18n.confirm('删除这项工作？'))single('delete',{id:t.id})};
+ if($('detach'))$('detach').onclick=async()=>{if(await I18n.confirm('将本项放在组后，并独立调整时间？'))single('detach',{id:t.id})}
 }
 $('add').onclick=()=>edit();
 $('arrange').onclick=()=>{

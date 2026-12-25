@@ -56,7 +56,7 @@ def dispatch(message):
     if method == "initialize":
         version = params.get("protocolVersion")
         return {"protocolVersion": version if version in ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25") else "2025-06-18",
-                "capabilities": {"tools": {}}, "serverInfo": {"name": "ait-pulse", "version": "0.5.6"}}
+                "capabilities": {"tools": {}}, "serverInfo": {"name": "ait-pulse", "version": "0.5.7"}}
     if method == "ping":
         return {}
     if method == "tools/list":

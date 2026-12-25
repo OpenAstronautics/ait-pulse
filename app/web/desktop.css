@@ -454,3 +454,11 @@ body.board #chart .pv-nav-right #pv-now{padding-inline:3px}
 #chart .bar.pv-extended.active:before{display:none}
 #chart .bar.pv-extended.active [data-edge=end]{left:auto;right:-3px}
 #chart .bar.pv-extended.active b{visibility:hidden}
+/* Keep provider selection visible even when the settings scroll inside a short dock. */
+#inspector .pv-assistant .ait-assistant-options{max-height:clamp(110px,calc(100% - 265px),62%);scrollbar-width:thin;overscroll-behavior:contain}
+#inspector .pv-assistant .ait-assistant-options>select{position:sticky;top:0;z-index:2;background:var(--paper);color:var(--text);margin-top:0}
+#inspector .pv-assistant .ait-assistant-options details{border-color:var(--border)}
+#inspector .pv-assistant .ait-assistant-options summary{font-weight:600;color:var(--teal)}
+#inspector .pv-assistant .ait-assistant-preview{color:var(--text)}
+#inspector .pv-assistant .ait-message.user{background:color-mix(in srgb,var(--teal) 13%,var(--paper))}
+#workspace #inspector .pv-assistant{overflow:auto}

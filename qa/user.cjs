@@ -37,7 +37,7 @@ async function launchUserPanel(){
 }
 async function stopWorker(){
  if(!gui||gui.isClosed()||!fs.existsSync(path.join(data,'manager.json')))return;
- await gui.click('[data-view=summary]');await gui.click('#serviceStop');
+ await gui.click('[data-view=summary]');await gui.click('#serviceStop');await gui.click('dialog [data-accept]');
  await gui.waitForFunction(()=>document.querySelector('#connection').innerText.includes('已停止'),null,{timeout:18000});
  await until(()=>!fs.existsSync(path.join(data,'manager.json')));
  console.log('user center GUI stop PASS')

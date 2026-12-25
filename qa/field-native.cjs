@@ -113,7 +113,16 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   await p.click('[data-tool=blank]');await p.click('.pv-page.chosen .pv-tab-close');
   assert.equal(await p.locator('[data-tool=blank]').count(),0);
   console.log('Native time settings, tab search, expand and close PASS');
-  await p.click('#pv-newtab');await p.click('[data-open=ai]');await p.fill('#pv-question','运行中的任务');await p.click('#pv-ask');await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('[本地查询]'));
+  await p.evaluate(()=>PulseTools.meta(state.plan.tasks[0]));
+  await p.selectOption('#pv-scope','selected');await p.check('#pv-teams input[value=B]');await p.check('#pv-teams input[value=C]');
+  if(process.env.PULSE_ARTIFACT)await p.locator('dialog.pulse-pop[open]').screenshot({path:path.join(process.env.PULSE_ARTIFACT,'evidence','installed-sequence.png')});
+  await p.click('dialog [data-close]');await p.waitForSelector('dialog[open]',{state:'detached'});
+  await p.click('#pv-newtab');await p.click('[data-open=ai]');
+  await p.selectOption('#pv-provider','openai');assert.equal(await p.inputValue('#pv-endpoint'),'https://api.openai.com/v1/responses');
+  await p.selectOption('#pv-provider','deepseek');assert.equal(await p.inputValue('#pv-endpoint'),'https://api.deepseek.com/chat/completions');
+  await p.selectOption('#pv-provider','deepseek-lan');assert.equal(await p.inputValue('#pv-endpoint'),'');
+  await p.selectOption('#pv-provider','');console.log('Installed warning form and provider presets PASS');
+  await p.fill('#pv-question','运行中的任务');await p.click('#pv-ask');await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('[本地查询]'));
   await p.click('#pv-newtab');await p.click('[data-open=ai]');await p.fill('.pv-assistant:not([hidden]) textarea','Independent draft');
   await p.click('#pv-newtab');await p.click('[data-open=summary]');await p.waitForSelector('.pv-count');
   await p.locator('[data-tool=ai]').last().click();assert.equal(await p.inputValue('.pv-assistant:not([hidden]) textarea'),'Independent draft');

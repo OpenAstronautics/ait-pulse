@@ -1,6 +1,6 @@
 # AIT Meridian — Desktop Design & Exchange Notes
 
-AIT Meridian is the desktop interaction layout used by AIT Pulse 0.4.3, built on top of `@ait/ait-ui` (`v0.1.1`) and `@ait/ait-sdk` (`v0.1.1`).
+AIT Meridian is the desktop interaction layout used by AIT Pulse 0.5.7, built on top of `@ait/ait-ui` (`v0.3.0`) and `@ait/ait-sdk` (`v0.3.0`).
 
 ## Layout and themes
 

@@ -66,7 +66,7 @@ function refreshWorkspace(){
  if(!onAir()){
   $('dayNotice').innerHTML='<b>'+(editable()?'草稿 · 尚未发布':'历史回看 · 只读')+'</b><span>现场时钟与大厅仍跟随 '+esc(planLabel(state.days[0]))+'</span><span class="spacer"></span>'+(editable()&&isLead()?'<button id="publish">设为现场</button>':'')+'<button id="backLive">返回现场</button>';
   $('backLive').onclick=()=>visit('');if($('publish'))$('publish').onclick=async()=>{
-   const d=state.days[0];if(!I18n.confirm('切换大厅和所有指挥端的现场？\n原现场　'+planLabel(d)+'　未完成 '+d.left+' 项\n新现场　'+planLabel(state.plan)+'　共 '+state.plan.tasks.length+' 项\n将归档原现场并使用新场次的校时基准。'))return;
+   const d=state.days[0];if(!await I18n.confirm('切换大厅和所有指挥端的现场？\n原现场　'+planLabel(d)+'　未完成 '+d.left+' 项\n新现场　'+planLabel(state.plan)+'　共 '+state.plan.tasks.length+' 项\n将归档原现场并使用新场次的校时基准。'))return;
    if(await send('publish',{liveRev:d.rev,liveId:d.sid}))visit('')
   }
  }
@@ -148,7 +148,7 @@ function commands(at,t,single=false){
  const rev=state.rev,bar=at.target?.closest('.bar'),lane=at.target?.closest('.lane'),a=[['查看第 '+pad(t.source)+' 行详情',()=>platform.open('detail',{ids:[t.id]})],['复制测试内容'+scope,()=>copy(list.map(id=>task(id).name).join('\n'))]];
  if(bar)a.push(['复制起止时间',()=>copy(times(t))]);
  if(editable()){
-  if(isLead())a.push(['归档任务'+scope,()=>send('fileTask',{ids:list},rev)],['删除到回收站'+scope,()=>{if(I18n.confirm('移入回收站？可在软件设置中恢复。'))send('delete',{ids:list},rev)}],['任务归档与回收…',()=>platform.open('settings',{tab:'removed'})])
+  if(isLead())a.push(['归档任务'+scope,()=>send('fileTask',{ids:list},rev)],['删除到回收站'+scope,async()=>{if(await I18n.confirm('移入回收站？可在软件设置中恢复。'))send('delete',{ids:list},rev)}],['任务归档与回收…',()=>platform.open('settings',{tab:'removed'})])
   const locked=list.some(i=>task(i)?.locked);
   if(single||list.length===1){a.push(['编辑任务…',()=>editWindow(t)]);if(state.contract?.capabilities?.includes('sequence-state'))a.push(['程序状态、干涉与警告…',()=>PulseTools.meta(t)],[t.pinned?'取消置顶':'置顶任务',()=>send('taskMeta',{id:t.id,changes:{pinned:!t.pinned}})])}
   if(lane&&!bar){let n=minuteAt(at,lane);a.push(['排到 '+hh(n)+scope,()=>period(list,n)],['在 '+hh(n)+' 新增工作…',()=>editWindow(null,n)])}

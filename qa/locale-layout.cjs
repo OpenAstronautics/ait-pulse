@@ -10,10 +10,11 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
   browser=await chromium.launch({channel:'msedge',headless:true});
   const context=await browser.newContext({locale:'zh-CN',viewport:{width:1600,height:930}});
+  context.setDefaultTimeout(60000);
   const p=await context.newPage(),q=await context.newPage(),errors=[];
   for(const page of [p,q])page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
-  await p.goto(base+'/control');await p.waitForFunction(()=>state?.plan?.tasks.length===16);await p.waitForSelector('#pv-curve');console.log('control ready');
-  await q.goto(base+'/board');await q.waitForFunction(()=>state?.plan?.tasks.length===16);await q.waitForSelector('#pv-curve');console.log('board ready');
+  await p.goto(base+'/control');await p.waitForFunction(()=>state?.plan?.tasks.length===16);await p.waitForSelector('#pv-track');console.log('control ready');
+  await q.goto(base+'/board');await q.waitForFunction(()=>state?.plan?.tasks.length===16);await q.waitForSelector('#pv-track');console.log('board ready');
   const shots=path.resolve(process.env.PULSE_ARTIFACT||dir,'evidence');fs.mkdirSync(shots,{recursive:true});
   const report=[];
   async function inspect(page,name,screen=false){
@@ -68,10 +69,10 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   await p.waitForFunction(()=>document.querySelector('#rail').clientWidth>=210&&document.querySelector('#newDay').clientWidth>150,null,{timeout:5000});
   await inspect(p,'navigation-expanded',true);
   await p.evaluate(()=>panel('rail',false));await p.click('#pv-settings');await inspect(p,'display-en',true);await p.click('#pv-done');
-  await p.evaluate(()=>panel('inspector',true));await p.click('#pv-newtab');await p.click('[data-open-tab=ai]');await p.fill('#pv-question','risk');await p.click('#pv-ask');
+  await p.evaluate(()=>panel('inspector',true));await p.click('[data-tool=ai]');await p.fill('#pv-question','risk');await p.click('#pv-ask');
   await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('Local query'));await inspect(p,'assistant-en',true);
-  await p.click('#pv-newtab');await p.click('[data-open-tab=ai]');await p.fill('.pv-assistant:not([hidden]) textarea','status');
-  await p.click('[data-tab-id="2"]');assert.ok((await p.innerText('#pv-chat-history')).includes('Local query'));
+  await p.click('#pv-create');await p.fill('.pv-assistant:not([hidden]) textarea','status');
+  await p.selectOption('#pv-session','1');assert.ok((await p.innerText('#pv-chat-history')).includes('Local query'));
   const id=await p.evaluate(()=>state.plan.tasks[0].id);
   await p.evaluate(()=>{const t=state.plan.tasks[0];PulseTools.meta(t)});
   await inspect(p,'warnings-en',true);await p.click('.pv-task-dialog [data-close]');
@@ -93,5 +94,5 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   const failed=report.filter(r=>r.cn.length||r.clipped.length||r.out.length);
   assert.deepEqual(failed,[]);
   assert.deepEqual(errors,[]);console.log('LOCALE LAYOUT SCANNED',report.length,'Chinese residuals',report.reduce((sum,r)=>sum+r.cn.length,0));
- }finally{if(browser)await browser.close();child.kill()}
+ }finally{child.kill();if(browser)await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

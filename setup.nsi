@@ -2,16 +2,16 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "FileFunc.nsh"
-Name "AIT Pulse 0.5.1"
-OutFile "AIT-Pulse-0.5.1-x64-Setup.exe"
+Name "AIT Pulse 0.5.2"
+OutFile "AIT-Pulse-0.5.2-x64-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\AIT Pulse"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 24
-VIProductVersion 0.5.1.0
+VIProductVersion 0.5.2.0
 VIAddVersionKey "ProductName" "AIT Pulse"
 VIAddVersionKey "FileDescription" "AIT Pulse Desktop x64"
-VIAddVersionKey "FileVersion" "0.5.1"
+VIAddVersionKey "FileVersion" "0.5.2"
 VIAddVersionKey "LegalCopyright" "AIT Software Collection"
 !define MUI_ICON "host\icons\icon.ico"
 !define MUI_UNICON "host\icons\icon.ico"
@@ -91,7 +91,7 @@ Section "AIT Pulse"
  CreateShortCut "$SMPROGRAMS\AIT Pulse.lnk" "$INSTDIR\AIT-Pulse.exe"
  CreateShortCut "$DESKTOP\AIT Pulse.lnk" "$INSTDIR\AIT-Pulse.exe"
  WriteRegStr HKCU "${UA}" "DisplayName" "AIT Pulse 测试指挥看板"
- WriteRegStr HKCU "${UA}" "DisplayVersion" "0.5.1"
+ WriteRegStr HKCU "${UA}" "DisplayVersion" "0.5.2"
  WriteRegStr HKCU "${UA}" "DisplayIcon" "$INSTDIR\AIT-Pulse.exe"
  WriteRegStr HKCU "${UA}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${UA}" "UninstallString" '"$INSTDIR\卸载 AIT Pulse.exe"'

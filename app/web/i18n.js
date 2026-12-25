@@ -242,7 +242,7 @@ const I18n=(()=>{
  "数据交互": "Data exchange",
  "中心 /api/hello、/api/state、/api/change、/api/events。使用终端授权令牌，并发送 X-Pulse-Protocol: 1.1 与 X-Pulse-Schema: 1.1。": "center /api/hello, /api/state, /api/change, /api/events. Supply the terminal token and send X-Pulse-Protocol: 1.1 and X-Pulse-Schema: 1.1.",
  "随附 mcp.py，使用 stdio 协议。通过环境变量 PULSE_CENTER、PULSE_PIN、PULSE_TOKEN 配置中心地址、证书 SHA-256 和授权令牌。": "Use the bundled mcp.py over stdio. Set PULSE_CENTER, PULSE_PIN and PULSE_TOKEN for the center URL, certificate SHA-256 and token.",
- "指挥端右侧新标签页可打开 AI 对话。模型由用户显式配置；默认只执行本地查询。": "Open AI chat from a new tab in the Control sidebar. Queries stay local until you explicitly configure a model.",
+ "点击右侧工具栏的对话图标打开 AI 对话。模型由用户显式配置；默认只执行本地查询。": "Open Chat from the toolbar on the right. Queries stay local unless you configure an external model.",
  "实际延长至": "Extended to",
  "时间视窗": "Time window",
  "拖动改变左边界": "Drag left boundary",
@@ -887,7 +887,7 @@ const I18n=(()=>{
  "启动失败。请检查 WebView2 和安装目录。": "Startup failed. Check WebView2 and the installation folder.",
  "找不到程序目录": "Program directory not found",
  "找不到当前用户目录": "Current user directory not found",
- "使用说明 · AIT Pulse 0.5.1": "User guide · AIT Pulse 0.5.1",
+ "使用说明 · AIT Pulse 0.5.2": "User guide · AIT Pulse 0.5.2",
  "全局干涉": "All teams",
  "局部干涉": "Selected teams",
  "画布预览": "Preview canvas",
@@ -1023,6 +1023,28 @@ const I18n=(()=>{
   '当前视图排序':'Sort this view','按导入序号、手动位置或执行状态排列当前视图。':'Sort this view by source, manual position or execution status.','扩展':'Extend','切换导航栏':'Toggle navigation','局部干涉':'Selected teams','跟随系统':'System default',
   '编辑配置':'Edit profile','启用配置':'Activate profile','删除所选配置':'Delete selected profiles','确认并关闭':'Confirm and close'
  });
+ Object.assign(en,{
+  "右侧工具栏": "Right toolbar",
+  "详情": "Details",
+  "对话": "Chat",
+  "项目库": "Library",
+  "摘要": "Stats",
+  "历史": "History",
+  "关闭右栏": "Close sidebar",
+  "切换对话": "Switch conversation",
+  "新建对话": "New conversation",
+  "关闭对话": "Close conversation",
+  "关闭当前对话并清除消息？": "Close this conversation and clear its messages?",
+  "拖动调整侧边栏宽度，双击恢复自动": "Drag to resize the sidebar. Double-click to reset.",
+  "显示并行测试折线图": "Show concurrent test chart",
+  "向前一小时": "One hour earlier",
+  "向后一小时": "One hour later",
+  "并行峰值": "Peak",
+  "拖动平移，两端调整范围，双击恢复自适应": "Drag to pan, resize from either end, or double-click to fit.",
+  "暂无记录": "No entries",
+  "显示设置": "Display settings",
+  "时间视窗": "Time window"
+});
  const catalogs={'zh-CN':{},en};
  const hasHost=typeof platform!=='undefined',path=location.pathname;
  const role=['/standalone','/boardprefs'].includes(path)?'standalone':path==='/board'||!hasHost?'board':path==='/manager'?'manager':'control';

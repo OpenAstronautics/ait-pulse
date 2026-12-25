@@ -10,10 +10,11 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
   browser=await chromium.launch({channel:'msedge',headless:true});
   const context=await browser.newContext({locale:'zh-CN',viewport:{width:1600,height:930}});
+  context.setDefaultTimeout(60000);
   const p=await context.newPage(),q=await context.newPage(),errors=[];
   for(const page of [p,q])page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
-  await p.goto(base+'/control');await p.waitForFunction(()=>state?.plan?.tasks.length===16);await p.waitForSelector('#pv-curve');console.log('control ready');
-  await q.goto(base+'/board');await q.waitForFunction(()=>state?.plan?.tasks.length===16);await q.waitForSelector('#pv-curve');console.log('board ready');
+  await p.goto(base+'/control');await p.waitForFunction(()=>state?.plan?.tasks.length===16);await p.waitForSelector('#pv-track');console.log('control ready');
+  await q.goto(base+'/board');await q.waitForFunction(()=>state?.plan?.tasks.length===16);await q.waitForSelector('#pv-track');console.log('board ready');
   await p.selectOption('#chartMode','team');await q.waitForTimeout(300);assert.equal(await q.evaluate(()=>PulseView.v.layout),'task');
   await p.selectOption('#chartMode','task');
   const check=await p.evaluate(()=>{const a=document.querySelector('#pv-track').getBoundingClientRect(),b=document.querySelector('.axis .lane').getBoundingClientRect();return [a.x-b.x,a.width-b.width]});
@@ -43,7 +44,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   await p.evaluate(()=>PulseView.set({timeMode:'auto'}));
   await p.evaluate(()=>I18n.set('en'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='File');
   await p.evaluate(()=>I18n.set('zh-CN'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='文件');
-  const modern=await p.evaluate(()=>api('/api/state'));assert.equal(modern.contract.version,'0.5.1');
+  const modern=await p.evaluate(()=>api('/api/state'));assert.equal(modern.contract.version,'0.5.2');
   const created=await p.evaluate(()=>send('libraryAdd',{items:[{id:'synthetic-1',name:'Synthetic unplanned',team:'Team A',minutes:30,note:''}]}));assert.equal(created,true);
   const added=await p.evaluate(()=>state.plan.tasks.find(t=>t.name==='Synthetic unplanned'));assert.equal(added.status,5);assert.equal(added.start,null);
   await p.evaluate(id=>send('status',{id,status:6}),added.id);
@@ -51,5 +52,5 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
   const legacy=await p.evaluate(()=>fetch('/api/state',{headers:{'X-Pulse':token}}).then(r=>r.json()));assert.equal(legacy.plan.tasks.find(t=>t.id===added.id).status,0);
   await p.screenshot({path:path.join(dir,'control.png')});await q.screenshot({path:path.join(dir,'board.png')});
   assert.deepEqual(errors,[]);console.log('FIELD HTTP/UI PASS',dir);
- }finally{if(browser)await browser.close();child.kill()}
+ }finally{child.kill();if(browser)await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

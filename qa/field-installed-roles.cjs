@@ -8,8 +8,8 @@ const {launch,root,until,errors}=require('./lab.cjs'),fs=require('node:fs'),path
   const installed=process.argv[2]||path.join(process.env.LOCALAPPDATA,'Programs','AIT Pulse Server (User)');
   d=await launch('manager',installed,index);const p=d.page;
   await p.waitForFunction(()=>document.querySelector('#pinText')?.value.length===64,null,{timeout:45000});
-  const state=await p.evaluate(()=>api('admin',{op:'summary'}));assert.equal(state.version,'0.5.1');assert.equal(state.bind,'127.0.0.1');
-  console.log('INSTALLED USER CENTER READY 0.5.1 (isolated localhost)');
+  const state=await p.evaluate(()=>api('admin',{op:'summary'}));assert.equal(state.version,'0.5.2');assert.equal(state.bind,'127.0.0.1');
+  console.log('INSTALLED USER CENTER READY 0.5.2 (isolated localhost)');
   const scan=async(page,name)=>{
     await page.waitForTimeout(180);
     const residual=await page.evaluate(()=>document.body.innerText.split('\n').filter(x=>/\p{Script=Han}/u.test(x)));
@@ -27,7 +27,7 @@ const {launch,root,until,errors}=require('./lab.cjs'),fs=require('node:fs'),path
   await about.click('[data-win=close]').catch(()=>{});
   const bs=process.argv[3]||path.join(process.env.LOCALAPPDATA,'Programs','AIT Pulse Board');
   const b=await launch('standalone',bs,index+1);
-  try{await b.page.waitForFunction(()=>document.body.textContent.includes('AIT Pulse Board'));await b.page.waitForSelector('#boardConfig',{state:'visible'});const x=await b.page.evaluate(()=>({hasAI:!!document.querySelector('[data-open-tab=ai]'),hasMCP:!!document.querySelector('#mcpBtn')}));assert.equal(x.hasAI,false);assert.equal(x.hasMCP,false);const prefs=await b.get('boardprefs');await prefs.waitForSelector('#boardLanguage');await prefs.selectOption('#boardLanguage','en');
+  try{await b.page.waitForFunction(()=>document.body.textContent.includes('AIT Pulse Board'));await b.page.waitForSelector('#boardConfig',{state:'visible'});const x=await b.page.evaluate(()=>({hasAI:!!document.querySelector('[data-open-tab=ai],[data-tool=ai],#pv-tools'),hasMCP:!!document.querySelector('#mcpBtn')}));assert.equal(x.hasAI,false);assert.equal(x.hasMCP,false);const prefs=await b.get('boardprefs');await prefs.waitForSelector('#boardLanguage');await prefs.selectOption('#boardLanguage','en');
    residuals.push(...await scan(prefs,'boardprefs'));residuals.push(...await scan(b.page,'standalone'));
    console.log('INSTALLED BOARD UI READY')}finally{await b.stop()}
   await p.click('[data-view=summary]');await p.click('#serviceStop');await until(()=>!fs.existsSync(path.join(data,'manager.json')),15000);

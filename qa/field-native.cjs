@@ -2,11 +2,23 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
 (async()=>{
  const d=await launch('control',process.argv[2]||'app'),p=d.page;
  try{
-  await ready(p);await p.waitForSelector('#pv-curve');
+  await ready(p);await p.waitForSelector('#pv-track');
   await p.evaluate(()=>I18n.set('zh-CN'));
   await p.click('#firstDemo');await p.waitForFunction(()=>state.plan.tasks.length===16);
   assert.equal(await p.locator('.axis .pv-risk').count(),2);
-  await p.click('#open');const b=await d.get('board');await ready(b);await b.waitForSelector('#pv-curve');await b.evaluate(()=>I18n.set('zh-CN'));
+  await p.click('#open');const b=await d.get('board');await ready(b);await b.waitForSelector('#pv-track');await b.evaluate(()=>I18n.set('zh-CN'));
+  assert.equal(await p.locator('#pv-track canvas,.axis #pv-curve,#pv-newtab,.ait-tabs').count(),0);
+  await p.click('#pv-curve-toggle');await p.waitForSelector('.axis #pv-curve');
+  assert.equal(await b.locator('.axis #pv-curve').count(),0);
+  const timeline=await p.evaluate(()=>{
+   const rect=s=>document.querySelector(s).getBoundingClientRect();
+   const a=rect('#pv-track'),b=rect('.axis .lane'),c=rect('#pv-curve');
+   return [a.left-b.left,a.right-b.right,c.left-b.left,c.right-b.right]
+  });
+  assert.ok(timeline.every(n=>Math.abs(n)<1.5),JSON.stringify(timeline));
+  await p.click('#pv-next');assert.equal(await p.inputValue('#pv-mode'),'manual');
+  await p.dblclick('#pv-track');assert.equal(await p.inputValue('#pv-mode'),'auto');
+  console.log('Native navigator and independent header chart PASS');
   await p.evaluate(()=>I18n.set('en'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='File');
   assert.equal(await b.evaluate(()=>I18n.language),'zh-CN');
   await p.evaluate(()=>I18n.set('zh-CN'));await p.waitForFunction(()=>document.querySelector('#fileMenu').textContent==='文件');
@@ -32,8 +44,13 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   assert.equal(await s.evaluate(()=>dirty),true);
   await s.fill('#comboName','Synthetic C');await s.click('#storeCombo');await s.waitForFunction(()=>!dirty);
   await Promise.all([s.waitForEvent('close',{timeout:6000}),s.click('#back')]);
-  await p.evaluate(()=>panel('inspector',true));await p.click('#pv-newtab');await p.click('[data-open-tab=ai]');await p.fill('#pv-question','运行中的任务');await p.click('#pv-ask');await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('[本地查询]'));
-  await p.click('#pv-newtab');await p.click('[data-open-tab=library]');await p.waitForSelector('#pv-lib-search');
+  await p.evaluate(()=>panel('inspector',true));await p.click('[data-tool=ai]');await p.fill('#pv-question','运行中的任务');await p.click('#pv-ask');await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('[本地查询]'));
+  await p.click('#pv-create');await p.fill('.pv-assistant:not([hidden]) textarea','Independent draft');
+  await p.click('[data-tool=summary]');await p.waitForSelector('.pv-count');
+  await p.click('[data-tool=ai]');assert.equal(await p.inputValue('.pv-assistant:not([hidden]) textarea'),'Independent draft');
+  await p.selectOption('#pv-session','1');assert.match(await p.innerText('#pv-chat-history'),/本地查询/);
+  console.log('Native tool switching and conversation isolation PASS');
+  await p.click('[data-tool=library]');await p.waitForSelector('#pv-lib-search');
   const zip=path.join(d.dir,'synthetic-library.zip');
   execFileSync(path.resolve('app/runtime/python.exe'),['-B','-c','import json,sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("library.json",json.dumps({"format":"ait.task-library","version":1,"title":"QA","items":[{"id":"qa-1","name":"Synthetic library item","team":"QA","minutes":20}]})); z.close()',zip]);
   await p.locator('#pv-libfile').setInputFiles(zip);

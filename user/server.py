@@ -492,7 +492,7 @@ if __name__=='__main__':
   server=Server(('127.0.0.1',cfg.port),Handler)
  host='127.0.0.1:'+str(server.server_port);origin='http://'+host
  if cfg.desktop:print('PULSE '+str(server.server_port),flush=True)
- else:print('AIT Pulse 0.5.1',host,flush=True)
+ else:print('AIT Pulse 0.5.2',host,flush=True)
  if cfg.managed:
   def supervisor():
    sys.stdin.readline()

@@ -13,7 +13,7 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 ## Current development candidate
 
-The 0.5.1 candidate implements independent display settings, aligned time navigation, concurrency curves, seven task statuses, sequence events, project libraries, dock tabs, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
+The 0.5.2 candidate implements independent display settings, a draggable time window, optional concurrency plots in the time header, seven task statuses, sequence events, project libraries, a vertical tool strip with independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
 
 ## What it does
 

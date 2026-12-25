@@ -143,11 +143,11 @@ function initWorkspace(){
  $('add').onclick=()=>editWindow(null);$('logBtn').onclick=()=>platform.open('audit');
  $('undo').onclick=()=>send('undo');$('redo').onclick=()=>send('redo');$('arrange').onclick=()=>period([...selection]);$('align').onclick=()=>batch('align');$('setStatus').onclick=e=>statusAt(e.currentTarget,[...selection]);
  $('selectedCount').onclick=()=>selectAll(false);
- $('chart').onclick=clickChart;$('chart').ondblclick=e=>{const t=getRow(e.target);if(t&&e.target.closest('.namecell')&&!e.target.closest('button,input')){focusId=t.id;panel('inspector',true);renderDetails()}};
+ $('chart').onclick=clickChart;$('chart').ondblclick=e=>{const t=getRow(e.target);if(t&&e.target.closest('.namecell')&&!e.target.closest('button,input')){focusId=t.id;PulseTools.open('details');renderDetails()}};
  $('chart').onpointerdown=startDrag;$('chart').onpointermove=moveDrag;$('chart').onpointerup=commitDrag;$('chart').onpointercancel=cancelDrag;$('chart').onkeydown=keysChart;
  $('chart').onscroll=dismiss;window.addEventListener('blur',cancelDrag);
  window.addEventListener('resize',()=>{if(PulseView.compact()&&!$('rail').inert&&!$('inspector').inert)panel('inspector',false)});
- document.addEventListener('pointerdown',e=>{if(PulseView.compact()&&!e.target.closest('aside,#detailsToggle,#railToggle,#dropdown')){panel('rail',false);panel('inspector',false)}});
+ document.addEventListener('pointerdown',e=>{if(PulseView.compact()&&!e.target.closest('aside,#pv-tools,#detailsToggle,#railToggle,#dropdown')){panel('rail',false);panel('inspector',false)}});
  $('linkInfo').onclick=()=>platform.open('settings',{tab:'connect'});
  api('/api/connection').then(d=>{$('linkInfo').textContent=d.remote?'中心 · '+(d.person||'待配对'):'单机模式　·　连接与协同'}).catch(()=>{});
  platform.channel.onmessage=e=>{if(e.data.action==='visit')visit(e.data.sid);if(e.data.action==='reload')location.reload()};

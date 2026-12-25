@@ -185,6 +185,7 @@ function context(e){
  if(day){menu(e,dayMenu(day));return}
 
  if(t){if(!selection.has(t.id)){if(t.parent){selection.clear();entryIds(t).forEach(id=>selection.add(id));paintSelection()}else changePick(t.id)}commands(e,t);return}
+ if(target.closest('#inspector')&&$('details').hidden)return;
  if(target.closest('#inspector'))return menu(e,[['复制字段',()=>copy($('details').innerText)],['独立打开',()=>$('popDetail').click()],['关闭右栏',()=>panel('inspector',false)]]);
  if(target.closest('#workbar,#mainBar'))return menu(e,[['查看当天测试',()=>$('meta').click()],['打开大厅',()=>$('open').click()]]);
  if(target.closest('.axis .lane'))return menu(e,[['定位北京时间',()=>{const r=$('chart').querySelector('.now:not([hidden])');if(r)r.scrollIntoView({inline:'center',block:'nearest'});else note('当前时刻在显示范围外') }],...Array.from($('zoom').options,o=>[o.textContent,()=>{$('zoom').value=o.value;chart()}])]);

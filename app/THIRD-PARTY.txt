@@ -1,4 +1,4 @@
-AIT Pulse 0.5.1 — offline distribution
+AIT Pulse 0.5.2 — offline distribution
 
 CPython 3.11.15 for Windows x64 and bundled standard-library components
   See runtime\LICENSE.txt. Provision from official python.org Windows x64 embeddable/standard CPython 3.11+ builds.

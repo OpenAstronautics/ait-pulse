@@ -1,8 +1,8 @@
-# Pulse 0.5.1 field workflows
+# Pulse 0.5.2 field workflows
 
 ## Display and execution
 
-Each Control, built-in Board, and standalone Board stores its own display preferences. Changing the view, sorting, time window, scale, columns, or rotation does not change the plan. The time navigator, axis and rows use the same visible time interval. The stepped line represents the count of tasks whose scheduled or extended effective intervals overlap each instant. It is not a measurement of external test software activity. The hatched overlays indicate registered interference intervals and their task or team scope.
+Each Control, built-in Board, and standalone Board stores its own display preferences. Changing the view, sorting, time window, scale, columns, or rotation does not change the plan. The time navigator, axis and rows use the same visible time interval. Drag the strip to shift the window, resize either edge, or double-click to restore Fit. Dragging the time header moves the timeline under the pointer. The arrows shift by one hour. The optional stepped line appears in the header above the tick labels. Its visibility is off by default and local to each display. The line represents the count of tasks whose scheduled or extended effective intervals overlap each instant. It is not a measurement of external test software activity. The hatched overlays indicate registered interference intervals and their task or team scope.
 
 An in-progress task retains its planned duration and extends its displayed end when the center clock passes the planned end. The execution end is recorded when the task leaves in-progress. The blue running state is independent of the program sequence state: running program (rotating border), program completed and awaiting confirmation (pulse), paused, aborted, idle and unknown. Unscheduled and deferred tasks have no current slot and can be scheduled later. A deferred task is excluded from automatic arrangement.
 
@@ -16,7 +16,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.1 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.2 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 
@@ -30,7 +30,7 @@ Use sequence.started, sequence.paused, sequence.finished or sequence.aborted; th
 
 The installed runtime includes mcp.py, an MCP stdio adapter exposing read-only pulse_snapshot and pulse_interference tools. Configure the environment variables PULSE_CENTER (HTTPS URL), PULSE_PIN (center fingerprint), PULSE_TOKEN (paired terminal token) through the MCP host's secret/configuration mechanism. Launch runtime/python.exe -B mcp.py. The adapter checks the certificate pin before sending the token. It never changes task execution state.
 
-The Control dock provides independent tabs for task details, AI conversations, test library, summaries and history. The built-in local query mode works offline. The optional model connection accepts a user-configured OpenAI-compatible chat-completions URL and model. Credentials and conversation state remain in the tab's memory. The user explicitly chooses whether to send a current-session summary; no model request occurs in local mode.
+The Control toolbar opens task details, AI conversations, the test library, a summary or the activity log. Select the active tool again to collapse its panel. Each AI conversation keeps its own draft and history while switching tools. The built-in local query mode works offline. The optional model connection accepts a user-configured OpenAI-compatible chat-completions URL and model. Credentials and conversation state remain in the individual conversation's memory. The user explicitly chooses whether to send a current-session summary; no model request occurs in local mode.
 
 ## Language
 
@@ -41,7 +41,7 @@ Control, Board and Server expose a language setting (system, zh-CN, en). Catalog
 The local 0.2.0 archives are pinned by commit, SHA-256 and npm integrity in libraries.json. Use
 bootstrap.ps1 with -VendorDir before building this local candidate. These are local prerelease inputs.
 The SDK Host crate used by Toolbox is unchanged. The renderer in desktop.jsx subscribes to an independent
-SDK session per conversation and mounts the shared UI panel and tabs. The product supplies localized labels,
+SDK session per conversation and mounts the shared UI panel. The product supplies localized labels,
 offline queries and the authorized model adapter. A provider change starts a new outbound history.
 Cancelling abandons the renderer request and ignores a late reply. It cannot recall an already sent prompt.
 

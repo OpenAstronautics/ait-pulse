@@ -155,7 +155,11 @@ function initWorkspace(){
 }
 document.oncontextmenu=context;document.addEventListener('keydown',shortcuts);
 if(platform.tool){
- document.addEventListener('input',e=>{if(e.target.id!=='following'&&e.target.type!=='file')markDirty(true)});
+ document.addEventListener('input',e=>{
+  // Selection and live preferences have no pending form to save.
+  if(e.target.type==='file'||e.target.matches('#following,#pulse-lang,#pv-language,#pv-priority,[data-pv],.pv-profile-list input'))return;
+  markDirty(true)
+ });
  document.addEventListener('click',e=>{if(e.target.closest('[data-team]'))markDirty(true)});
  window.retarget=retarget;
  platform.channel.onmessage=e=>{if(platform.tool==='detail'&&activeOptions.follow&&e.data.action==='selection')retarget({...e.data,follow:true})};

@@ -18,9 +18,20 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   await s.fill('#comboName','Synthetic A');await s.click('#storeCombo');await s.waitForFunction(()=>document.querySelectorAll('.pv-profile-list tbody tr').length===1);
   await s.click('#pv-profile-add');await s.fill('#comboName','Synthetic B');await s.click('#storeCombo');await s.waitForFunction(()=>document.querySelectorAll('.pv-profile-list tbody tr').length===2);
   await s.locator('.pv-profile-list tbody tr').first().click();await s.locator('.pv-profile-list tbody tr').last().click({modifiers:['Control']});
-  await s.click('#pv-profile-all');await s.click('#pv-profile-all');await s.locator('.pv-profile-list tbody tr').first().click();await s.locator('.pv-profile-list tbody tr').last().click({modifiers:['Shift']});
+  const all=s.locator('#pv-profile-all'),one=s.locator('.pv-profile-list tbody input').first();
+  if(!await all.isChecked())await all.click();
+  await all.click();assert.equal(await s.locator('.pv-profile-list tbody input:checked').count(),0);
+  await one.click();assert.ok(await one.isChecked());assert.equal(await s.evaluate(()=>dirty),false);
+  await one.click();assert.ok(!await one.isChecked());
+  await s.locator('.pv-profile-list tbody tr').first().click();await s.locator('.pv-profile-list tbody tr').last().click({modifiers:['Shift']});
   assert.equal(await s.locator('.pv-profile-list tbody input:checked').count(),2);
-  await shot(s,'field-native-profile');await s.click('#back');await sleep(300);
+  await shot(s,'field-native-profile');
+  await s.click('[data-tab=language]');await s.selectOption('#pulse-lang','en');
+  await s.selectOption('#pulse-lang','zh-CN');assert.equal(await s.evaluate(()=>dirty),false);
+  await s.click('[data-tab=presets]');await s.fill('#comboName','Unsaved');
+  assert.equal(await s.evaluate(()=>dirty),true);
+  await s.fill('#comboName','Synthetic C');await s.click('#storeCombo');await s.waitForFunction(()=>!dirty);
+  await Promise.all([s.waitForEvent('close',{timeout:6000}),s.click('#back')]);
   await p.evaluate(()=>panel('inspector',true));await p.click('#pv-newtab');await p.click('[data-open-tab=ai]');await p.fill('#pv-question','运行中的任务');await p.click('#pv-ask');await p.waitForFunction(()=>document.querySelector('#pv-chat-history')?.innerText.includes('[本地查询]'));
   await p.click('#pv-newtab');await p.click('[data-open-tab=library]');await p.waitForSelector('#pv-lib-search');
   const zip=path.join(d.dir,'synthetic-library.zip');
@@ -29,7 +40,8 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   await p.waitForSelector('.pv-library-row');await p.locator('.pv-library-row input').first().check();await p.click('#pv-addlib');await p.waitForFunction(()=>state.plan.tasks.length===17);
   assert.equal(await p.evaluate(()=>state.plan.tasks.at(-1).status),5);
   await shot(p,'field-native-control');await shot(b,'field-native-board');
-  assert.deepEqual(errors,[]);console.log('NATIVE FIELD PASS');
+  assert.deepEqual(errors,[]);
   await Promise.race([b.evaluate(()=>platform.run('close')).catch(()=>{}),sleep(2000)])
  }finally{await d.stop()}
+ assert.deepEqual(errors,[]);assert.equal(d.child.exitCode,0);console.log('NATIVE FIELD PASS');
 })().catch(e=>{console.error(e);process.exitCode=1})

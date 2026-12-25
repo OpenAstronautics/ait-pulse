@@ -86,7 +86,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await tool.goto(base+'/'+kind+'#'+encodeURIComponent(JSON.stringify(options)));await tool.waitForTimeout(300);
    if(kind==='settings'){
     for(const k of ['appearance','plan','clock','connect','screen','presets','removed','data','language','interfaces']){
-     await tool.click('[data-tab='+k+']',{timeout:3000});await inspect(tool,'settings-'+k,['presets','appearance','language'].includes(k));
+     await tool.click('[data-tab='+k+']',{timeout:3000});await inspect(tool,'settings-'+k,['screen','presets','appearance','language'].includes(k));
     }
    }else{await inspect(tool,kind+'-en',true)}
    await tool.close()

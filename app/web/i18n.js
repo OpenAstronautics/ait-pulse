@@ -887,7 +887,7 @@ const I18n=(()=>{
  "启动失败。请检查 WebView2 和安装目录。": "Startup failed. Check WebView2 and the installation folder.",
  "找不到程序目录": "Program directory not found",
  "找不到当前用户目录": "Current user directory not found",
- "使用说明 · AIT Pulse 0.5.4": "User guide · AIT Pulse 0.5.4",
+ "使用说明 · AIT Pulse 0.5.5": "User guide · AIT Pulse 0.5.5",
  "全局干涉": "All teams",
  "局部干涉": "Selected teams",
  "画布预览": "Preview canvas",
@@ -1067,6 +1067,7 @@ const I18n=(()=>{
   "查看所选任务":"Show selected task","没有匹配结果":"No matching results","项":"items",
   "点击右侧新标签页中的侧边聊天打开 AI 对话。模型由用户显式配置；默认只执行本地查询。":"Open a new tab and choose Side chat. Queries stay local unless you configure a model."
  });
+ Object.assign(en,{"仅调整本机内置大厅，独立看板在各自终端设置。":"Applies to the built-in board only. Configure standalone boards on their own devices.","应用到大厅":"Apply to board","尚未应用":"Pending changes","展示与轮播":"Display & paging","时间范围":"Time range","界面尺寸":"Sizing","排序与标记":"Order & markers","看板内容":"Board content","分页轮播":"Page rotation","尺寸与比例":"Sizes and scale","标记与动效":"Markers and motion","显示顺序":"Display order","默认场景只用于新建测试日，已有计划保持不变。":"The default profile applies only to new test days. Existing plans stay unchanged.","场景库":"Profile library","默认":"Default","已选":"Selected","暂无配置。新建场景或导入 .aitprofile 文件。":"Create a profile or import an .aitprofile file.","编辑配置":"Edit profile","新建配置":"New profile","上移":"Move up","下移":"Move down","干涉来源":"Interference source","来源":"Source","局部干涉":"Selected teams","全局干涉":"All teams","未显示在本页":"Off this page","聚焦干涉来源":"Highlight source","设为默认":"Set default","取消默认":"Clear default","全选":"Select all","干涉扩散":"Interference waves"});
  const catalogs={'zh-CN':{},en};
  const hasHost=typeof platform!=='undefined',path=location.pathname;
  const role=['/standalone','/boardprefs'].includes(path)?'standalone':path==='/board'||!hasHost?'board':path==='/manager'?'manager':'control';
@@ -1094,11 +1095,11 @@ const I18n=(()=>{
   if(el.id==='title'&&raw==='大厅看板')return t(raw);
   if(el.id==='subtitle'&&raw.includes('非今日计划'))return raw.replace('非今日计划',t('非今日计划'));
   if(el.id==='appName'&&el.closest('.control:not(.admin)'))return raw.replace('当天测试',t('当天测试')).replace('型号待确认',t('型号待确认')).replace('位置待确认',t('位置待确认')).replace('正在读取现场…',t('正在读取现场…'));
+  if(el.matches('.pv-emitter-label'))return isDemo()?translate(raw):raw.replace(/^干涉来源/,t('干涉来源')).replace(/^来源/,t('来源'));
   if(attribute&&el.matches('.item strong,.bar,.pv-risk,.risk-key,#pv-track')){
     if(isDemo())return translate(raw);
     return raw.split('\n').map((line,i)=>i===1||i===2&&/^(程序|实际延长至)/.test(line)?translate(line):line).join('\n')
   }
-  if(el.matches('#pv-profile-activate'))return lang==='en'?'Activate':raw;
   if(el.matches('#title,#subtitle')&&raw.includes('型号待确认'))return raw.replace('型号待确认',t('型号待确认'));
   if(el.matches('#appName')&&el.closest('.admin'))return translate(raw);
   if(el.matches('.dayCard small')&&/^\d+ 项$/.test(raw.trim()))return translate(raw);

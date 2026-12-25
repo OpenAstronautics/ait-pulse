@@ -1,4 +1,14 @@
-# Pulse 0.5.4 field workflows
+# Pulse 0.5.5 field workflows
+
+## Built-in board and scene profiles
+
+Settings → Board display edits an isolated draft for the built-in board. Display & paging, Time range, Sizing and Order & markers use the same preferences as the board. Apply to board writes the changed fields to the local board preference file, then broadcasts the accepted values. Control and standalone displays keep their own settings. The board's direct display controls remain available.
+
+Scene profiles uses a bounded list with one toolbar and a separate editor. Select any rows to delete, select exactly one to edit, export or set the default. Double-click a row to open it. The context menu follows the current selection. New test days inherit the default profile. Wide panes place library and editor side by side. Narrow panes stack them and let field groups reflow. The shared layout rules are supplied by the pinned ait-ui desktop stylesheet.
+
+## Interference sources
+
+The legend identifies each source by task number and name. Click to emphasize a single source, then click again to restore the other bands. The matching task carries a numbered marker and an outline. In a merged slot the child row takes precedence when expanded. A lane can contain multiple sources. Each affected row clips a moving highlight travelling away from the nearest visible instance of the source. Affected rows retain their hatch patterns. Hidden sources do not create waves on other pages. Turning off interference waves or motion, or enabling reduced motion in Windows, preserves the static markers. The overview and header remain static.
 
 ## Display and execution
 
@@ -22,7 +32,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.4 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.5 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 
@@ -44,7 +54,7 @@ Control, Board and Server expose a language setting (system, zh-CN, en). Catalog
 
 ## Reusing the assistant and sizing policy
 
-The local 0.2.0 archives are pinned by commit, SHA-256 and npm integrity in libraries.json. Use
+The local UI 0.2.1 and SDK 0.2.0 archives are pinned by commit, SHA-256 and npm integrity in libraries.json. Use
 bootstrap.ps1 with -VendorDir before building this local candidate. These are local prerelease inputs.
 The SDK Host crate used by Toolbox is unchanged. The renderer in desktop.jsx subscribes to an independent
 SDK session per conversation and mounts the shared UI panel. The product supplies localized labels,

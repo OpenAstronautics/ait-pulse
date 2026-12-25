@@ -6,7 +6,7 @@ src=Path(__file__).resolve().parent
 run=sys.argv[1]
 cfg=json.loads(Path('release.json').read_text('utf8'))
 assert re.fullmatch(r'[a-z0-9-]+',run)
-assert cfg['build']=='0.5.4-'+run and cfg['version']=='0.5.4'
+assert cfg['build']=='0.5.5-'+run and cfg['version']=='0.5.5'
 source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
 root=Path(sys.argv[2]).resolve()
 root.mkdir(parents=True,exist_ok=True)
@@ -29,14 +29,14 @@ def copy(f,g):
  assert digest(f)==digest(g)
 def files(p):return sorted(f for f in p.rglob('*') if f.is_file())
 def assemble(admin):
- name='AIT-Pulse-0.5.4-'+('Admin' if admin else 'User')+'-x64'
+ name='AIT-Pulse-0.5.5-'+('Admin' if admin else 'User')+'-x64'
  out=root/name
  if out.exists():raise FileExistsError(out)
  out.mkdir()
  if admin:
   for key,folder,product in zip(['control','manager','standalone'],targets,names):
    passed(run+'-build',key+' PASS')
-   setup=Path('dist')/(product+'-0.5.4-x64-Setup.exe')
+   setup=Path('dist')/(product+'-0.5.5-x64-Setup.exe')
    copy(setup,out/folder/setup.name)
    assert digest(Path('qa')/run/key/(product+'.exe'))==digest(Path('binaries')/(product+'.exe'))
  else:
@@ -73,7 +73,7 @@ def assemble(admin):
 指挥机运行 01 和大厅机运行 03 下各自的 Setup.exe。每台机器仅安装承担的角色。关闭管理端不会停止服务。''' if admin else '''把整个目录解压到本人可写、单位允许执行的本机目录。不要从 ZIP 或共享盘直接运行，不要单独移动 EXE。
 中心机先运行 02-AIT-Pulse-Server-User\\AIT-Pulse-Server.exe。指挥机运行 01-AIT-Pulse\\AIT-Pulse.exe，大厅机运行 03-AIT-Pulse-Board\\AIT-Pulse-Board.exe。
 用户中心不注册系统服务。请保持登录并防止休眠，注销、重启会中断中心。下次登录后重新启动管理端。退出管理端与停止中心是两个不同操作。''')
- write(out/'00-先读我.txt',f"""AIT Pulse 0.5.4　{kind}　Windows 10 / 11 x64
+ write(out/'00-先读我.txt',f"""AIT Pulse 0.5.5　{kind}　Windows 10 / 11 x64
 OpenAstronautics 开源版本（Apache-2.0）。先完整解压。按单位规则运行 06-Diagnostics\\Verify.ps1 核对文件。04 目录提供微软签名的完整 WebView2 和 VC++ x64 离线安装程序。已有合适运行时可沿用。程序自带 Python 及其业务依赖。不需要 Office、开发环境或外网。缺少运行时且单位禁止自行安装时请由桌面管理人员预装，普通用户包无法替代系统授权。
 单机双屏　只使用 01，选择单机模式，Win + P 选扩展，点「打开大厅」，移到第二屏全屏。复制投屏会显示相同画面。无需启动 02 和 03。
 协同部署
@@ -91,7 +91,7 @@ OpenAstronautics 开源版本（Apache-2.0）。先完整解压。按单位规�
 升级前　先导出完整进度。单机端退出后备份 %LOCALAPPDATA%\\AIT-Pulse\\v2。中心先手工备份并核对成功。服务版与会话版使用不同数据目录。切回旧版时还原匹配的原库副本。
 中心恢复　从「备份与恢复」设置周期和保留数，可手工创建快照。暂停各指挥端写入，确认目标文件后才执行恢复。恢复会替换中心业务库，程序先备份原库。核对各屏修订和任务后再继续。授权和配对单独管理。不要手动编辑 SQLite、证书或授权文件。
 故障检查　先查地址、端口占用和证书指纹，再看服务状态、日志及只读终端已渲染版本。勿向外发送注册码、私钥或完整数据目录。""")
- write(out/'02-版本说明.txt',f"""三端版本 0.5.4　{cfg['build']}　{kind}
+ write(out/'02-版本说明.txt',f"""三端版本 0.5.5　{cfg['build']}　{kind}
 关于页集中显示图标、产品名、版本号、OpenAstronautics 套件 GitHub 入口和 Apache-2.0 许可状态，详细信息位于右下角。
 左侧固定现场，草稿、历史、归档、回收站可展开。用「…」操作测试日。
 场景配置 .aitprofile 可保存、设默认、导入导出。测试编排序列 .aitseq 复用编排，导入只生成新草稿。详见 06-Diagnostics/AIT-MERIDIAN.md。

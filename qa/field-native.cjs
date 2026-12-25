@@ -7,6 +7,9 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   await p.click('#firstDemo');await p.waitForFunction(()=>state.plan.tasks.length===16);
   await p.evaluate(()=>PulseView.set({timeMode:'auto'}));
   assert.equal(await p.locator('.axis .pv-risk').count(),2);
+  assert.ok(await p.locator('.pv-risk-source').count()>=2);
+  assert.ok(await p.locator('.pv-up').count()>0&&await p.locator('.pv-down').count()>0);
+  if(process.env.PULSE_ARTIFACT)await p.screenshot({path:path.join(process.env.PULSE_ARTIFACT,'evidence','native-waves.png')});
   await p.click('#open');const b=await d.get('board');await ready(b);await b.waitForSelector('#pv-track');await b.evaluate(()=>I18n.set('zh-CN'));
   assert.equal(await p.locator('.axis canvas,#pv-curve-toggle,#pv-tools').count(),0);
   await p.selectOption('#pv-horizon','fine');await p.waitForSelector('#pv-load');
@@ -50,6 +53,30 @@ const {launch,ready,shot,errors,sleep}=require('./lab.cjs'),assert=require('node
   await s.locator('.pv-profile-list tbody tr').first().click();await s.locator('.pv-profile-list tbody tr').last().click({modifiers:['Shift']});
   assert.equal(await s.locator('.pv-profile-list tbody input:checked').count(),2);
   await shot(s,'field-native-profile');
+  const snap=async key=>{if(process.env.PULSE_ARTIFACT)await s.screenshot({path:path.join(process.env.PULSE_ARTIFACT,'evidence','native-'+key+'.png')})};
+  const density=await s.evaluate(()=>{
+   const box=id=>document.getElementById(id).getBoundingClientRect();
+   return [innerWidth,innerHeight,box('comboName').top===box('preset_workspaceName').top,box('storeCombo').bottom<=innerHeight]
+  });
+  if(density[0]>=1050&&density[1]>=740)assert.ok(density[2]&&density[3],JSON.stringify(density));
+  console.log('Native profile layout [width,height,two columns,save visible]',density);
+  await snap('profiles');
+  const controlBefore=await p.evaluate(()=>[PulseView.v.layout,PulseView.v.period,PulseView.v.riskWaves,PulseView.v.timeMode]);
+  await s.click('[data-tab=screen]');await s.waitForSelector('#hall-save');await snap('hall');
+  await s.selectOption('[data-hall=layout]','team');await s.check('[data-hall=rotate]');await s.fill('[data-hall=period]','25');
+  await s.click('[data-hall-tab=order]');await s.uncheck('[data-hall=riskWaves]');
+  assert.ok(await s.evaluate(()=>dirty));
+  assert.equal(await b.evaluate(()=>PulseView.v.layout),'task');
+  await s.click('#hall-save');await s.waitForSelector('#hall-save:disabled');
+  await b.waitForFunction(()=>PulseView.v.layout==='team'&&PulseView.v.period===25&&!PulseView.v.riskWaves,null,{timeout:10000});
+  assert.equal(await b.locator('.pv-moving').count(),0);
+  assert.deepEqual(await p.evaluate(()=>[PulseView.v.layout,PulseView.v.period,PulseView.v.riskWaves,PulseView.v.timeMode]),controlBefore);
+  await s.click('[data-hall-tab=timeline]');await snap('hall-time');
+  await s.selectOption('#pv-preset','command');await s.click('[data-hall-tab=order]');await s.check('[data-hall=riskWaves]');
+  await s.click('[data-hall-tab=display]');await s.selectOption('[data-hall=layout]','task');
+  await s.click('#hall-save');await b.waitForFunction(()=>PulseView.v.layout==='task'&&PulseView.v.riskWaves);
+  assert.equal(await s.evaluate(()=>dirty),false);
+  console.log('Native profile selection, lobby apply, motion control and separate Control view PASS');
   await s.click('[data-tab=language]');await s.selectOption('#pulse-lang','en');
   await s.selectOption('#pulse-lang','zh-CN');assert.equal(await s.evaluate(()=>dirty),false);
   await s.click('[data-tab=presets]');await s.fill('#comboName','Unsaved');

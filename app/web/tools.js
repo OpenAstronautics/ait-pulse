@@ -198,7 +198,7 @@ document.oncontextmenu=context;document.addEventListener('keydown',shortcuts);
 if(platform.tool){
  document.addEventListener('input',e=>{
   // Selection and live preferences have no pending form to save.
-  if(e.target.type==='file'||e.target.matches('#following,#pulse-lang,#pv-language,#pv-priority,[data-pv],.pv-profile-list input'))return;
+  if(e.target.closest('.pv-hall')||e.target.type==='file'||e.target.matches('#following,#pulse-lang,#pv-language,#pv-priority,[data-pv],.pv-profile-list input'))return;
   markDirty(true)
  });
  document.addEventListener('click',e=>{if(e.target.closest('[data-team]'))markDirty(true)});

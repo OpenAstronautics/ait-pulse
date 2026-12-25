@@ -147,12 +147,7 @@ function overview(){
  const p=state.plan,tot=p.tasks.length,count=labels.map((_,i)=>p.tasks.filter(t=>t.status===i).length);
  let legend=$('risk-legend');
  if(!legend){legend=document.createElement('div');legend.id='risk-legend';$('overview').after(legend)}
- const warnings=p.tasks.filter(t=>t.risk&&timed(t));legend.hidden=!PulseView.v.showRisk||!warnings.length;
- if(!legend.hidden)legend.innerHTML=['all','selected'].map(scope=>{
-   const affected=warnings.filter(t=>t.risk.scope===scope);if(!affected.length)return '';
-   const list=affected.map(t=>times(t)+' · '+(scope==='all'?'':t.risk.teams.join(' / ')+' · ')+t.name+' · '+t.risk.reason).join('\n');
-   return '<span class="risk-key '+scope+'" title="'+esc(list)+'"><i></i>'+(scope==='all'?'全局干涉':'局部干涉')+' × '+affected.length+' <small>'+esc(times(affected[0]))+(scope==='selected'?' · '+esc(affected[0].risk.teams.join(' / ')):'')+'</small></span>'
- }).join('');
+ PulseView.riskLegend(legend,p.tasks.filter(t=>t.risk&&timed(t)));
  if(board)$('title').textContent=[p.day.replaceAll('-','.'),p.model||'型号待确认',PulseView.v.showPlace?p.place:''].filter(Boolean).join(' · ');$('demoMark').hidden=!p.sample;
  if(board)$('subtitle').textContent=[p.stage,dated(beijing())!==p.day?'非今日计划':''].filter(Boolean).join('　 /　');
  $('overview').innerHTML='<div class="metric">任务总数 <b>'+tot+'</b></div>'+labels.map((v,i)=>'<div class="metric s'+i+'"><i></i>'+v+' <b>'+count[i]+'</b></div>').join('')+'<div class="ratio"><div>完成率<strong>'+(tot?Math.round(count[4]/tot*100)+'%':'—')+'</strong></div><div class="track"><div style="width:'+(tot?count[4]/tot*100:0)+'%"></div></div></div>';
@@ -281,7 +276,7 @@ function chart(editPreview=false){
  if($('firstLoad')){$('templateHome').onclick=e=>{e.preventDefault();download('template')};$('firstLoad').onclick=()=>openImport();$('firstDemo').onclick=()=>replacePlan('demo')}
  if($('resetFilter'))$('resetFilter').onclick=clearFilter;
  if(!board&&typeof paintSelection==='function')paintSelection();
- PulseView.bind();clocks()
+ PulseView.waves(actualRows);PulseView.bind();clocks()
 }
 window.addEventListener('resize',()=>{if(state)chart()});
 if(location.pathname!=='/boardprefs'){setInterval(clocks,500);setInterval(beat,1250);}document.addEventListener('visibilitychange',beat);

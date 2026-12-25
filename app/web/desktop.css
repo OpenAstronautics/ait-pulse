@@ -16,7 +16,7 @@ html[data-skin=oled] .board .gridrow.s1:not(.axis){background:var(--highlight)}
 .aboutWindow{background:var(--paper);color:var(--text);border:1px solid var(--border);width:min(465px,95vw);border-radius:12px;padding:16px}
 .aboutWindow::backdrop{background:#07162466}
 .themebox>div{flex-wrap:wrap}.themebox .mini.nasa{background:#efe6d7}.themebox .mini.oled{background:black}
-#presetRows,#vaultRows{max-height:45vh;overflow:auto}
+#vaultRows{max-height:45vh;overflow:auto}
 #rail select{width:100%;min-width:0}
 #details .origin{margin-top:16px;border-top:1px solid var(--border);padding-top:10px;overflow-wrap:anywhere}
 #workbar button:focus-visible,.ait-records button:focus-visible{outline:2px solid var(--teal)}
@@ -74,15 +74,6 @@ body.version-view #versionCard{display:flex;flex-direction:column;min-height:100
 #workspace #rail .dayItem button.dayMore:hover{background:var(--paper)}
 #workspace #rail #linkInfo{color:var(--minor);margin:0;padding:6px 10px}
 #rail .navFoot{padding-top:8px}
-#configPage #presetRows{max-height:none;overflow:visible;margin:8px 0;align-items:end}
-#configPage :is(#presetRows,.profileForm) button{margin-bottom:6px}
-#configPage #presetRows label{min-width:165px}
-#configPage #presetRows select{max-width:100%;width:100%;text-overflow:ellipsis}
-#configPage .profileForm .flex{align-items:end;gap:15px}
-#configPage .profileForm input{min-width:0;width:100%}
-.profileActions{margin:14px 0 22px}
-.profileActions #deleteProfile{color:var(--ait-danger)}
-.profileActions #profileStatus{font-size:12px;color:var(--teal)}
 .profileFallback summary{font-size:13px;color:var(--minor);cursor:pointer}
 #newTeamOptions,#preset_teamOptions{width:100%;resize:vertical;min-height:54px;line-height:1.55}
 #teams:empty{display:none}
@@ -151,7 +142,7 @@ body.ait-fit-window #configPage aside{overflow-y:auto;overflow-wrap:anywhere}
 .tool #configPage .settingsInner{max-width:100%;width:100%;box-sizing:border-box}
 .tool #configPage .flex>*{max-width:100%;min-width:0}
 .tool #shade:not(.embedded) #dialog{height:100%;max-height:100%;min-height:0;max-width:100%}
-#dialog :is(#buttons,.dialogTitle),.pv-dialog-actions,.profileActions{flex-wrap:wrap;flex:none;gap:6px}
+#dialog :is(#buttons,.dialogTitle),.pv-dialog-actions{flex-wrap:wrap;flex:none;gap:6px}
 #dialog #buttons,.pv-dialog-actions{position:sticky;bottom:0;z-index:3;background:var(--paper);padding-block:9px}
 #dialog #err:not(:empty){max-height:18vh;overflow:auto}
 .tool .dialogTitle h2,#buttons button,.pv-dialog-actions button,#body button,.settingsInner button{white-space:normal;overflow-wrap:anywhere}
@@ -358,3 +349,89 @@ body.pv-compact #workspace #inspector:not(.fold){right:0}
 
 #chart .pv-navigator .pv-nav-right :is(#pv-prev,#pv-next){min-width:22px;padding:2px;font:16px/1.1 'Segoe UI',sans-serif}
 #chart .pv-navigator .pv-nav-right #pv-now{min-width:25px;min-height:25px}
+/* The settings article owns page scrolling. Only the profile table scrolls separately. */
+#configPage article:has(.ait-settings){padding:clamp(10px,1.8vw,22px);scrollbar-gutter:stable}
+#configPage .settingsInner.ait-settings{padding:0;border:0;background:transparent;width:100%;max-width:66rem;--ait-surface:var(--paper);--ait-line:var(--border);--ait-subtle:var(--minor);--ait-accent:var(--teal);--ait-base:var(--faint)}
+#configPage .ait-settings :is(label,p,h2,h3,summary){margin:0;padding:0}
+#configPage .ait-settings h2{font-size:19px;margin-bottom:3px}
+#configPage .ait-settings h3{font-size:14px}
+#configPage .ait-settings :is(label,select,button,input,textarea){font-size:13px}
+#configPage .ait-settings .ait-settings-block{gap:12px;align-self:start}
+#configPage .ait-settings .ait-settings-check{align-self:center;flex-direction:row;align-items:center;gap:8px}
+#configPage .ait-settings .ait-settings-actions button{margin:0;min-height:var(--ait-field-height)}
+#configPage .ait-settings .pv-settings-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;min-width:0}
+#configPage .ait-settings .pv-settings-top :is(#hall-status,.pv-profile-count),#profileStatus{color:var(--minor);font-size:12px}
+#configPage .pv-subtabs{gap:3px;padding:3px;border:1px solid var(--border);border-radius:8px;background:var(--paper)}
+#configPage .pv-subtabs button{flex:1 1 100px;background:none;border-color:transparent}
+#configPage .pv-subtabs :is(button[aria-pressed=true],button:hover){background:var(--highlight);color:var(--teal);font-weight:600}
+#configPage .pv-hall .pv-clock{margin:0;padding:var(--ait-panel-pad);background:var(--paper);gap:var(--ait-field-gap) 16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#configPage .pv-hall .pv-clock label{align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:5px}
+#configPage .pv-hall .pv-clock label:has(input[type=checkbox]){flex-direction:row;align-items:center;gap:8px;min-height:32px;align-self:center}
+#configPage .pv-hall .pv-clock input[type=number]{width:100%}
+#configPage .pv-hall input[type=range]{margin:0;accent-color:var(--teal);height:22px}
+#configPage .pv-hall output{float:right;font-variant-numeric:tabular-nums;color:var(--teal)}
+#configPage .pv-profile-split{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ait-section-gap);align-items:start}
+#configPage .ait-settings #presetRows{margin:0;align-items:stretch;gap:10px}
+#configPage .pv-profile-toolbar{gap:6px}
+#configPage #pv-profile-delete:enabled{color:var(--ait-danger)}
+#configPage .pv-hall>.ait-settings-stack>.pv-settings-top{position:sticky;top:-1px;z-index:3;background:var(--bg);padding-block:4px}
+#configPage .pv-hall>.ait-settings-stack>.pv-settings-top>div:first-child{flex:1 1 245px}
+#configPage .pv-hall .pv-settings-top .ait-settings-actions{margin-left:auto}
+#configPage .pv-hall #hall-status:empty{display:none}
+#configPage .pv-hall #hall-content{scroll-margin-block-start:100px}
+@media(max-height:490px){#configPage .pv-hall>.ait-settings-stack>.pv-settings-top{position:static}}
+#configPage .pv-profile-toolbar button{padding-inline:8px}
+#configPage .pv-profile-list{min-height:0;max-height:clamp(132px,24vh,250px);border:1px solid var(--border);border-radius:6px;scrollbar-width:thin}
+#configPage .pv-profile-list table{table-layout:fixed;min-width:0;border-collapse:separate;border-spacing:0}
+#configPage .pv-profile-list :is(th,td){font-size:12px;padding:7px 6px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid var(--border);vertical-align:middle}
+#configPage .pv-profile-list :is(th,td):first-child{width:34px;text-align:center}
+#configPage .pv-profile-list :is(th,td):last-child{width:62px;text-align:center}
+#configPage .pv-profile-list input[type=checkbox]{width:15px;height:15px;margin:0;vertical-align:middle}
+#configPage .pv-profile-list tr:last-child td{border-bottom:0}
+#configPage .pv-profile-list tbody tr:hover{background:var(--faint)}
+#configPage .pv-profile-list tbody tr.selected{background:var(--highlight)}
+#configPage .pv-default{font-weight:600;color:var(--teal)}
+#configPage .pv-profile-list .pv-empty{padding:14px 10px;text-align:center}
+#configPage .pv-profile-editor label:has(textarea){grid-column:1/-1}
+#configPage .pv-editor-actions{justify-content:flex-end}
+#configPage .profileFallback[open] summary{margin-bottom:12px}
+@container ait-settings (min-width: 808px){
+ #configPage .pv-profile-split{grid-template-columns:minmax(320px,.85fr) minmax(470px,1.15fr)}
+ #configPage .pv-profile-list{max-height:clamp(192px,51vh,420px)}
+}
+@container ait-settings (max-width: 445px){
+ #configPage .pv-hall .pv-clock{grid-template-columns:minmax(0,1fr)}
+ #configPage .pv-subtabs button{flex-basis:40%}
+}
+/* A clipped highlight propagates over a permanent scope pattern. It never receives pointer events. */
+#risk-legend{gap:8px;padding:1px 4px 4px;min-width:0}
+#risk-legend .risk-key{color:inherit;border:1px solid transparent;border-radius:6px;min-height:25px;height:auto;background:transparent;padding:2px 6px;font-size:12px;line-height:1.4;flex:none;max-width:100%;gap:6px}
+#risk-legend .risk-key:is(:hover,:focus-visible,.pv-risk-focus){border-color:var(--border);background:var(--paper)}
+#risk-legend .risk-key b{max-width:min(19vw,260px);text-overflow:ellipsis;overflow:hidden}
+#risk-legend .risk-key small{overflow:hidden;text-overflow:ellipsis}
+#risk-legend .risk-key i{flex:none;width:18px}
+#risk-legend .risk-key.pv-risk-muted{opacity:.65}
+#chart .pv-risk.pv-risk-muted{opacity:.15}
+#chart .pv-risk.pv-risk-focus{box-shadow:inset 0 0 0 1px var(--risk)}
+#chart .pv-risk.pv-moving{overflow:hidden;contain:paint}
+#chart .pv-moving::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(to bottom,transparent 5%,color-mix(in srgb,var(--risk) 27%,transparent) 42%,var(--risk) 49%,var(--risk) 51%,color-mix(in srgb,var(--risk) 27%,transparent) 58%,transparent 95%);
+ animation:pv-propagate var(--wave-time) linear infinite
+}
+@keyframes pv-propagate{
+ 0%{transform:translateY(var(--wave-from))}
+ 80%,100%{transform:translateY(var(--wave-to))}
+}
+#chart .pv-risk-source{background-color:color-mix(in srgb,var(--risk) 21%,transparent);border-inline-style:solid}
+#chart .pv-origin-all{--pv-origin:#ce8804}
+#chart .pv-origin-selected{--pv-origin:#9766ea}
+#chart .bar.pv-emitter{outline:2px solid var(--pv-origin);outline-offset:2px}
+#chart .namecell .pv-emitter-label{
+ flex:none;color:inherit;font:600 11px/1.5 Consolas,monospace;background:color-mix(in srgb,var(--pv-origin) 18%,var(--paper));border:1px solid var(--pv-origin);
+ white-space:nowrap;padding:0 4px;border-radius:5px;pointer-events:none
+}
+#chart .pv-emitter-label.pv-risk-muted{opacity:.45}
+#chart .pv-emitter-label.pv-risk-focus{box-shadow:0 0 0 2px var(--pv-origin)}
+.pulse-no-motion #chart .pv-moving::after{display:none;animation:none}
+@media(prefers-reduced-motion:reduce){#chart .pv-moving::after{display:none;animation:none}}

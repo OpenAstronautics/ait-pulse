@@ -55,7 +55,12 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    assert.deepEqual(boundaries.away,boundaries.fit);assert.deepEqual(boundaries.legacy,[620,800,80,800]);
    for(const [preset,window,total] of [['review',180,720],['next',120,480],['fine',60,240],['day',1440,1440],['command',180,720]]){
     await pg.selectOption('#pv-horizon',preset);
-    const [a,b,c,d]=await sizes(pg);assert.deepEqual([b-a,d-c],[window,total],preset)
+    const [a,b,c,d]=await sizes(pg);
+    if(preset==='day'){
+     // Include the full calendar day plus rounded padding when the last task overruns.
+     const padded=await pg.evaluate(()=>Math.max(1440,Math.ceil((Math.max(...state.plan.tasks.filter(timed).map(PulseView.end))+60)/30)*30));
+     assert.deepEqual([a,b,c,d],[0,padded,0,padded])
+    }else assert.deepEqual([b-a,d-c],[window,total],preset)
    }
    const rect=await pg.locator('#pv-selection [data-edge=end]').boundingBox();
    await pg.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await pg.mouse.down();

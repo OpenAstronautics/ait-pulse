@@ -7,7 +7,7 @@ import re
 import zipfile
 from pathlib import Path
 
-VERSION = "0.5.4"
+VERSION = "0.5.5"
 PROTOCOL = "1.1"
 SCHEMA = "1.1"
 CAPABILITIES = ["task-scheduling", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]
@@ -190,7 +190,7 @@ VIEW_NUMBERS = {
 }
 VIEW_ENUMS = {"layout": ("task", "group", "team"), "sort": ("source", "running", "manual", "custom", "time"),
               "timeMode": ("auto", "day", "manual", "past", "relative"), "language": LANGUAGES}
-VIEW_BOOLS = ("linked", "autoResume", "autoPad", "edgePan", "rotate", "dense", "showPlace", "showRisk", "showNotes", "motion", "usePins")
+VIEW_BOOLS = ("linked", "autoResume", "autoPad", "edgePan", "rotate", "dense", "showPlace", "showRisk", "riskWaves", "showNotes", "motion", "usePins")
 
 
 def validate_view(value):

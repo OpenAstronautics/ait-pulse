@@ -13,7 +13,9 @@ Public release **v0.4.3** (`Apache-2.0`), part of [OpenAstronautics AIT Software
 
 ## Current development candidate
 
-The 0.5.4 candidate implements independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
+Version 0.5.5 separates built-in board preferences from Control, reflows the profile library and editor, and shows selectable interference sources with outward waves.
+
+The local candidate includes independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). Public release remains 0.4.3 until a separate publication.
 
 ## What it does
 
@@ -31,7 +33,7 @@ The 0.5.4 candidate implements independent display settings, a workload overview
 
 Prerequisites: PowerShell 7+, Node.js 20+, Rust 1.85+ (MSVC toolchain), Python 3.11+ (with `openpyxl`, `defusedxml`; plus `cryptography` for Server), .NET Framework 4.x `csc.exe` (for optional SCM worker), and NSIS 3.x (for optional installers).
 
-1. **Provision local shared packages (`@ait/ait-ui@0.2.0` and `@ait/ait-sdk@0.2.0`)**:
+1. **Provision local shared packages (`@ait/ait-ui@0.2.1` and `@ait/ait-sdk@0.2.0`)**:
 
 ```powershell
 # Use local archives already staged under vendor (the candidate packages are not published):
@@ -56,7 +58,7 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## Dependencies
 
-- `@ait/ait-ui` `0.2.0` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
+- `@ait/ait-ui` `0.2.1` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
 - `@ait/ait-sdk` `0.2.0` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
 - Shared Evergreen WebView2 runtime on Windows 10/11 x64
 - Third-party component licenses: [app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)

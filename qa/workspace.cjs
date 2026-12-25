@@ -49,6 +49,9 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.pv-program-finished')).animationName),'pv-pulse');
    await pg.emulateMedia({reducedMotion:'reduce'});assert.equal(await motion(),'none');
    await pg.emulateMedia({reducedMotion:'no-preference'});
+   // Fit can already reach midnight when running tasks overrun. Pan from a known interior window.
+   await pg.evaluate(()=>PulseView.set({timeMode:'manual',start:420,end:1050,frozenLo:0,frozenHi:1440}));
+   info=await size(pg);
    await pg.click('#pv-next');let moved=await size(pg);
    assert.equal(moved.start-info.start,60);assert.equal(moved.end-info.end,60);
    await pg.click('#pv-prev');await clickDrag(pg,'#pv-selection',0.1);moved=await size(pg);

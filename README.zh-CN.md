@@ -13,7 +13,9 @@
 
 ## 当前开发候选版
 
-0.5.4 加入独立显示设置、可分别设置当前时间前后时长的并行负载总览、手动暂停与恢复跟随、任务拖动时的边缘滚动和编辑留白、程序运行时从左向右的充能动效、用户中心就绪检测、七种任务状态、程序序列事件、候选项目库、可搜索的右侧标签页与独立对话、语言设置和只读 MCP 适配器。详见 [现场工作流与兼容协议](docs/field-contract.md)。公开发布版本仍为 0.4.3。
+0.5.5 重整大厅展示与场景配置，干涉带标明来源并从来源行向上下扩散。点击图例可聚焦一个来源。
+
+现有功能包括独立显示设置、可分别设置当前时间前后时长的并行负载总览、手动暂停与恢复跟随、任务拖动时的边缘滚动和编辑留白、程序运行时从左向右的充能动效、用户中心就绪检测、七种任务状态、程序序列事件、候选项目库、可搜索的右侧标签页与独立对话、语言设置和只读 MCP 适配器。详见 [现场工作流与兼容协议](docs/field-contract.md)。公开发布版本仍为 0.4.3。
 
 ## 功能范围
 
@@ -31,7 +33,7 @@
 
 前置工具：PowerShell 7+、Node.js 20+、Rust 1.85+（MSVC）、Python 3.11+（含 `openpyxl`、`defusedxml`，Server 另需 `cryptography`）、.NET Framework 4.x `csc.exe`（可选 SCM 工作进程）与 NSIS 3.x（可选安装包）。
 
-1. **准备本地共享包（`@ait/ait-ui@0.2.0` 与 `@ait/ait-sdk@0.2.0`）**：
+1. **准备本地共享包（`@ait/ait-ui@0.2.1` 与 `@ait/ait-sdk@0.2.0`）**：
 
 ```powershell
 # 本地验证（候选包尚未公开发布，已放入 vendor 时使用）
@@ -56,7 +58,7 @@ cargo test --manifest-path host/Cargo.toml --locked
 
 ## 依赖说明
 
-- `@ait/ait-ui` `0.2.0`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
+- `@ait/ait-ui` `0.2.1`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
 - `@ait/ait-sdk` `0.2.0`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
 - Windows 10/11 x64 系统共享 Evergreen WebView2 运行时
 - 第三方组件许可清单：[app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)

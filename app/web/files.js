@@ -5,7 +5,7 @@ async function replacePlan(op,params={},rev=state.rev){
  if(params.overwrite&&state.plan.tasks.length&&!await I18n.confirm('覆盖此草稿的工作内容？现场计划保持不变。'))return false}
  if(op==='history')op='archive';
  if(!await send(op,params,rev))return false;
- if(platform.tool){platform.channel.postMessage({action:'visit',sid:state.kind==='live'?'':state.sid});close()}
+ if(platform.tool){platform.channel.postMessage({action:'visit',sid:state.kind==='live'?'':state.sid});closeWorkspaceDialog()}
  else{resetSelection();refreshWorkspace()}
  return true
 }

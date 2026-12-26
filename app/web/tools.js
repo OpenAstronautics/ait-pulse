@@ -168,7 +168,7 @@ async function retarget(d){
   case 'task':if(d.id&&!task(d.id))return note('任务已删除');edit(d.id?task(d.id):null,d.at);break;
   case 'importer':openImport();break;
   case 'exporter':doExport();break;
-  case 'guide':window.aboutMode=d.about;window.renameTool?.(d.about?'关于':'使用说明');document.body.classList.toggle('version-view',!!d.about);if(d.about){modal('关于', '<div id="versionCard"></div>',null);$('cancel').hidden=true;AIT.about($('versionCard'),close,platform.desktop?()=>platform.run('projectsite'):undefined)}else{$('cancel').hidden=false;showHelp()}break;
+  case 'guide':window.aboutMode=d.about;window.renameTool?.(d.about?'关于':'使用说明');document.body.classList.toggle('version-view',!!d.about);if(d.about){modal('关于', '<div id="versionCard"></div>',null);$('cancel').hidden=true;AIT.about($('versionCard'),closeWorkspaceDialog,platform.desktop?()=>platform.run('projectsite'):undefined)}else{$('cancel').hidden=false;showHelp()}break;
   case 'position':positionDialog(task(d.id));break
  }
 }

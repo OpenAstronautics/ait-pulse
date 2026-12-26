@@ -7,9 +7,13 @@
 
 ## 当前状态
 
-源码版本 **v0.5.7**（`Apache-2.0`），隶属 [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。指挥端（**AIT Pulse**）、同步服务管理端（**AIT Pulse Server**）与只读看板（**AIT Pulse Board**）三端共用统一版本 `0.5.7`。
+源码版本 **v0.5.8**（`Apache-2.0`），隶属 [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。指挥端（**AIT Pulse**）、同步服务管理端（**AIT Pulse Server**）与只读看板（**AIT Pulse Board**）三端共用统一版本 `0.5.7`。
 
 > **验证边界：** 已在 Windows 10/11 x64 上验证源码构建、单元/接口/并发测试、内置 16 项合成演示流程，以及隔离环境下的用户会话模式三端联动。Windows SCM 系统服务注册（`PulseService.cs`）与签名安装包交付仍需按目标环境单独完成管理员级验证。
+
+## 0.5.8 更新
+
+任务编辑窗口合并了排时、程序状态、高亮、警告和干涉设置。新版中心一次保存整项修改，一次撤销即可还原。连接旧中心时请分开保存两部分。浏览器看板改用仅限当前会话的只读标识，升级后可能需要重新配对。兼容接口使用公网 HTTPS 地址，内网 IPv4 部署请选择局域网模式。
 
 ## 0.5.7 更新
 

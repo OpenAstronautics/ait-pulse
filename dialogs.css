@@ -75,3 +75,38 @@ body .pulse-pop>.pv-dialog-actions{position:static;justify-content:flex-end;padd
 #dialog #body .flex>label :is(input:not([type=checkbox]),select){max-width:100%}
 #dialog #teams{flex-wrap:wrap}
 #dialog #teams button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+/* One task draft, one footer. Keep both panels mounted at all viewport sizes. */
+#taskEditor{container:task / inline-size;min-width:0;line-height:1.45}
+#taskEditor .task-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+#taskEditor.has-fields .task-columns{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+#taskEditor :is(#taskPlan,#taskProgram){min-width:0}
+#taskEditor #taskProgram{border-inline-start:1px solid var(--border);padding-inline-start:22px}
+#taskEditor h3{color:var(--text);margin:2px 0 12px;font-size:15px;font-weight:650}
+#taskEditor .pulse-grid{display:grid;align-items:start;gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#taskEditor .pulse-wide{grid-column:1/-1}
+#taskEditor .pulse-section{border-top:1px solid var(--border);margin-top:10px;padding-top:7px}
+#taskEditor .pulse-group-label{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;margin:11px 0 5px}
+#taskEditor #pv-teams{gap:6px;margin-bottom:9px}
+#taskEditor #pv-teams .pulse-chip{margin:0}
+#taskEditor #pv-teams input{margin:0}
+#taskEditor .pulse-grid label.pulse-check{display:flex;align-items:center;align-self:end;gap:7px;margin:6px 0;min-height:35px;color:var(--text);cursor:pointer}
+#taskEditor .pulse-check input{margin:0;accent-color:var(--teal)}
+#taskEditor :is(input,select,textarea,button,label){min-width:0;max-width:100%}
+#taskEditor :is(input:not([type=checkbox]),select,textarea){min-height:35px;padding:7px 10px;color:var(--text)}
+#taskEditor textarea{min-height:62px;resize:vertical}
+#taskEditor .flex{flex-wrap:wrap;gap:6px 9px}
+#taskEditor .muted,#taskEditor p{font-size:13px}
+#taskSections{display:none}
+#taskEditor [hidden]{display:none!important}
+@container task (max-width:875px){
+ #taskEditor.has-fields .task-columns{grid-template-columns:minmax(0,1fr)}
+ #taskEditor #taskProgram{padding:0;border:0}
+ #taskEditor.has-fields h3,#taskEditor[data-active=plan] #taskProgram,#taskEditor[data-active=program] #taskPlan{display:none}
+ #taskSections{display:flex;gap:6px;padding:3px 0 9px;position:sticky;top:-1px;background:var(--paper);z-index:2}
+ #taskSections button{flex:1;font-size:14px}
+ #taskSections button[aria-pressed=true]{font-weight:650;color:var(--text);border-color:var(--teal);background:color-mix(in srgb,var(--teal) 13%,var(--paper));box-shadow:inset 0 -2px var(--teal)}
+}
+@container task (max-width:425px){
+ #taskEditor .pulse-grid{grid-template-columns:minmax(0,1fr)}
+}

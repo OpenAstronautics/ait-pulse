@@ -1,4 +1,4 @@
-# Pulse 0.5.7 field workflows
+# Pulse 0.5.8 field workflows
 
 ## Built-in board and scene profiles
 
@@ -32,7 +32,7 @@ The library is local to Control; adding selected items creates separate unschedu
 
 ## Connection compatibility
 
-The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.7 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
+The product version identifies the installed binary independently of the wire protocol and information schema. The center advertises supported ranges and capabilities in GET /api/hello. A 0.5.8 center accepts protocol/schema 1.0 and 1.1. Clients advertise X-Pulse-Protocol and X-Pulse-Schema. Missing headers are treated as 1.0. A 1.0 display receives a projected snapshot with the five legacy statuses. Modern-only fields and operations require negotiated capabilities. An unsupported major or minor returns a request error. The new client can read and operate the basic functions of a 0.4.x center; new mutations depend on advertised capabilities.
 
 Use a paired terminal's bearer token over the existing certificate-pinned HTTPS channel. GET /api/state returns the authorized snapshot. GET /api/events?after=0 returns up to 100 ordered events for authorized write-capable roles. POST /api/change retains existing revision, session, request identifier and role checking. The taskMeta operation accepts warning, risk, pinned, highlight, externalSequence and sequenceState. A sequenceEvent operation accepts an id and an event object:
 
@@ -89,3 +89,7 @@ the scan line. The Beijing clock, connection checks and audit log still use wall
 plans ignore this field. Older samples without the field retain their original clock behavior.
 The displayed bar stretches for overtime. The editor, planned boundary and export retain the
 original slot. The synthetic D07 slot ends at 12:15 and its displayed end is 12:30.
+
+## Combined task editing
+
+Centers advertising `task-edit-v2` accept the optional taskFields object on create and edit. It uses the existing taskMeta allowlist. The server validates both parts in one transaction and writes one revision and one undo entry. Shared-slot schedule changes keep their original group semantics. Program and interference fields apply only to the edited task. Older centers keep their existing edit and taskMeta requests. Combined changes require a center upgrade or separate saves.

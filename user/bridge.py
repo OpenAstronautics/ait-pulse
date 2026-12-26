@@ -4,6 +4,7 @@ from pathlib import Path
 import time
 from center import private,atom
 from plans import enc
+from field import center_route
 class Blob(ctypes.Structure):
  _fields_=[('size',wt.DWORD),('data',ctypes.c_void_p)]
 def vault(data,protect):
@@ -33,12 +34,13 @@ class Bridge:
    except Exception:self.current={}
  def info(self):
   with self.guard:
-   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.7',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
+   return dict(remote=self.remote,paired=bool(self.current.get('secret')),kind=self.kind,version='0.5.8',**{k:self.current.get(k,'') for k in ['host','port','person','terminal','role','pin','remember']})
  def manager(self):
   path=Path(os.environ['LOCALAPPDATA'])/'AIT-Pulse'/'UserServer'/'manager.json'
   if not path.exists():raise ValueError('当前用户的中心尚未启动')
   return json.loads(path.read_text('utf8'))
  def request(self,method,path,raw=None,view=False,options=None):
+  path=center_route(path)
   cfg=options or (self.manager() if self.kind=='manager' else self.current)
   if not cfg.get('host'):raise ValueError('请先打开连接设置并配对')
   ip,port=validate(cfg);pin=re.sub(r'[:\s-]','',cfg['pin'].lower())

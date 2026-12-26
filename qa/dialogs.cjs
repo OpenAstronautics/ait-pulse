@@ -31,26 +31,101 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    assert.ok(result.overflow<3&&result.left>=-1&&result.right>=-1&&result.top>=-1&&result.bottom>=-1&&result.actions>=28)
   };
   const shot=async(pg,name)=>pg.locator(modal).screenshot({path:path.join(shots,'dialog-'+name+'.png')});
-  const edit=()=>p.evaluate(()=>PulseTools.meta(state.plan.tasks[0]));
-  await p.emulateMedia({colorScheme:'dark'});
-  await edit();await p.selectOption('#pv-scope','selected');
-  await check(p,'sequence');await p.click(modal+' [data-save]');
-  assert.match(await p.innerText(modal+' [role=alert]'),/请选择/);
-  await p.check('#pv-teams input[value=B]');await p.check('#pv-teams input[value=C]');
-  await p.fill('#pv-reason','演示区共用同一画布，切换前请确认。');
-  await p.selectOption('#pv-sequence','running');await p.check('#pv-pin');
-  await p.fill('#pv-external','DEMO-01');await p.fill('#pv-warning','同步检查后确认。');
-  await shot(p,'sequence-zh');await p.click(modal+' [data-save]');
-  await p.waitForSelector(modal,{state:'detached',timeout:5000});
-  await p.waitForFunction(()=>state.plan.tasks.some(t=>t.externalSequence==='DEMO-01'&&t.pinned&&t.risk.teams.join(',')==='B,C'));
-  await edit();assert.equal(await p.inputValue('#pv-external'),'DEMO-01');
-  await p.selectOption('#pv-scope','all');assert.equal(await p.isVisible('#pv-targets'),false);
-  await p.selectOption('#pv-scope','none');assert.equal(await p.isVisible('#pv-reason'),false);
-  await p.keyboard.press('Escape');await p.waitForSelector(modal,{state:'detached'});
-  await p.evaluate(()=>I18n.set('en'));await edit();
-  await p.setViewportSize({width:485,height:490});await check(p,'sequence');await shot(p,'sequence-en');
-  assert.equal(await p.inputValue('#pv-scope'),'selected');
-  await p.click(modal+' [data-close]');
+  const target=await p.evaluate(()=>state.plan.tasks[0]);
+  const saved=await p.evaluate(async()=>{
+   const snapshot=await api('/api/state'),item=snapshot.plan.tasks[0];
+   const {id,short,team,start,minutes,note}=item;
+   const payload={id,name:'Uncommitted task',short,team,start,minutes,note,taskFields:{risk:{scope:'selected',reason:'',teams:[]}}};
+   const accepted=await send('edit',payload);
+   const after=await api('/api/state');
+   return {accepted,unchanged:snapshot.rev===after.rev&&JSON.stringify(snapshot.plan)===JSON.stringify(after.plan)}
+  });
+  assert.deepEqual(saved,{accepted:false,unchanged:true});
+  console.log('Rejected interference edit left plan and revision unchanged');
+
+  const openEditor=async(id=target.id)=>{
+   const ready=context.waitForEvent('page');
+   await p.evaluate(id=>editWindow(id?task(id):null),id);
+   const editor=await ready;
+   editor.on('pageerror',e=>errors.push(e.message));
+   editor.setDefaultTimeout(10000);
+   await editor.waitForSelector('#taskEditor');
+   return editor
+  };
+  const save=async(editor)=>{
+   const closed=editor.waitForEvent('close');
+   editor.on('response',async r=>{if(r.url().endsWith('/api/change'))console.log('Task save HTTP',r.status())});
+   await editor.click('#ok');
+   await Promise.race([closed,editor.waitForFunction(()=>!$('ok').disabled&&!!$('err').textContent).then(async()=>{throw Error(await editor.innerText('#err'))})]);
+   await p.evaluate(()=>loadNow())
+  };
+  const geometry=async(editor)=>{
+   const dims=await editor.evaluate(()=>({inner:$('body').scrollWidth-$('body').clientWidth,
+    footer:$('buttons').getBoundingClientRect().bottom-innerHeight,
+    out:[...document.querySelectorAll('#taskEditor input,#taskEditor select,#taskEditor textarea')].some(e=>e.getBoundingClientRect().right>innerWidth+1)}));
+   assert.ok(dims.inner<=2&&dims.footer<=1&&!dims.out,JSON.stringify(dims))
+  };
+  let w=await openEditor();
+  await w.setViewportSize({width:1090,height:790});await w.emulateMedia({colorScheme:'dark'});
+  const rev=await w.evaluate(()=>state.rev);
+  await w.fill('#taskName','合成联调');await w.selectOption('#pv-scope','selected');
+  await w.click('#ok');await w.waitForFunction(()=>$('err').textContent.includes('请选择'));
+  assert.equal(await w.evaluate(()=>state.rev),rev);
+  await w.check('#pv-teams input[value=B]');await w.check('#pv-teams input[value=C]');
+  await w.fill('#pv-reason','演示区共用同一画布，切换前请确认。');
+  await w.selectOption('#pv-sequence','running');await w.check('#pv-pin');await w.selectOption('#pv-highlight','verify');
+  await w.fill('#pv-external','DEMO-01');await w.fill('#pv-warning','同步检查后确认。');
+  await geometry(w);await w.screenshot({path:path.join(shots,'unified-edit-zh.png')});
+  await save(w);
+  const updated=await p.evaluate(id=>({item:task(id),rev:state.rev}),target.id);
+  assert.equal(updated.rev,rev+1);assert.equal(updated.item.name,'合成联调');
+  assert.equal(updated.item.externalSequence,'DEMO-01');assert.equal(updated.item.sequenceState,'running');
+  assert.equal(updated.item.highlight,'verify');assert.equal(updated.item.pinned,true);
+  assert.deepEqual(updated.item.risk.teams,['B','C']);
+  w=await openEditor();
+  assert.equal(await w.inputValue('#pv-external'),'DEMO-01');
+  await w.selectOption('#pv-scope','all');assert.equal(await w.isVisible('#pv-targets'),false);
+  await w.selectOption('#pv-scope','none');assert.equal(await w.isVisible('#pv-reason'),false);
+  await w.fill('#taskName','Cancelled');await w.click('#cancel');await p.evaluate(()=>loadNow());
+  assert.equal(await p.evaluate(()=>state.rev),rev+1);
+  w=await openEditor();await w.evaluate(()=>I18n.set('en'));await w.setViewportSize({width:485,height:490});
+  await w.click('[data-section=program]');await geometry(w);assert.equal(await w.inputValue('#pv-scope'),'selected');
+  await w.fill('#pv-warning','Example warning');await w.click('[data-section=plan]');await w.fill('#shortName','Example');
+  await w.click('[data-section=program]');assert.equal(await w.inputValue('#pv-warning'),'Example warning');
+  await w.screenshot({path:path.join(shots,'unified-edit-en.png')});await w.click('#cancel');
+  assert.ok(await p.evaluate(()=>send('undo')));
+  const undone=await p.evaluate(id=>task(id),target.id);
+  for(const key of ['name','risk','externalSequence','warning','highlight','sequenceState','pinned'])assert.deepEqual(undone[key],target[key],key);
+  const group=await p.evaluate(()=>state.plan.tasks.filter(t=>t.group));
+  const shared=group[0],peer=group.find(t=>t.group===shared.group&&t.id!==shared.id);
+  assert.ok(peer);
+  w=await openEditor(shared.id);await w.setViewportSize({width:1090,height:790});
+  await w.fill('#minutes','75');await w.fill('#pv-warning','Source only');await save(w);
+  const result=await p.evaluate(ids=>ids.map(id=>task(id)),[shared.id,peer.id]);
+  assert.equal(result[0].minutes,75);assert.equal(result[1].minutes,75);
+  assert.equal(result[0].warning,'Source only');assert.equal(result[1].warning,peer.warning);
+  assert.ok(await p.evaluate(()=>send('undo')));
+  console.log('Shared schedule updated as a group, warnings stayed on source task');
+  w=await openEditor(null);await w.setViewportSize({width:1090,height:790});
+  await w.fill('#taskName','Synthetic task');await w.fill('#pv-warning','Check signal');await save(w);
+  const created=await p.evaluate(()=>state.plan.tasks.at(-1));
+  assert.equal(created.warning,'Check signal');assert.equal(created.sequenceState,'unplanned');
+  w=await openEditor(created.id);await w.setViewportSize({width:1090,height:790});
+  await w.evaluate(()=>state.contract.capabilities.splice(state.contract.capabilities.indexOf('task-edit-v2'),1));
+  await w.evaluate(()=>edit(task(state.plan.tasks.at(-1).id)));
+  await w.fill('#pv-warning','Legacy center');await w.fill('#taskName','Legacy change');await w.click('#ok');
+  await w.waitForFunction(()=>!!$('err').textContent);await w.fill('#taskName','Synthetic task');await save(w);
+  assert.equal(await p.evaluate(()=>state.plan.tasks.at(-1).warning),'Legacy center');
+  w=await openEditor(created.id);await w.setViewportSize({width:1090,height:790});
+  await w.fill('#taskName','Concurrent draft');await w.fill('#pv-warning','Do not overwrite');
+  assert.ok(await p.evaluate(id=>send('taskMeta',{id,changes:{warning:'Newer record'}}),created.id));
+  await w.click('#ok');await w.waitForFunction(()=>!!$('err').textContent);
+  await w.click('#cancel');await p.evaluate(()=>loadNow());
+  const newer=await p.evaluate(()=>state.plan.tasks.at(-1));
+  assert.equal(newer.warning,'Newer record');assert.equal(newer.name,'Synthetic task');
+  console.log('Concurrent update protected');
+  console.log('Unified editor: required scope, atomic update/undo, cancel, narrow English, create and legacy center PASS');
+  await p.evaluate(()=>I18n.set('en'));
   await p.evaluate(()=>PulseTools.open('library'));await p.fill('#pv-lib-search','D03');
   await p.evaluate(()=>PulseTools.openLibrary());await check(p,'picker');
   await p.fill('#pv-picker-lib-search','different');console.log('picker search typed');assert.equal(await p.inputValue('#pv-lib-search'),'D03');

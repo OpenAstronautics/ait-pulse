@@ -8,16 +8,16 @@ function modal(title,html,callback,ok='保存',wide=false){
  $('dialog').className=wide?'wide':'';$('heading').textContent=title;$('body').innerHTML=html;$('ok').hidden=!callback;$('ok').disabled=false;$('ok').textContent=ok;
  $('cancel').textContent=callback?'取消':'关闭';$('err').textContent='';$('shade').hidden=false;$('body').scrollTop=0;
 }
-function close(){
+function closeWorkspaceDialog(){
  if(writing)return;
  if(platform.tool){if(platform.desktop)platform.run('close');else window.close();return}
  action=null;$('shade').hidden=true;$('body').innerHTML=''
 }
-$('cancel').onclick=$('close').onclick=close;
+$('cancel').onclick=$('close').onclick=closeWorkspaceDialog;
 $('ok').onclick=async()=>{
  const callback=action;if(!callback||writing)return;
  $('err').textContent='';$('ok').disabled=true;
- try{const done=await callback();if(callback===action&&done!==false)close()}catch(e){$('err').textContent=e.message}
+ try{const done=await callback();if(callback===action&&done!==false)closeWorkspaceDialog()}catch(e){$('err').textContent=e.message}
  finally{if(callback===action)$('ok').disabled=false}
 };
 function clearFilter(){$('unit').value='';$('search').value='';$('filter').value='';chart()}
@@ -74,7 +74,25 @@ function edit(t=null,at=null){
  const frozen=g.some(protectedItem),shared=g.length>1;
  t=original||{name:'',team:state.plan.defaultTeam||'',note:'',start:at,minutes:30,short:''};
  const names=teams(t.team),all=[...new Set([...teams(state.plan.teamOptions),...names])];
+ const sid=state.sid,run=state.run,combined=state.contract?.capabilities?.includes('task-edit-v2');
+ const extended=combined||original&&state.contract?.capabilities?.includes('sequence-state');
+ const fields=extended?PulseTools.taskFields(t,!original):null;
+ let changes,initial;
+ function pane(name){
+  if(!fields)return;
+  $('taskEditor').dataset.active=name;
+  for(const b of $('taskSections').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.section===name))
+ }
+ function basic(){
+  const selected=[...new Set([...Array.from($('teams').querySelectorAll('.chosen'),b=>b.dataset.team),...teams(text('extraTeams'))])];
+  const team=selected.length===names.length&&selected.every(s=>names.includes(s))?t.team:selected.join('、');
+  return {id:t.id,name:text('taskName'),short:text('shortName'),note:text('taskNote'),team,
+   start:readTime(text('start')),minutes:text('minutes')?Number(text('minutes')):null}
+ }
  modal(original?'编辑工作内容':'新增工作内容',
+  '<div id="taskEditor" data-active="plan" class="'+(fields?'has-fields':'')+'">'+
+  (fields?'<div id="taskSections" role="group" aria-label="任务编辑"><button data-section="plan" aria-controls="taskPlan" aria-pressed="true">任务信息</button><button data-section="program" aria-controls="taskProgram" aria-pressed="false">程序与干涉</button></div>':'')+
+  '<div class="task-columns"><section id="taskPlan"><h3>任务信息</h3>'+
   (shared?'<div class="note">本项与另 '+(g.length-1)+' 项共享时段。开始、时长、参加单位与备注按整组修改，名称和状态独立。</div>':'')+
   '<label>测试内容（可含原任务编号）<textarea id="taskName" rows="2" maxlength="2000">'+esc(t.name)+'</textarea></label>'+
   field('shortName','大厅简称（留空显示原工作内容）',t.short,'text','maxlength="180"')+
@@ -83,20 +101,41 @@ function edit(t=null,at=null){
   '<b>参加单位</b>　<span class="muted">'+(all.length?'可多选分系统':'未设置名单，可在「场景配置」中添加')+'</span><div id="teams">'+all.map(x=>'<button class="'+(names.includes(x)?'chosen':'')+'" data-team="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'+
   field('extraTeams','临时参加单位','','text','maxlength="500" placeholder="可用顿号分隔，仅加入本任务"')+
   '<label>备注（按原计划保留，指挥端可见）<textarea id="taskNote" rows="2">'+esc(t.note)+'</textarea></label>'+
-  (original?'<div class="flex"><button id="setLock">'+(t.locked?'解锁时段':'锁定时段')+'</button><button id="focusBoard">大屏定位</button>'+(shared?'<button id="detach">拆为独立时段</button>':'')+'<span class="spacer"></span><button class="danger bare" id="del">删除</button></div><p>实际开始 '+esc(t.actual||'—')+'　实际完成 '+esc(t.done||'—')+'</p>':''),
+  (original?'<div class="flex"><button id="setLock">'+(t.locked?'解锁时段':'锁定时段')+'</button><button id="focusBoard">大屏定位</button>'+(shared?'<button id="detach">拆为独立时段</button>':'')+'<span class="spacer"></span><button class="danger bare" id="del">删除</button></div><p>实际开始 '+esc(t.actual||'—')+'　实际完成 '+esc(t.done||'—')+'</p>':'')+
+  '</section>'+(fields?'<section id="taskProgram"><h3>程序状态、干涉与警告</h3>'+fields.html+'</section>':'')+'</div></div>',
   async()=>{
-   if(!text('taskName'))throw Error('请输入工作内容');
-   const start=readTime(text('start')),minutes=text('minutes')?Number(text('minutes')):null;
-   if(start!==null&&!minutes)throw Error('指定开始时也请给出时长');
-   const selected=[...new Set([...Array.from($('teams').querySelectorAll('.chosen'),b=>b.dataset.team),...teams(text('extraTeams'))])];
-   const team=selected.length===names.length&&selected.every(s=>names.includes(s))?t.team:selected.join('、');
-   return send(original?'edit':'create',{id:t.id,name:text('taskName'),short:text('shortName'),note:text('taskNote'),team,start,minutes},formRev)
-  },original?'保存修改':'添加任务');
+   if(sid!==state.sid||run!==state.run)throw Error('任务已更新，请关闭后重新打开。');
+   const data=basic();
+   function invalid(id,message){pane('plan');$(id).focus();throw Error(message)}
+   if(!data.name)invalid('taskName','请输入工作内容');
+   if(data.start!==null&&data.minutes===null)invalid('minutes','指定开始时也请给出时长');
+   if($('minutes').validity.badInput||data.minutes!==null&&(!Number.isInteger(data.minutes)||data.minutes<1||data.minutes>1440))
+    invalid('minutes','时长应为 1 至 1440 的整数');
+   let extra;
+   try{extra=changes?.()||{}}catch(e){pane('program');($('pv-teams').querySelector('input')||$('pv-scope')).focus();throw e}
+   if(Object.keys(extra).length){
+    // Metadata alone must never normalize a shared slot or change its schedule.
+    if(original&&JSON.stringify(data)===initial&&at==null)return send('taskMeta',{id:t.id,changes:extra},formRev);
+    if(!combined)throw Error('旧版中心不支持同时保存两部分，请分开修改或升级中心。');
+    data.taskFields=extra
+   }
+   return send(original?'edit':'create',data,formRev)
+  },original?'保存修改':'添加任务',true);
+ $('dialog').classList.add('task-editor');
+ if(fields){
+  changes=fields.bind();
+  for(const b of $('taskSections').querySelectorAll('button'))b.onclick=()=>{pane(b.dataset.section);$('err').textContent='';$('body').scrollTop=0};
+  $('taskEditor').addEventListener('focusin',e=>{if(e.target.closest('#taskPlan,#taskProgram'))pane(e.target.closest('#taskPlan')?'plan':'program')})
+ }
+ initial=JSON.stringify(basic());
  $('teams').onclick=e=>{if(e.target.tagName==='BUTTON')e.target.classList.toggle('chosen')};
  const calc=()=>{$('end').value=text('start')&&text('minutes')?hh(readTime(text('start'))+Number(text('minutes'))):'待排时'};
  $('start').oninput=$('minutes').oninput=calc;calc();
- if(!original){const button=document.createElement('button');button.textContent='从项目库快速添加…';button.onclick=()=>PulseTools.openLibrary();$('body').prepend(button);$('taskName').focus();return}
- const single=async(op,params)=>{if(await send(op,params,formRev))close()};
+ if(!original){const button=document.createElement('button');button.textContent='从项目库快速添加…';button.onclick=()=>PulseTools.openLibrary();$('taskPlan').querySelector('h3').after(button);$('taskName').focus();return}
+ const single=async(op,params)=>{
+  if(op!=='delete'&&typeof switchable==='function'&&!await switchable())return;
+  if(await send(op,params,formRev))closeWorkspaceDialog()
+ };
  $('setLock').onclick=()=>single('unlock',{id:t.id});$('focusBoard').disabled=state.kind!=='live';$('focusBoard').onclick=()=>single('screen',{focus:t.id});
  $('del').onclick=async()=>{if(await I18n.confirm('删除这项工作？'))single('delete',{id:t.id})};
  if($('detach'))$('detach').onclick=async()=>{if(await I18n.confirm('将本项放在组后，并独立调整时间？'))single('detach',{id:t.id})}
@@ -122,7 +161,7 @@ function positionDialog(t){
   '<div class="flex">'+[['置顶',1],['上移',Math.max(1,i)],['下移',Math.min(n,i+2)],['置底',n]].map(([label,pos])=>'<button data-pos="'+pos+'">'+label+'</button>').join('')+'</div>'+
   field('newPos','移至第几行',i+1,'number','min="1" max="'+n+'" step="1"')+'<p>移动后两屏进入手动排序。也可直接拖动行首，或聚焦行首后按 Alt + ↑ / ↓。</p>',
   ()=>{const to=Number(text('newPos'));if(!Number.isInteger(to)||to<1||to>n)throw Error('请填写第 1 至 '+n+' 行');return shiftRow(t,to-1,formRev)},'应用到两屏');
- for(const b of $('body').querySelectorAll('[data-pos]'))b.onclick=async()=>{if(await shiftRow(t,+b.dataset.pos-1,formRev))close()}
+ for(const b of $('body').querySelectorAll('[data-pos]'))b.onclick=async()=>{if(await shiftRow(t,+b.dataset.pos-1,formRev))closeWorkspaceDialog()}
 }
 function startRow(e){
  if(e.button!==0||writing||drag)return;

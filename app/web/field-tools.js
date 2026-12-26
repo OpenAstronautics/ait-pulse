@@ -1,51 +1,48 @@
 'use strict';
 const PulseTools=(()=>{
  const capable=k=>state?.contract?.capabilities?.includes(k);
- function meta(t){
-  if(!capable('sequence-state'))return note('当前中心需要升级');
+ function taskFields(t,creating){
   const seq=['idle','running','paused','finished','aborted','unknown','unplanned','deferred'],risk=t.risk;
-  const options=[...new Set([...(state.teams||[]).filter(x=>typeof x==='string'),...state.plan.tasks.flatMap(x=>teams(x.team)),...(risk?.teams||[])])];
+  const options=[...new Set([...(state.teams||[]).filter(x=>typeof x==='string'),...state.plan.tasks.flatMap(x=>teams(x.team)),...teams(state.plan.teamOptions),...(risk?.teams||[])])];
   const html='<div class="pulse-grid">'+
-    '<label>程序序列状态<select id="pv-sequence" autofocus>'+seq.map(k=>opt(k,PulseView.seqLabel(k),k===t.sequenceState)).join('')+'</select></label>'+
+    '<label>程序序列状态<select id="pv-sequence">'+(creating?opt('','跟随排时',true):'')+seq.map(k=>opt(k,PulseView.seqLabel(k),k===t.sequenceState)).join('')+'</select></label>'+
     '<label>外部序列 ID<input id="pv-external" value="'+esc(t.externalSequence||'')+'" maxlength="160"></label>'+
     '<label>高亮<select id="pv-highlight">'+[['none','无'],['attention','关注'],['verify','待复核'],['anomaly','异常']].map(([k,n])=>opt(k,n,k===t.highlight)).join('')+'</select></label>'+
-    '<label class="pulse-check"><input id="pv-pin" type="checkbox" '+(t.pinned?'checked':'')+'>任务置顶</label>'+
+    '<label class="pulse-check"><input id="pv-pin" type="checkbox" '+(t.pinned?'checked':'')+'>置顶此任务</label>'+
     '<label class="pulse-wide">备注与警告<textarea id="pv-warning" rows="2" maxlength="2000">'+esc(t.warning||'')+'</textarea></label></div>'+
     '<section class="pulse-section"><label>干涉范围<select id="pv-scope">'+[['none','无'],['all','全部分系统'],['selected','选定分系统']].map(([k,n])=>opt(k,n,k===(risk?.scope||'none'))).join('')+'</select></label>'+
     '<div id="pv-targets"><div class="pulse-group-label"><b id="pv-affected">受影响分系统</b><span class="muted">可多选分系统</span></div>'+
     '<div id="pv-teams" role="group" aria-labelledby="pv-affected">'+options.map(k=>'<label class="pulse-chip"><input type="checkbox" value="'+esc(k)+'" '+(risk?.teams?.includes(k)?'checked':'')+'><span>'+esc(k)+'</span></label>').join('')+'</div></div>'+
     '<label id="pv-reason-row">干涉说明<textarea id="pv-reason" rows="2" maxlength="1000">'+esc(risk?.reason||'')+'</textarea></label></section>';
-  const rev=state.rev,sid=state.sid;
-  const d=AIT.dialog({title:'程序状态、干涉与警告',subtitle:I18n.sampleLabel(t.name),kind:'sequence',className:'pv-task-dialog',content:html,
-   actions:'<button type="button" data-close>取消</button><button type="button" class="main" data-save>保存</button>'});
-  const scope=d.querySelector('#pv-scope'),error=d.querySelector('[role=alert]'),save=d.querySelector('[data-save]');
-  function sync(){
-   $('pv-targets').hidden=scope.value!=='selected';
-   $('pv-reason-row').hidden=scope.value==='none';
-   error.textContent=scope.value==='selected'&&!options.length?'请先在场景配置中添加分系统':''
-  }
-  sync();scope.onchange=sync;
-  $('pv-teams').onchange=()=>{error.textContent=''};
-  save.onclick=async()=>{
-   const chosen=scope.value==='selected'?[...d.querySelectorAll('#pv-teams input:checked')].map(x=>x.value):[];
-   if(scope.value==='selected'&&!chosen.length){
-    error.textContent=options.length?'请选择受影响分系统':'请先在场景配置中添加分系统';
-    d.querySelector('#pv-teams input')?.focus();return
+  return {html,bind(){
+   const scope=$('pv-scope');
+   function sync(){
+    $('pv-targets').hidden=scope.value!=='selected';
+    $('pv-reason-row').hidden=scope.value==='none';
    }
-   if(sid!==state.sid||rev!==state.rev){error.textContent='任务已更新，请关闭后重新打开。';return}
-   const changes={sequenceState:$('pv-sequence').value,highlight:$('pv-highlight').value,pinned:$('pv-pin').checked,
-    externalSequence:$('pv-external').value,warning:$('pv-warning').value,risk:scope.value==='none'?null:{scope:scope.value,teams:chosen,reason:$('pv-reason').value}};
-   error.textContent='';save.disabled=true;d.setAttribute('aria-busy','true');
-   try{if(await send('taskMeta',{id:t.id,changes},rev))d.close()}
-   finally{save.disabled=false;d.removeAttribute('aria-busy')}
-  };
-  d.showModal()
+   sync();scope.onchange=sync;
+   $('taskProgram').addEventListener('input',()=>{$('err').textContent=''});
+   const values=()=>{
+    const chosen=scope.value==='selected'?[...$('pv-teams').querySelectorAll('input:checked')].map(x=>x.value):[];
+    return {sequenceState:$('pv-sequence').value,highlight:$('pv-highlight').value,pinned:$('pv-pin').checked,
+     externalSequence:$('pv-external').value,warning:$('pv-warning').value,
+     risk:scope.value==='none'?null:{scope:scope.value,teams:chosen,reason:$('pv-reason').value}}
+   };
+   const initial=values();
+   return ()=>{
+    const next=values();
+    if(next.risk?.scope==='selected'&&!next.risk.teams.length){
+     ($('pv-teams').querySelector('input')||scope).focus();
+     throw Error(options.length?'请选择受影响分系统':'请先在场景配置中添加分系统')
+    }
+    return Object.fromEntries(Object.entries(next).filter(([key,value])=>JSON.stringify(initial[key])!==JSON.stringify(value)))
+   }
+  }}
  }
  function details(t){
   if(!capable('sequence-state'))return;
   const root=$('details');
-  root.insertAdjacentHTML('beforeend','<div class="origin"><small>程序序列状态</small><p>'+esc(PulseView.seqLabel(t.sequenceState)||'—')+'</p>'+(t.warning?'<p data-user-content>⚠ '+esc(t.warning)+'</p>':'')+(t.risk?'<p data-user-content>⚠ '+esc(t.risk.reason)+' · '+esc(t.risk.scope==='all'?'全部分系统':t.risk.teams.join('、'))+'</p>':'')+(editable()?'<button id="pv-meta">程序状态、干涉与警告…</button>':'')+'</div>');
-  if($('pv-meta'))$('pv-meta').onclick=()=>meta(t)
+  root.insertAdjacentHTML('beforeend','<div class="origin"><small>程序序列状态</small><p>'+esc(PulseView.seqLabel(t.sequenceState)||'—')+'</p>'+(t.warning?'<p data-user-content>⚠ '+esc(t.warning)+'</p>':'')+(t.risk?'<p data-user-content>⚠ '+esc(t.risk.reason)+' · '+esc(t.risk.scope==='all'?'全部分系统':t.risk.teams.join('、'))+'</p>':'')+'</div>');
  }
  let active='details',serial=0,conversation=null;
  const conversations=[];
@@ -313,5 +310,5 @@ const PulseTools=(()=>{
   library(d.querySelector('section'),d);d.showModal()
  }
  document.addEventListener('DOMContentLoaded',init);
- return {meta,details,interfaces,open,refresh,openLibrary}
+ return {taskFields,details,interfaces,open,refresh,openLibrary}
 })();

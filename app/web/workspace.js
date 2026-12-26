@@ -150,7 +150,7 @@ function commands(at,t,single=false){
  if(editable()){
   if(isLead())a.push(['归档任务'+scope,()=>send('fileTask',{ids:list},rev)],['删除到回收站'+scope,async()=>{if(await I18n.confirm('移入回收站？可在软件设置中恢复。'))send('delete',{ids:list},rev)}],['任务归档与回收…',()=>platform.open('settings',{tab:'removed'})])
   const locked=list.some(i=>task(i)?.locked);
-  if(single||list.length===1){a.push(['编辑任务…',()=>editWindow(t)]);if(state.contract?.capabilities?.includes('sequence-state'))a.push(['程序状态、干涉与警告…',()=>PulseTools.meta(t)],[t.pinned?'取消置顶':'置顶任务',()=>send('taskMeta',{id:t.id,changes:{pinned:!t.pinned}})])}
+  if(single||list.length===1){a.push(['编辑任务…',()=>editWindow(t)]);if(state.contract?.capabilities?.includes('sequence-state'))a.push([t.pinned?'取消置顶':'置顶任务',()=>send('taskMeta',{id:t.id,changes:{pinned:!t.pinned}})])}
   if(lane&&!bar){let n=minuteAt(at,lane);a.push(['排到 '+hh(n)+scope,()=>period(list,n)],['在 '+hh(n)+' 新增工作…',()=>editWindow(null,n)])}
   a.push(null,['排入时段'+scope,!locked&&(()=>period(list)),'先解除时段锁定']);
   if(onAir())a.push(['对齐到当前时间'+scope,!locked&&(()=>batch('align',list,{},rev)),'先解除时段锁定'],['设置状态为'+scope+'  ›',()=>statusAt(at,list)]);
@@ -194,7 +194,7 @@ function context(e){
 function shortcuts(e){
  if(e.key==='Escape'){
   if(!m.hidden){(m.dataset.owner==='context'?ctxFocus:$(m.dataset.owner))?.focus();dismiss();return}
-  if(platform.tool)return close();
+  if(platform.tool)return closeWorkspaceDialog();
   if(drag)return cancelDrag();
   if($('inspector')?.classList.contains('pv-expanded')){$('pv-expand').click();return}
   if(PulseView.compact()){panel('rail',false);panel('inspector',false)}

@@ -249,6 +249,11 @@ class Plans:
     action='从项目库添加 · '+str(len(items))
    elif op in ['info','status','move','edit','order','create','screen','prefs','clock','unlock','detach','delete','arrange','section']:
     s,action=self.change(before,d)
+    if op in ('create','edit') and 'taskFields' in d:
+     # Apply to the selected task only. Validate before writing a revision or undo entry.
+     tasks=s['plan']['tasks']
+     edited=tasks[-1] if op=='create' else next(x for x in tasks if x['id']==d['id'])
+     field.metadata(edited,d['taskFields'])
     if op=='info':
      for k in ('workspaceName','defaultTeam','shift','teamOptions'):
       if k in d:s['plan'][k]=paper.txt(d[k]) or ('默认工作区' if k=='workspaceName' else '')

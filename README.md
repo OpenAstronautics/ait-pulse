@@ -7,9 +7,13 @@
 
 ## Status
 
-Source version **v0.5.7** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.5.7`.
+Source version **v0.5.8** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.5.7`.
 
 > **Verification boundary:** Source builds, unit/API/concurrency tests, synthetic demo workflows, and isolated user-session Control / Server / Board coordination are verified on Windows 10/11 x64. Windows SCM system-service installation (`PulseService.cs`) and code-signed enterprise deployment require separate administrator/environment qualification.
+
+## Changes in 0.5.8
+
+Edit scheduling, program state, highlighting, warnings and interference in one task window. New centers save both sections as one revision with a single undo. With an older center, save one section at a time. Browser boards use a session-only viewer reference and may need to pair again. Compatible remote APIs require public HTTPS destinations. Use the LAN preset for private IPv4 deployments.
 
 ## Changes in 0.5.7
 

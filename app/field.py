@@ -7,10 +7,10 @@ import re
 import zipfile
 from pathlib import Path
 
-VERSION = "0.5.7"
+VERSION = "0.5.8"
 PROTOCOL = "1.1"
 SCHEMA = "1.1"
-CAPABILITIES = ["task-scheduling", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]
+CAPABILITIES = ["task-scheduling", "task-edit-v2", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]
 STATES = ("未开始", "进行中", "部分完成", "受阻", "已完成", "未安排", "延后")
 SEQUENCE_STATES = ("idle", "running", "paused", "finished", "aborted", "unknown", "unplanned", "deferred")
 HIGHLIGHTS = ("none", "attention", "verify", "anomaly")
@@ -287,6 +287,23 @@ def read_library_archive(raw):
         raise ValueError("项目库包含重复 ID")
     return result
 
+def center_route(raw):
+    """Forward a known API route and only the query fields consumed by that route."""
+    import urllib.parse
+    routes = ("/api/hello", "/api/me", "/api/pair", "/api/live", "/api/ack", "/api/state",
+              "/api/change", "/api/history", "/api/events", "/api/import", "/api/export",
+              "/template", "/api/admin")
+    allowed = {"/api/state": ("sid", "run", "since", "event"),
+               "/api/events": ("after",), "/api/export": ("sid", "mode")}
+    url = urllib.parse.urlsplit(raw)
+    path = next((item for item in routes if item == url.path), None)
+    if not path or url.scheme or url.netloc or url.fragment or not raw.startswith("/") or raw.startswith("//"):
+        raise ValueError("请求不可用")
+    params = dict(urllib.parse.parse_qsl(url.query, max_num_fields=32))
+    query = urllib.parse.urlencode([(key, params[key]) for key in allowed.get(path, ()) if key in params])
+    return path + "?" + query if query else path
+
+
 def model_destination(provider, endpoint):
     """Resolve only user-selected targets. Never follow redirects with a model key."""
     import ipaddress
@@ -359,12 +376,19 @@ def custom_model_request(provider, endpoint, body, headers):
     port = url.port or (443 if secure else 80)
     address = model_address(provider, url.hostname, port)
     # Connect only to the checked address. Preserve the original DNS name for Host and TLS.
-    conn = http.client.HTTPConnection(url.hostname, port, timeout=90)
+    # Rebuild the validated deployment prefix as encoded segments of an origin-form path.
+    prefix = url.path[1:].split("/")[:-2]
+    route = "".join("/" + urllib.parse.quote(part, safe="") for part in prefix) + "/chat/completions"
+    conn = http.client.HTTPConnection(address, port, timeout=90)
+    conn.auto_open = False
     try:
         conn.sock = socket.create_connection((address, port), timeout=90)
         if secure:
-            conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=url.hostname)
-        conn.request("POST", url.path, body=body, headers={**headers, "Host": url.netloc})
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            context.load_default_certs()
+            conn.sock = context.wrap_socket(conn.sock, server_hostname=url.hostname)
+        conn.request("POST", route, body=body, headers={**headers, "Host": url.netloc})
         with conn.getresponse() as response:
             if not 200 <= response.status < 300:
                 raise ValueError("模型请求失败，请检查地址、模型名和授权")

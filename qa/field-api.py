@@ -9,7 +9,15 @@ from field import ask_model
 from plans import unique
 
 def exercise_providers():
- from field import model_destination, model_address
+ from field import model_destination, model_address, center_route
+ assert center_route('/api/state?event=9&run=qa&since=2&sid=a%26b&ignored=test')=='/api/state?sid=a%26b&run=qa&since=2&event=9'
+ assert center_route('/api/events?after=2')=='/api/events?after=2'
+ assert center_route('/api/export?mode=plan&sid=sample')=='/api/export?sid=sample&mode=plan'
+ assert center_route('/api/ack?extra=2')=='/api/ack'
+ for route in ('https://example.invalid/api/change','//example.invalid/api/state','/api/unknown','/api/admin#fragment'):
+  try:center_route(route)
+  except ValueError:pass
+  else:raise AssertionError('unexpected center route')
  from unittest.mock import patch
  from io import BytesIO
  url="https://api.openai.com/v1/responses"
@@ -49,6 +57,7 @@ exercise_providers()
 class Model(BaseHTTPRequestHandler):
  def log_message(self,*args):pass
  def do_POST(self):
+  assert self.path=='/v1/chat/completions'
   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
   assert body['model']=='synthetic-model' and body['messages'][-1]['content']=='hello'
   assert any(x.get('content')=='earlier' for x in body['messages'])
@@ -97,8 +106,8 @@ with tempfile.TemporaryDirectory(prefix='pulse-mcp-') as tmp:
   payload='\n'.join(json.dumps(x) for x in messages)+'\n'
   result=subprocess.run([str(app/'runtime/python.exe'),'-B',str(app/'mcp.py')],input=payload.encode(),capture_output=True,env=env,check=True,timeout=max(15,int(os.getenv('PULSE_QA_STARTUP_MS','15000'))/1000))
   replies=[json.loads(s) for s in result.stdout.splitlines()]
-  assert replies[0]['result']['serverInfo']['version']=='0.5.7'
+  assert replies[0]['result']['serverInfo']['version']=='0.5.8'
   assert len(replies[1]['result']['tools'])==2
-  snap=json.loads(replies[2]['result']['content'][0]['text']);assert snap['contract']['version']=='0.5.7' and 'plan' in snap and 'log' not in snap
+  snap=json.loads(replies[2]['result']['content'][0]['text']);assert snap['contract']['version']=='0.5.8' and 'plan' in snap and 'log' not in snap
   print('MCP initialize, tools/list, authorized read-only TLS snapshot PASS')
  finally:worker.terminate();worker.wait()

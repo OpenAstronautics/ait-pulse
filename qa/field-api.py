@@ -9,7 +9,7 @@ from field import ask_model
 from plans import unique
 
 def exercise_providers():
- from field import model_destination
+ from field import model_destination, model_address
  from unittest.mock import patch
  from io import BytesIO
  url="https://api.openai.com/v1/responses"
@@ -21,6 +21,15 @@ def exercise_providers():
   try:model_destination(provider,addr)
   except ValueError:pass
   else:raise AssertionError("unexpected provider destination")
+ # Synthetic DNS results only. A mixed public/private answer must never be used.
+ with patch("socket.getaddrinfo",return_value=[(2,1,6,"",("10.0.0.1",443))]):
+  try:model_address("compatible","example.invalid",443)
+  except ValueError:pass
+  else:raise AssertionError("unexpected private destination")
+ from paper import length, with_duration
+ assert length("1小时 15 分钟")==75 and length("1.5h")==90 and length("30m")==30
+ assert with_duration("同步 1小时 15分钟，确认",25)=="同步 25m，确认"
+ assert with_duration("确认",15)=="15m，确认"
  for provider in ("openai","deepseek"):
   with patch("urllib.request.build_opener") as build:
    response=({"output":[{"type":"reasoning"},{"type":"message","content":[{"type":"output_text","text":"ok"}]}]}
@@ -63,6 +72,24 @@ with tempfile.TemporaryDirectory(prefix='pulse-mcp-') as tmp:
    time.sleep(.1)
   admin=Bridge(root,'control');admin.current=json.loads((root/'manager.json').read_text())
   code=admin.call('/api/admin',{'op':'issue','person':'MCP Synthetic QA','role':'viewer'})['code']
+  # Pair a browser independently of the native Board. Verify cookie privileges and isolation.
+  import http.client, ssl
+  ctx=ssl.create_default_context(cafile=str(root/'pulse.pem'))
+  def browser_call(path,method='GET',data=None,headers=None):
+   conn=http.client.HTTPSConnection('127.0.0.1',port,context=ctx,timeout=10)
+   try:
+    conn.request(method,path,body=json.dumps(data).encode() if data else None,headers={'Content-Type':'application/json',**(headers or {})})
+    with conn.getresponse() as res:return res.status,res.getheader('Set-Cookie'),json.loads(res.read())
+   finally:conn.close()
+  invite=admin.call('/api/admin',{'op':'issue','person':'Browser QA','role':'viewer'})['code']
+  status,header,body=browser_call('/api/browser','POST',{'code':invite})
+  assert status==200 and body=={'ok':True}
+  assert all(tag in header for tag in ['__Host-Board=','Secure','HttpOnly','SameSite=Strict','Path=/']) and 'Max-Age' not in header
+  ticket=header.split(';',1)[0]
+  result=browser_call('/api/me',headers={'Cookie':ticket})
+  assert result[0]==200 and result[2]['role']=='viewer'
+  assert browser_call('/api/me',headers={'Authorization':'Bearer '+ticket.split('=',1)[1]})[0] in (401,403)
+  print('Session-only browser reference, viewer role and native credential separation PASS')
   terminal=root/'terminal';terminal.mkdir()
   client=Bridge(terminal,'standalone');client.connect(dict(op='pair',host='127.0.0.1',port=port,terminal='QA',code=code,pin=admin.current['pin'],remember=True))
   env={**os.environ,'PULSE_CENTER':'https://127.0.0.1:'+str(port),'PULSE_PIN':admin.current['pin'],'PULSE_TOKEN':client.current['secret']}

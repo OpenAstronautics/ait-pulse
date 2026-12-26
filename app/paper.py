@@ -19,9 +19,15 @@ def team_options(plan):
  value=plan.get('teamOptions','')
  if not isinstance(value,str) or len(value)>500 or '\x00' in value:raise ValueError('分系统候选名单无效，最多 500 字')
  return list(dict.fromkeys(x for x in re.split(r'[、,，;；/\s+。]+',value) if x))
+# Keep matching work per offset bounded even for notes from large workbooks.
+_DURATION=re.compile(r'(?<![0-9.])(?:[0-9]{1,6}(?:\.[0-9]{1,8})?\s{0,12}(?:[hH]|小时)(?:\s{0,12}[0-9]{1,6}\s{0,12}(?:[mM]|分钟))?|[0-9]{1,6}\s{0,12}(?:[mM]|分钟))(?![a-zA-Z])')
+def with_duration(note,minutes):
+ value=str(minutes)+'m'
+ updated,n=_DURATION.subn(value,note,count=1)
+ return updated if n else value+('，'+note if note else '')
 def length(note):
  s=re.sub(r'\s+','',note.lower().replace('小时','h').replace('分钟','m').replace('分','m'))
- m=re.search(r'(?<![\d.])(?:(\d+(?:\.\d+)?)h(?:(\d+)m)?|(\d+)m)(?![a-z])',s)
+ m=re.search(r'(?<![\d.])(?:(\d{1,6}(?:\.\d{1,8})?)h(?:(\d{1,6})m)?|(\d{1,6})m)(?![a-z])',s)
  if not m:return None
  val=round(float(m[1] or 0)*60+float(m[2] or m[3] or 0))
  return val if 1<=val<=1440 else None

@@ -69,10 +69,14 @@ class Center:
   if prefix=='auto':
    for f in sorted(self.dest.glob('auto-*.sqlite'),reverse=True)[self.cfg['retention']:]:f.unlink()
   self.audit('已备份 '+file.name);return file.name
- def identity(self,key,ip):
+ def identity(self,key,ip,*,browser=False):
   with self.lock:
-   if ip=='127.0.0.1' and secrets.compare_digest(self.key,key):return ('admin','服务器管理员','本机','admin')
-   row=self.accounts.execute('SELECT id,person,terminal,role FROM users WHERE hash=? AND (until=0 OR until>?)',(sha(key),time.time())).fetchone()
+   if browser:
+    # A browser reference can look up a time-limited viewer only. It is not a device credential.
+    row=self.accounts.execute("SELECT id,person,terminal,role FROM users WHERE hash=? AND role='viewer' AND until>?",(sha('board:'+key),time.time())).fetchone()
+   else:
+    if ip=='127.0.0.1' and secrets.compare_digest(self.key,key):return ('admin','服务器管理员','本机','admin')
+    row=self.accounts.execute('SELECT id,person,terminal,role FROM users WHERE hash=? AND until=0',(sha(key),)).fetchone()
    if not row:raise PermissionError('授权失效，请重新配对')
    self.clients[row[0]]=time.monotonic()
    return row
@@ -84,9 +88,16 @@ class Center:
    if not item or item[0]<now or ((browser or d.get('board')) and item[2]!='viewer') or (not browser and not d.get('board') and item[2]=='viewer'):
     self.failures[ip]=recent+[now];raise PermissionError('注册码无效、已使用或角色不匹配')
    _,person,role=self.invites.pop(code);terminal=str(d.get('terminal','')).strip()[:50] or ('临时浏览器' if browser else '未命名终端')
-   secret=secrets.token_urlsafe(42);ident=unique()
-   with self.accounts:self.accounts.execute('INSERT INTO users VALUES(?,?,?,?,?,?)',(ident,person,terminal,role,sha(secret),int(now+28800) if browser else 0))
+   ident=unique()
+   if browser:
+    reference=secrets.token_urlsafe(32)
+    digest=sha('board:'+reference)
+   else:
+    secret=secrets.token_urlsafe(42)
+    digest=sha(secret)
+   with self.accounts:self.accounts.execute('INSERT INTO users VALUES(?,?,?,?,?,?)',(ident,person,terminal,role,digest,int(now+28800) if browser else 0))
    self.audit('注册 '+person+' · '+terminal+' · '+role)
+   if browser:return dict(reference=reference)
    return dict(secret=secret,person=person,terminal=terminal,role=role)
  def manage(self,d):
   with self.lock:

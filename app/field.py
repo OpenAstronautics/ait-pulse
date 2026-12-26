@@ -319,7 +319,60 @@ def model_destination(provider, endpoint):
         if not path.endswith("/chat/completions"):
             path += "/chat/completions"
         endpoint = url._replace(path=path).geturl()
+    # Custom endpoints may select a deployment prefix, never an arbitrary HTTP action.
+    path = urllib.parse.urlsplit(endpoint).path
+    if (not path.endswith("/chat/completions") or len(path) > 500 or
+            any(not re.fullmatch(r"[A-Za-z0-9_~-][A-Za-z0-9_.~-]{0,99}", part)
+                for part in path[1:].split("/"))):
+        raise ValueError("模型地址无效")
     return endpoint
+
+
+def model_address(provider, host, port):
+    """Validate the actual destination and pin one numeric address for the connection."""
+    import ipaddress
+    import socket
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return "::1" if host == "::1" else "127.0.0.1"
+    if provider == "deepseek-lan":
+        address = ipaddress.IPv4Address(host)
+        if any(address in ipaddress.ip_network(block) for block in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            return str(address)
+        raise ValueError("局域网模式请填写内网 IP 地址")
+    if not host.isascii() or "%" in host:
+        raise ValueError("模型地址无效")
+    rows = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = [ipaddress.ip_address(row[4][0]) for row in rows]
+    if not addresses or any(not ip.is_global or ip.is_multicast or ip.is_reserved or
+                            getattr(ip, "ipv4_mapped", None) for ip in addresses):
+        raise ValueError("模型地址无效")
+    return str(addresses[0])
+
+
+def custom_model_request(provider, endpoint, body, headers):
+    import http.client
+    import socket
+    import ssl
+    import urllib.parse
+    url = urllib.parse.urlsplit(endpoint)
+    secure = url.scheme == "https"
+    port = url.port or (443 if secure else 80)
+    address = model_address(provider, url.hostname, port)
+    # Connect only to the checked address. Preserve the original DNS name for Host and TLS.
+    conn = http.client.HTTPConnection(url.hostname, port, timeout=90)
+    try:
+        conn.sock = socket.create_connection((address, port), timeout=90)
+        if secure:
+            conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=url.hostname)
+        conn.request("POST", url.path, body=body, headers={**headers, "Host": url.netloc})
+        with conn.getresponse() as response:
+            if not 200 <= response.status < 300:
+                raise ValueError("模型请求失败，请检查地址、模型名和授权")
+            return json.loads(response.read(1024 * 1024))
+    except http.client.HTTPException:
+        raise ValueError("模型请求失败，请检查地址、模型名和授权") from None
+    finally:
+        conn.close()
 
 
 def ask_model(value):
@@ -359,12 +412,13 @@ def ask_model(value):
     if credential:
         headers["Authorization"] = "Bearer " + credential
     try:
-        request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-        handlers = [NoRedirect()]
-        if provider == "deepseek-lan":
-            handlers.append(urllib.request.ProxyHandler({}))
-        with urllib.request.build_opener(*handlers).open(request, timeout=90) as response:
-            result = json.loads(response.read(1024 * 1024))
+        if provider in ("deepseek", "openai"):
+            target = "https://api.openai.com/v1/responses" if provider == "openai" else "https://api.deepseek.com/chat/completions"
+            request = urllib.request.Request(target, data=body, headers=headers, method="POST")
+            with urllib.request.build_opener(NoRedirect()).open(request, timeout=90) as response:
+                result = json.loads(response.read(1024 * 1024))
+        else:
+            result = custom_model_request(provider, endpoint, body, headers)
         if provider == "openai":
             answer = "\n".join(part["text"] for item in result["output"] if item.get("type") == "message"
                                for part in item["content"] if part.get("type") == "output_text")

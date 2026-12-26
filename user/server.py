@@ -216,9 +216,7 @@ def change(state,d):
      if op!='move':
       x['team']=txt(d['team']);x['note']=txt(d['note'])
      if m and m!=prior_minutes and paper.length(x['note'])!=m:
-      dur=re.compile(r'(?<![0-9.])(?:[0-9]+(?:\.[0-9]+)?\s*(?:[hH]|小时)(?:\s*[0-9]+\s*(?:[mM]|分钟))?|[0-9]+\s*(?:[mM]|分钟))(?![a-zA-Z])')
-      if dur.search(x['note']):x['note']=dur.sub(str(m)+'m',x['note'],count=1)
-      else:x['note']=str(m)+'m'+('，'+x['note'] if x['note'] else '')
+      x['note']=paper.with_duration(x['note'],m)
     if op!='move':t['name']=txt(d['name']);t['short']=txt(d['short'])
     action=('新增' if op=='create' else '修改')+' · '+t['name'][:56]+' · '+prev+' → '+timebar(t)+' / '+str(m or '未定')+' 分钟'
    elif op=='unlock':
@@ -272,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
    self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer')
    if filename:self.send_header('Content-Disposition',"attachment; filename*=UTF-8''"+url.quote(filename))
    if disp:self.send_header('Content-Disposition',disp)
-   if cookie:self.send_header('Set-Cookie','__Host-Board='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800')
+   if cookie:self.send_header('Set-Cookie','__Host-Board='+cookie+'; Path=/; Secure; HttpOnly; SameSite=Strict')
    self.end_headers();self.wfile.write(data)
   except OSError:pass
  def do_GET(self):self.route(False)
@@ -297,7 +295,7 @@ class Handler(BaseHTTPRequestHandler):
    if not post and path in ['/','/control','/board','/standalone','/manager']+['/'+x for x in tools]:
     if hub:
      if path not in ('/','/board'):raise PermissionError('仅提供看板')
-     try:hub.identity(self.cookie(),who);page='board'
+     try:hub.identity(self.cookie(),who,browser=True);page='board'
      except PermissionError:page='login'
     else:
      page='about' if path=='/about' else 'board' if path in ('/standalone','/board','/boardprefs') else 'manager' if path=='/manager' else 'control'
@@ -323,9 +321,9 @@ class Handler(BaseHTTPRequestHandler):
     if post and path in ('/api/pair','/api/browser'):
      if self.headers.get_content_type()!='application/json':raise PermissionError('需要 JSON')
      browser=path.endswith('browser');info=hub.pair(json.loads(raw),who,browser)
-     return self.send({'ok':True},cookie=info['secret']) if browser else self.send(info)
+     return self.send({'ok':True},cookie=info['reference']) if browser else self.send(info)
     bearer=self.headers.get('Authorization','').removeprefix('Bearer ')
-    owner,person,terminal,level=hub.identity(bearer or self.cookie(),who);actor=person+' / '+terminal+' · '+owner
+    owner,person,terminal,level=hub.identity(bearer or self.cookie(),who,browser=not bearer);actor=person+' / '+terminal+' · '+owner
     if path=='/api/me':return self.send(dict(role=level,person=person,terminal=terminal))
     if path=='/api/admin' and post and level=='admin':
      command=json.loads(raw)
@@ -428,7 +426,7 @@ class Handler(BaseHTTPRequestHandler):
      sid=q.get('sid','') if full else ''
      def same():return q.get('run')==run and q.get('since')==str(plans.get(sid)['rev']) and (not full or q.get('event')==str(plans.counter))
      if same():lock.wait_for(lambda:not same(),timeout=8)
-     if hub:hub.identity(bearer or self.cookie(),who)
+     if hub:hub.identity(bearer or self.cookie(),who,browser=not bearer)
      data=summary(full,sid) if not same() else dict(same=True,epoch=time.time(),run=run,rev=plans.get(sid)['rev'])
      if full:data['role']=level
     return self.send(field.compatible_data(data,modern))

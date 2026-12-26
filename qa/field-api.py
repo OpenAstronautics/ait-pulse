@@ -29,6 +29,16 @@ def exercise_providers():
   try:model_destination(provider,addr)
   except ValueError:pass
   else:raise AssertionError("unexpected provider destination")
+ custom="/lab/v2/chat/completions"
+ for override in ("", "/elsewhere/chat/completions", "/lab/../chat/completions", "//lab/chat/completions"):
+  with patch.dict(os.environ, {"AIT_PULSE_MODEL_PATH":override}):
+   for path in (custom,"/lab/../chat/completions","//lab/chat/completions"):
+    try:model_destination("compatible","https://example.invalid"+path)
+    except ValueError:pass
+    else:raise AssertionError("unexpected deployment path")
+ with patch.dict(os.environ, {"AIT_PULSE_MODEL_PATH":custom}):
+  assert model_destination("compatible","https://example.invalid/lab/v2")=="https://example.invalid"+custom
+ assert model_destination("compatible","https://example.invalid/api/v1")=="https://example.invalid/api/v1/chat/completions"
  # Synthetic DNS results only. A mixed public/private answer must never be used.
  with patch("socket.getaddrinfo",return_value=[(2,1,6,"",("10.0.0.1",443))]):
   try:model_address("compatible","example.invalid",443)

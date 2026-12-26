@@ -32,6 +32,8 @@
 | OpenAI 官方 API · GPT | 填写 OpenAI API Key 和可用的 GPT 模型名。[Responses API](https://developers.openai.com/api/docs/guides/text) 请求设置 `store: false`，API 用量与 ChatGPT 订阅分开计费。 |
 | 兼容接口 | 填写 HTTPS 基址或完整的聊天补全地址。回环地址也支持 HTTP。 |
 
+局域网和兼容接口默认使用 `/v1/chat/completions`，常用路径见[接口说明](docs/field-contract.md)。如需其他前缀，请在启动指挥端前将本机环境变量 `AIT_PULSE_MODEL_PATH` 设为完整路径，例如 `/lab/v2/chat/completions`。
+
 发送时模型会收到问题和当前连接的近期对话。可单独勾选附带预览中的统计摘要，仅含计数。请勿在提问中输入密钥或敏感信息。切换连接会清除密钥及共享授权。清空或关闭对话会丢弃消息。模型回复仅作文本展示，不能修改计划。
 
 青蓝色向右充能代表程序运行中，琥珀色双环脉动代表程序完成、实验待确认。两者保持任务运行底色和时间跨度。关闭动态效果后仍保留不同的边框标记。

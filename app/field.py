@@ -304,6 +304,23 @@ def center_route(raw):
     return path + "?" + query if query else path
 
 
+def model_route(path):
+    """Only the host can add an exact custom route. A chat request cannot create one."""
+    import os
+    routes = ("/chat/completions", "/v1/chat/completions", "/api/chat/completions",
+              "/api/v1/chat/completions", "/openai/v1/chat/completions",
+              "/v1/openai/chat/completions", "/openai/chat/completions")
+    custom = os.environ.get("AIT_PULSE_MODEL_PATH", "")
+    if (len(custom) <= 500 and custom.startswith("/") and custom.endswith("/chat/completions")
+            and all(re.fullmatch(r"[A-Za-z0-9_~-][A-Za-z0-9_.~-]{0,99}", part)
+                    for part in custom[1:].split("/"))):
+        routes += (custom,)
+    for allowed in routes:
+        if path == allowed:
+            return allowed
+    raise ValueError("未授权的模型路径，请使用 /v1 或由管理员配置 AIT_PULSE_MODEL_PATH")
+
+
 def model_destination(provider, endpoint):
     """Resolve only user-selected targets. Never follow redirects with a model key."""
     import ipaddress
@@ -336,12 +353,7 @@ def model_destination(provider, endpoint):
         if not path.endswith("/chat/completions"):
             path += "/chat/completions"
         endpoint = url._replace(path=path).geturl()
-    # Custom endpoints may select a deployment prefix, never an arbitrary HTTP action.
-    path = urllib.parse.urlsplit(endpoint).path
-    if (not path.endswith("/chat/completions") or len(path) > 500 or
-            any(not re.fullmatch(r"[A-Za-z0-9_~-][A-Za-z0-9_.~-]{0,99}", part)
-                for part in path[1:].split("/"))):
-        raise ValueError("模型地址无效")
+    model_route(urllib.parse.urlsplit(endpoint).path)
     return endpoint
 
 
@@ -374,11 +386,9 @@ def custom_model_request(provider, endpoint, body, headers):
     url = urllib.parse.urlsplit(endpoint)
     secure = url.scheme == "https"
     port = url.port or (443 if secure else 80)
+    route = model_route(url.path)
     address = model_address(provider, url.hostname, port)
     # Connect only to the checked address. Preserve the original DNS name for Host and TLS.
-    # Rebuild the validated deployment prefix as encoded segments of an origin-form path.
-    prefix = url.path[1:].split("/")[:-2]
-    route = "".join("/" + urllib.parse.quote(part, safe="") for part in prefix) + "/chat/completions"
     conn = http.client.HTTPConnection(address, port, timeout=90)
     conn.auto_open = False
     try:

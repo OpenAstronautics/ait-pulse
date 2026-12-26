@@ -688,6 +688,7 @@ const I18n=(()=>{
  "项目库条目超限": "Too many library items",
  "项目库包含重复 ID": "Duplicate library IDs",
  "模型地址无效": "Invalid model URL",
+ "未授权的模型路径，请使用 /v1 或由管理员配置 AIT_PULSE_MODEL_PATH": "Model path not allowed. Use /v1 or ask your administrator to set AIT_PULSE_MODEL_PATH.",
  "远程模型请使用 HTTPS": "Use HTTPS for remote models",
  "对话历史超限": "Chat history is too long",
  "对话角色无效": "Invalid message role",

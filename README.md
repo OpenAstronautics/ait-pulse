@@ -32,6 +32,8 @@ Open a side chat from the Control sidebar. Local queries can summarize the curre
 | OpenAI GPT | Supply an OpenAI API key and an available GPT model. Pulse uses the [Responses API](https://developers.openai.com/api/docs/guides/text) with `store: false`. API billing is separate from ChatGPT subscriptions. |
 | Compatible | Enter an HTTPS base or full chat completions URL. Loopback also accepts HTTP. |
 
+LAN and compatible connections default to `/v1/chat/completions`. The standard paths are listed in [the field contract](docs/field-contract.md). To allow an additional deployment, set `AIT_PULSE_MODEL_PATH` to its exact path (for example `/lab/v2/chat/completions`) on the Control host before starting Pulse.
+
 Sending to a model includes your question and recent conversation on that connection. Sharing the previewed summary is optional. It contains counts only. Do not type confidential data or keys into questions. Changing providers clears the key and sharing choice. Clear or close the conversation to discard its messages. Answers are displayed as text and cannot change the plan.
 
 A cyan sweep indicates active execution. Amber pulses indicate that the program has finished and the experiment awaits confirmation. Both keep the running task color and time span. With reduced motion, colored borders distinguish the two states.

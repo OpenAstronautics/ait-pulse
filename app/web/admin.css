@@ -6,3 +6,73 @@
 .adminBody .flex{display:flex;gap:10px;padding:12px 0;align-items:flex-end;flex-wrap:wrap}.adminBody label{flex:1;min-width:130px;display:flex;flex-direction:column;gap:5px;font-size:13px}.adminBody input[readonly]{flex:1;font:14px Consolas,monospace}
 .adminBody table{width:100%;border-collapse:collapse;margin-top:18px;table-layout:auto}.adminBody td,.adminBody th{text-align:left;vertical-align:middle;padding:10px;border-bottom:1px solid var(--border);font-size:13px;overflow-wrap:anywhere}.adminBody th{background:var(--faint);color:var(--minor)}.adminBody td button{font-size:12px;padding:4px 9px}
 #warning,#issued,.adminBody pre,#running{background:var(--highlight);color:var(--teal);padding:13px 15px;border-radius:8px;line-height:1.8;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}#warning{background:#ffe7c2;color:#713907;max-width:1160px;margin:0 auto 12px}#serviceState{white-space:pre-line;font-family:Consolas,monospace}#running:empty{display:none}#connection{color:var(--teal)}
+
+/* Server manager: shared AIT theme tokens and consistent settings surfaces. */
+body.admin .adminBody{grid-template-columns:clamp(180px,18vw,230px) minmax(0,1fr)}
+body.admin .adminBody nav{overflow:auto;min-width:0;padding:18px 12px;gap:4px}
+body.admin .adminBody nav button{min-height:42px;border-radius:8px;padding:8px 12px;line-height:1.35;gap:10px}
+body.admin .adminBody nav button:focus-visible,body.admin .adminSubtabs button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+body.admin .adminBody nav button[aria-current=page]{background:var(--highlight);color:var(--teal);font-weight:650}
+body.admin .adminBody main{min-width:0;overflow:auto;padding:clamp(16px,2.3vw,32px)}
+body.admin .adminBody main>section{width:100%;max-width:1160px;box-sizing:border-box;padding:clamp(18px,2.2vw,30px);border-radius:12px}
+body.admin .adminBody main>section[hidden],body.admin .adminBody [hidden]{display:none!important}
+body.admin .adminBody h2{margin:0;font-size:clamp(22px,2vw,28px);line-height:1.25}
+body.admin .adminBody h3{margin:0 0 10px;font-size:17px;line-height:1.3}
+body.admin .adminBody p{margin:8px 0 16px;max-width:82ch;line-height:1.6}
+body.admin .adminBody .flex{gap:12px;align-items:end;padding:8px 0 14px}
+body.admin .adminBody label{min-width:0;line-height:1.35}
+body.admin .adminBody :is(input:not([type=checkbox]),select,textarea){box-sizing:border-box;min-width:0;max-width:100%}
+body.admin .adminBody .check,body.admin .adminBody .aliasOption{display:flex;flex:0 1 auto;flex-direction:row;align-items:center;gap:9px;min-height:38px}
+body.admin .adminBody .check input,body.admin .adminBody .aliasOption input{flex:none}
+body.admin .adminBody table{width:100%;min-width:520px;margin-top:8px}
+body.admin :is(#terminalRows,#files,#logRows,#auditRows,#recent,#planRows,#previewRows){max-width:100%;overflow-x:auto}
+body.admin .adminPageHead{display:flex;align-items:start;justify-content:space-between;gap:16px;margin-bottom:18px}
+body.admin .adminPanel{padding:20px 22px;margin:0 0 14px;border:1px solid var(--border);border-radius:10px;background:var(--paper)}
+body.admin .adminPanelFooter{display:flex;justify-content:flex-end;border-top:1px solid var(--border);padding-top:14px;margin-top:12px}
+body.admin .adminSubtabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--border);margin:14px 0 0}
+body.admin .adminSubtabs button{border:0;border-bottom:2px solid transparent;border-radius:7px 7px 0 0;background:transparent;color:var(--minor);padding:9px 14px;min-height:38px}
+body.admin .adminSubtabs button:hover,body.admin .adminSubtabs button[aria-selected=true]{background:var(--highlight);color:var(--teal);border-bottom-color:var(--teal)}
+body.admin .adminSubpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px 18px;padding:18px 4px 8px}
+body.admin .adminSubpanel .check{grid-column:1/-1}
+body.admin .adminSubpanel label:not(.check){display:flex;flex-direction:column;gap:7px}
+body.admin .adminSubpanel textarea{width:100%;resize:vertical}
+body.admin #accessModeFeedback{color:var(--teal);min-height:1.4em}
+body.admin #networkPage .adminPanel>.flex:has(#pinText){align-items:end}
+body.admin #networkPage .adminPanel>.flex:has(#pinText) input{width:min(100%,620px)}
+body.admin #networkPage .adminPanel>.flex:has(#bind){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+body.admin #networkPage .adminPanel>.flex:has(#bind) label{width:100%}
+body.admin #networkPage .adminPanel>.flex:has(#bind) :is(input,select){width:100%}
+@media(max-width:780px){body.admin .adminBody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}body.admin .adminBody nav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:8px 10px;border-right:0;border-bottom:1px solid var(--border)}body.admin .adminBody nav small{display:none}body.admin .adminBody nav button{flex:none;white-space:nowrap;min-height:36px}body.admin .adminBody main{padding:10px}body.admin #networkPage .adminPanel>.flex:has(#bind),body.admin .adminSubpanel{grid-template-columns:1fr}}
+
+body.admin #networkPage .accessListener{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.65fr);gap:15px;margin:12px 0 18px}
+body.admin #networkPage .accessListener label{min-width:0}
+body.admin #networkPage .accessListener :is(input,select){width:100%}
+body.admin #networkPage #publishState{margin:0 0 14px;color:var(--teal);overflow-wrap:anywhere}
+body.admin #networkPage #accessModeFeedback:empty{display:none}
+body.admin #networkPage .adminSubpanel>label:not(.check){grid-column:1/-1}
+body.admin #networkPage .adminSubpanel>p{grid-column:1/-1;margin:0}
+body.admin #networkPage .adminSubpanel .check{margin:0}
+body.admin .adminBody .backupPolicy{border-bottom:1px solid var(--border);margin:12px 0 16px;padding:14px 0 20px}
+body.admin #archive .sa-empty{max-width:none}
+body.admin #archive .sa-card small{margin:0}
+body.admin :is(#archive,#network) h2{font-size:23px}
+@media (max-width:860px){body.admin #networkPage .accessListener{grid-template-columns:1fr 1fr}body.admin #networkPage .accessListener label:first-child{grid-column:1/-1}}
+
+/* Session lifecycle and grouped data management share the existing AIT tokens. */
+body.admin .adminBody nav small{padding:12px 12px 3px;color:var(--minor);font-size:11px;font-weight:700;letter-spacing:.04em}
+body.admin .adminBody nav small:first-child{padding-top:0}
+body.admin .adminBody nav .adminNavIcon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;min-width:20px;font-size:15px;line-height:1}
+body.admin .adminBody nav button{display:flex;align-items:center;white-space:normal}
+body.admin #currentTest .adminSessionTitle{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:18px}
+body.admin #currentTest .adminSessionPhase{font-size:12px;font-weight:700;color:var(--teal);background:var(--highlight);padding:4px 9px;border-radius:999px}
+body.admin #currentTest .adminSessionReason{overflow-wrap:anywhere}
+body.admin .adminInlineActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+body.admin .adminInlineActions button{width:auto;min-height:36px;margin:0;padding:7px 12px}
+body.admin #sessionActionPanel{background:var(--faint)}
+body.admin #sessionActionPanel h3{margin:0 0 6px}
+body.admin #sessionActionPanel label{width:100%;max-width:680px;margin-top:10px}
+body.admin #sessionActionPanel textarea{width:100%;min-height:72px;resize:vertical}
+body.admin #sessionActionPanel .adminWarning{color:#b88734;font-weight:600}
+body.admin #storageSummary .sa-heading{margin-top:0}
+body.admin #storageSummary .sa-card{padding:0;border:0;background:none}
+@media(max-width:780px){body.admin .adminBody nav button{white-space:nowrap}body.admin .adminBody nav .adminNavIcon{display:none}}

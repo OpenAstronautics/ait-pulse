@@ -1,8 +1,8 @@
 use sha2::{Digest, Sha256};
 use std::ptr::{null, null_mut};
 use std::{
-    io::{BufRead, BufReader, Read, Write},
-    net::{Ipv4Addr, TcpStream},
+    io::{Read, Write},
+    net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream},
     os::windows::{io::AsRawHandle, process::CommandExt},
     process::{Child, Command, Stdio},
     time::Duration,
@@ -66,7 +66,8 @@ fn secret() -> Result<String, String> {
     getrandom::fill(&mut data).map_err(|_| "无法生成本次会话")?;
     Ok(data.iter().map(|b| format!("{b:02x}")).collect())
 }
-fn start() -> Result<Server, String> {
+mod startup;
+fn start(trace: &mut startup::Trace) -> Result<Server, String> {
     let dir = std::env::current_exe()
         .map_err(|_| "找不到安装目录")?
         .parent()
@@ -77,14 +78,9 @@ fn start() -> Result<Server, String> {
         "standalone"=>include_str!("../../runtime-standalone.sha"),
         _=>include_str!("../../runtime-control.sha")
     };
-    for line in manifest.lines() {
-        let (expected, rel) = line.split_once(' ').ok_or("安装清单损坏")?;
-        let file = dir.join(rel);
-        let bytes = std::fs::read(&file).map_err(|_| format!("缺少组件 {rel}，请重新安装"))?;
-        if format!("{:x}", Sha256::digest(&bytes)) != expected {
-            return Err(format!("组件校验失败 {rel}，请重新安装"));
-        }
-    }
+    trace.mark("verify");
+    startup::verify(&dir, manifest)?;
+    trace.mark("verified");
     let token = secret()?;
     let viewer = secret()?;
     let job = unsafe {
@@ -119,6 +115,7 @@ fn start() -> Result<Server, String> {
             "--port",
             "0",
         ])
+        .env("PULSE_HOST_PROGRESS","1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -138,22 +135,9 @@ fn start() -> Result<Server, String> {
     writeln!(s.child.stdin.take().unwrap(), "{}\n{}", s.token, s.viewer)
         .map_err(|e| e.to_string())?;
     let out = s.child.stdout.take().unwrap();
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut buf = String::new();
-        let mut r = BufReader::new(out);
-        let _ = r.read_line(&mut buf);
-        let _ = tx.send(buf);
-        let _ = std::io::copy(&mut r, &mut std::io::sink());
-    });
-    let line = rx
-        .recv_timeout(Duration::from_secs(24))
-        .map_err(|_| "服务启动超时")?;
-    s.port = line
-        .trim()
-        .strip_prefix("PULSE ")
-        .and_then(|x| x.parse().ok())
-        .ok_or("本机数据服务启动失败，请检查数据目录权限")?;
+    trace.mark("spawned");
+    s.port = startup::ready(out,trace)?;
+    startup::await_health(s.port, trace)?;
     Ok(s)
 }
 fn origin(s: &Server) -> String {
@@ -247,11 +231,13 @@ fn fetch(s: &Server, kind: &str, sid:&str) -> Result<Vec<u8>, String> {
     let path = save_path(kind).ok_or("不支持的文件")?;
     if sid.len()>48 || !sid.bytes().all(|b|b.is_ascii_alphanumeric()){return Err("无效场次".into())}
     let path=if kind=="template"{path.to_string()}else{format!("{path}&sid={sid}")};
-    let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, s.port)).map_err(|_| "服务未连接")?;
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+    let addr=SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, s.port));
+    let mut stream = TcpStream::connect_timeout(&addr,Duration::from_secs(6)).map_err(|_| "服务未连接")?;
+    stream.set_read_timeout(Some(Duration::from_secs(30))).map_err(|_| "无法设置读取时限")?;
+    stream.set_write_timeout(Some(Duration::from_secs(6))).map_err(|_| "无法设置请求时限")?;
     write!(
         stream,
-        "GET {} HTTP/1.0\r\nHost: 127.0.0.1:{}\r\nX-Pulse: {}\r\nConnection: close\r\n\r\n",
+        "GET {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Pulse: {}\r\nConnection: close\r\n\r\n",
         path, s.port, s.token
     )
     .map_err(|_| "无法请求文件")?;
@@ -269,7 +255,8 @@ fn fetch(s: &Server, kind: &str, sid:&str) -> Result<Vec<u8>, String> {
         .lines()
         .find_map(|s| s.strip_prefix("Content-Length: "))
         .and_then(|s| s.parse::<usize>().ok());
-    if !hdr.starts_with("HTTP/1.0 200 ") || size != Some(bytes.len() - split - 4) {
+    if !(hdr.starts_with("HTTP/1.0 200 ") || hdr.starts_with("HTTP/1.1 200 "))
+        || size != Some(bytes.len() - split - 4) {
         return Err("文件生成未完成".into());
     }
     Ok(bytes.split_off(split + 4))
@@ -281,7 +268,7 @@ fn allowed(role: &str, cmd: &str) -> bool {
         || (cmd=="profilefile" && role=="settings")
         || (matches!(role,"boardprefs"|"manager"|"standalone") && cmd=="about")
         || ((role=="standalone"||role=="boardprefs") && matches!(cmd,"boardprefs"|"present"|"monitors"|"project"|"autorun"|"startup"|"state"|"min"|"max"|"close"|"drag"|"full"|"windowed"))
-        || (role=="manager" && matches!(cmd,"quitmanager"|"traystatus"|"state"|"min"|"max"|"close"|"drag"|"startcenter"))
+        || (role=="manager" && matches!(cmd,"savearchive"|"quitmanager"|"traystatus"|"state"|"min"|"max"|"close"|"drag"|"startcenter"|"centerprocess"))
         || (tool(role).is_some() && (matches!(cmd,"state"|"min"|"max"|"drag"|"close"|"discard"|"dirty"|"clean") ||
           role=="exporter" && save_path(cmd).is_some() || role=="importer" && cmd=="template"))
         || (role == "control" || role == "board")
@@ -301,6 +288,31 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
     }
     let ctx=context.as_deref().unwrap_or("{}");
     match cmd {
+        "savearchive"=>{
+            use base64::{engine::general_purpose::STANDARD, Engine};
+            const LIMIT: usize = 32 * 1024 * 1024;
+            if ctx.len() > 4 * LIMIT.div_ceil(3) {return Err("Archive is too large".into())}
+            let bytes = STANDARD.decode(ctx).map_err(|_|"Invalid archive encoding")?;
+            if bytes.len() > LIMIT || !bytes.starts_with(b"SQLite format 3\0"){
+                return Err("Invalid SQLite archive".into())
+            }
+            let dlg = rfd::FileDialog::new().set_parent(&window)
+                .add_filter("SQLite", &["sqlite"]).set_file_name("AIT-Pulse-session.sqlite");
+            let Some(path) = dlg.save_file() else {return Ok(String::new())};
+            if !path.extension().is_some_and(|x| x.eq_ignore_ascii_case("sqlite")){
+                return Err("Use a .sqlite file".into())
+            }
+            // Never replace a working database, even if selected in the native dialog.
+            let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&path)
+                .map_err(|_| "Choose a new, writable .sqlite file")?;
+            let result = file.write_all(&bytes).and_then(|_| file.sync_all());
+            drop(file);
+            if result.is_err(){
+                let _ = std::fs::remove_file(&path);
+                return Err("Could not write the archive".into())
+            }
+            return Ok("saved".into())
+        }
         "language"=>{
             if !matches!(ctx,"en"|"zh-CN"){return Err("Unsupported language".into())}
             let en=ctx=="en";
@@ -344,6 +356,13 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
             window.set_position(tauri::PhysicalPosition::new(m.position().x+4,m.position().y+4)).map_err(|e|e.to_string())?;
             window.maximize().map_err(|e|e.to_string())?;
         }
+        "centerprocess"=>{
+            let mut child=CENTER_CHILD.lock().map_err(|_|"中心进程状态无效")?;
+            return Ok(match child.as_mut(){
+                Some(proc) if proc.id()!=0 => if proc.try_wait().map_err(|e|e.to_string())?.is_none(){"alive"}else{"exited"},
+                _=>"unknown",
+            }.into());
+        }
         "startcenter"=>{
             // The user center belongs to the Windows logon session, not the GUI's lifetime job.
             let exe=std::env::current_exe().map_err(|e|e.to_string())?;
@@ -356,12 +375,16 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
                 let _=std::fs::rename(&output,data.join("center.log.1"));
             }
             let log=std::fs::OpenOptions::new().append(true).create(true).open(output).map_err(|e|e.to_string())?;
-            let mut server=Command::new(home.join("runtime/python.exe")).current_dir(home)
+            let mut child=CENTER_CHILD.lock().map_err(|_|"中心进程状态无效")?;
+            if let Some(proc)=child.as_mut(){
+                if proc.try_wait().map_err(|e| e.to_string())?.is_none(){return Ok("starting".into());}
+            }
+            let server=Command::new(home.join("runtime/python.exe")).current_dir(home)
                 .args(["-I","-B","-X","utf8","server.py","--center","--user-center"])
                 .stdin(Stdio::null()).stdout(Stdio::from(log.try_clone().map_err(|e|e.to_string())?))
                 .stderr(Stdio::from(log)).creation_flags(0x08000000)
                 .spawn().map_err(|e|e.to_string())?;
-            std::thread::spawn(move||{let _=server.wait();});
+            *child=Some(server);
         }
         "startup"|"autorun"=>{
             let mut args=std::process::Command::new(std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default()).join("System32/reg.exe"));
@@ -437,15 +460,25 @@ async fn pulse(window: WebviewWindow, action: String, context:Option<String>) ->
 }
 type Edits=std::sync::Mutex<std::collections::HashMap<String,bool>>;
 include!("tray.rs");
+static CENTER_CHILD: std::sync::Mutex<Option<Child>> = std::sync::Mutex::new(None);
 fn main() {
     if !unique() {
         return;
     }
-    let result=tauri::Builder::default().setup(|app|{
- let s=start().map_err(std::io::Error::other)?;
+    let mut trace=startup::Trace::new(product());
+    let s=match start(&mut trace) {
+        Ok(s)=>s,
+        Err(e)=>{
+            trace.mark("failed");
+            unsafe { MessageBoxW(null_mut(),wide(&e).as_ptr(),wide("AIT Pulse").as_ptr(),MB_ICONERROR); }
+            return;
+        }
+    };
+    let result=tauri::Builder::default().setup(move |app|{
  let base=origin(&s);app.manage(Edits::default());app.manage(Locales::default());
  app.add_capability(serde_json::json!({"identifier":"pulse-desktop","windows":["control","board","standalone","manager","boardprefs","settings","task","plan","period","importer","exporter","audit","guide","detail","position","about"],"remote":{"urls":[format!("{}/*",base)]},"permissions":["allow-pulse"]}).to_string())?;
  app.manage(s);if product()=="manager"{tray_setup(app.handle())?;}show(app.handle(),product(),"{}").map_err(std::io::Error::other)?;
+ trace.mark("window");
  Ok(())
  }).invoke_handler(tauri::generate_handler![pulse]).on_window_event(|w,ev|{
  if let tauri::WindowEvent::CloseRequested{api,..}=ev{
@@ -495,8 +528,8 @@ mod tests {
         assert!(!allowed("other", "max"));
         assert!(!allowed("board","task"));assert!(!allowed("task","backup"));
         assert!(allowed("exporter","result"));assert!(allowed("control","settings"));
-        assert!(allowed("manager","startcenter"));
-        for role in ["control","board","standalone","task","settings"]{assert!(!allowed(role,"startcenter"));}
+        assert!(allowed("manager","startcenter") && allowed("manager","centerprocess"));
+        for role in ["control","board","standalone","task","settings"]{assert!(!allowed(role,"startcenter") && !allowed(role,"centerprocess"));}
         assert!(!allowed("manager","elevate"));
     }
 }

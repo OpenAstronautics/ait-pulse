@@ -10,7 +10,7 @@ def start():
  global process,admin
  (root/'manager.json').unlink(missing_ok=True)
  process=subprocess.Popen([str(app/'runtime/python.exe'),'-I','-B','-X','utf8',str(app/'server.py'),'--center','--data',str(root)],creationflags=0x08000000)
- for _ in range(150):
+ for _ in range(max(150,int(os.getenv('PULSE_QA_STARTUP_MS','15000'))//100)):
   if process.poll()!=None:raise Exception('server died')
   if (root/'manager.json').exists():break
   time.sleep(.1)
@@ -99,4 +99,3 @@ def test():
 try:test()
 finally:
  if 'process' in globals() and process.poll()==None:process.terminate();process.wait()
-

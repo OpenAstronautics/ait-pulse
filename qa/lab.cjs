@@ -10,16 +10,53 @@ async function launch(kind='control',folder='app',index=0,env={}){
  let dir=path.join(root,'term'+index),cwd=path.resolve(folder),port=sampler.address().port;
  await new Promise(resolve=>sampler.close(resolve));
  fs.mkdirSync(dir,{recursive:true});const file={control:'AIT-Pulse',standalone:'AIT-Pulse-Board',manager:'AIT-Pulse-Server'}[kind]+'.exe';
+ const started=Date.now()
+ const deadline=Math.max(1000,Number(process.env.PULSE_QA_STARTUP_MS||360000))
+ const remaining=()=>Math.max(1,deadline-(Date.now()-started))
+ const trace=path.join(dir,'AIT-Pulse','Diagnostics','startup-'+kind+'.log')
+ function timings(){
+  const stages=fs.existsSync(trace)?fs.readFileSync(trace,'utf8').split(/\r?\n/).filter(x=>/^\d+ms [a-z ]+$/.test(x)).join(', '):'no stages'
+  console.log('startup',kind,stages,'elapsed',Date.now()-started,'ms')
+ }
  const child=spawn(path.join(cwd,file),[],{windowsHide:true,cwd,env:{...process.env,LOCALAPPDATA:dir,WEBVIEW2_USER_DATA_FOLDER:path.join(dir,'view'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port,...env}});
  console.log('start',file,child.pid,port);
  const base='http://127.0.0.1:'+port;
- try{await until(async()=>{if(child.exitCode!==null)throw Error('early exit '+child.exitCode);try{const r=await fetch(base+'/json/list');return (await r.json()).some(x=>x.url.endsWith('/'+kind))}catch{}},Number(process.env.PULSE_QA_STARTUP_MS||42000))}
- catch(e){child.kill();throw e}
- const browser=await chromium.connectOverCDP(base,{timeout:10000}),context=browser.contexts()[0];
- function bind(p){p.setDefaultTimeout(13500);p.on('pageerror',e=>{console.log('ERROR',e.message);errors.push(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice(0,130))});p.on('dialog',d=>d.accept())}
+ let browser,context
+ try{
+  await until(async()=>{
+   if(child.exitCode!==null)throw Error('early exit '+child.exitCode)
+   try{
+    const r=await fetch(base+'/json/list',{signal:AbortSignal.timeout(Math.min(4000,remaining()))})
+    return (await r.json()).some(x=>x.url.endsWith('/'+kind))
+   }catch{}
+  },remaining())
+  // Keep the deadline for startup separate from the recovery SLA. A WebView
+  // target can appear just before its browser debugging socket starts accepting.
+  browser=await until(async()=>{
+   if(child.exitCode!==null)throw Error('exit during WebView attachment');
+   try{
+    const r=await fetch(base+'/json/version',{signal:AbortSignal.timeout(Math.min(8000,remaining()))});
+    const endpoint=(await r.json()).webSocketDebuggerUrl;
+    if(!endpoint||new URL(endpoint).host!=='127.0.0.1:'+port)return null;
+    return await chromium.connectOverCDP(endpoint,{timeout:Math.min(30000,remaining())});
+   }catch(e){console.log('Test attachment retry',e.name);return null}
+  },remaining())
+  context=browser.contexts()[0]
+ }catch(e){timings();child.kill();throw e}
+ function bind(p){p.setDefaultTimeout(Number(process.env.PULSE_QA_INTERACTION_MS||13500));p.on('pageerror',e=>{console.log('ERROR',e.message);errors.push(e.message)});p.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice(0,130))});p.on('dialog',d=>d.accept())}
  context.on('page',bind);context.pages().forEach(bind);
- async function get(role){return await until(()=>context.pages().find(p=>p.url().endsWith('/'+role)&&!p.isClosed()),24000)}
- const page=await get(kind);
+ async function get(role){
+  const start=Date.now();
+  const p=await until(()=>context.pages().find(page=>page.url().endsWith('/'+role)&&!page.isClosed()),Math.max(24000,Number(process.env.PULSE_QA_TOOL_MS||24000)));
+  console.log('Tool target',role,Date.now()-start,'ms');
+  return p
+ }
+ let page
+ try{
+  page=await until(()=>context.pages().find(p=>p.url().endsWith('/'+kind)&&!p.isClosed()),remaining())
+  await page.waitForLoadState('domcontentloaded',{timeout:remaining()})
+  timings()
+ }catch(e){timings();child.kill();await browser.close().catch(()=>{});throw e}
  async function stop(){
   try{if(kind==='manager')await page.evaluate(()=>platform.run('quitmanager'));else await page.locator('[data-win="close"]').click({timeout:1800})}catch{await page.evaluate(()=>platform.run('close')).catch(()=>{})}
   await until(()=>child.exitCode!==null,12000).catch(()=>{child.kill();errors.push('forced exit')});await browser.close().catch(()=>{});console.log('exit',child.exitCode);await sleep(340)

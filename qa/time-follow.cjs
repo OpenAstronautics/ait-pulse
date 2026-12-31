@@ -25,33 +25,33 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await pg.bringToFront();
    const r=await pg.evaluate(()=>{
     // Exercise the live clock independently of the reproducible demo snapshot.
-    const saved=clockOffset,sample=state.plan.sample;state.plan.sample=false;
+    const saved=PulseTime.now,sample=state.plan.sample;let simulated;PulseTime.now=()=>simulated;state.plan.sample=false;
     try{
-     clockOffset=Date.parse(state.plan.day+'T14:00:15+08:00')-Date.now();
+     simulated=Date.parse(state.plan.day+'T14:00:15+08:00');
      PulseView.set({timeMode:'relative',beforeMinutes:480,afterMinutes:240,spanMinutes:180,linked:true});
      const list=()=>[zoomMin,zoomMax,...PulseView.overview()];
-     const first=list();clockOffset+=600000;PulseView.tick();const second=list();
-     $('pv-prev').click();const paused=list();clockOffset+=3600000;PulseView.tick();const later=list();
+     const first=list();simulated+=600000;PulseView.tick();const second=list();
+     $('pv-prev').click();const paused=list();simulated+=3600000;PulseView.tick();const later=list();
      $('pv-now').click();const resumed=list();
      PulseView.set({linked:false,pastMinutes:60,spanMinutes:150});const independent=list();
      return {first,second,paused,later,resumed,independent}
-    }finally{state.plan.sample=sample;clockOffset=saved;PulseView.tick()}
+    }finally{state.plan.sample=sample;PulseTime.now=saved;PulseView.tick()}
    });
    assert.deepEqual(r.first,[721,901,361,1081]);assert.deepEqual(r.second,[731,911,371,1091]);
    assert.deepEqual(r.paused,[671,851,371,1091]);assert.deepEqual(r.later,r.paused);
    assert.deepEqual(r.resumed,[791,971,431,1151]);assert.deepEqual(r.independent,[851,1001,431,1151]);
    const boundaries=await pg.evaluate(()=>{
     // Exercise the live clock independently of the reproducible demo snapshot.
-    const saved=clockOffset,sample=state.plan.sample;state.plan.sample=false;
+    const saved=PulseTime.now,sample=state.plan.sample;let simulated;PulseTime.now=()=>simulated;state.plan.sample=false;
     try{
      const day=Date.parse(state.plan.day+'T00:00:00+08:00');
-     const at=minutes=>{clockOffset=day+60000*minutes+15000-Date.now();PulseView.tick();return [zoomMin,zoomMax,...PulseView.overview()]};
+     const at=minutes=>{simulated=day+60000*minutes+15000;PulseView.tick();return [zoomMin,zoomMax,...PulseView.overview()]};
      PulseView.set({timeMode:'relative',beforeMinutes:480,afterMinutes:240,spanMinutes:180,linked:true});
      const early=at(14),late=at(1424),away=at(1500);
      PulseView.set({timeMode:'auto'});const fit=[zoomMin,zoomMax,...PulseView.overview()];
      PulseView.set({timeMode:'past',hours:3,overviewHours:12});const legacy=at(799);
      return {early,late,away,fit,legacy}
-    }finally{state.plan.sample=sample;clockOffset=saved;PulseView.tick()}
+    }finally{state.plan.sample=sample;PulseTime.now=saved;PulseView.tick()}
    });
    assert.deepEqual(boundaries.early,[-105,75,-465,255]);assert.deepEqual(boundaries.late,[1305,1485,945,1665]);
    assert.deepEqual(boundaries.away,boundaries.fit);assert.deepEqual(boundaries.legacy,[620,800,80,800]);

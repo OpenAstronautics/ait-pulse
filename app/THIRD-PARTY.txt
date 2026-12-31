@@ -1,4 +1,4 @@
-AIT Pulse 0.5.8 — offline distribution
+AIT Pulse — offline distribution
 
 CPython 3.11.15 for Windows x64 and bundled standard-library components
   See runtime\LICENSE.txt. Provision from official python.org Windows x64 embeddable/standard CPython 3.11+ builds.
@@ -88,3 +88,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+Server discovery components (unmodified, separate Python packages):
+  zeroconf 0.148.0, LGPL-2.1-or-later, https://github.com/python-zeroconf/python-zeroconf
+  See zeroconf-0.148.0.dist-info/licenses/COPYING and the source archive under ThirdParty.
+  ifaddr 0.2.0, MIT, https://github.com/ifaddr/ifaddr
+  See ifaddr-0.2.0.dist-info/LICENSE.txt and the source archive under ThirdParty.
+  Use the supplied source and rebuild the payload to replace a component.

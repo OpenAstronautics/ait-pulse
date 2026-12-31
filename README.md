@@ -5,23 +5,39 @@
 
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-## Status
+## 0.7.2 · Unreleased
 
-Source version **v0.5.8** (`Apache-2.0`), part of [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). Three desktop roles — **AIT Pulse** (Control console), **AIT Pulse Server** (Sync server & manager), and **AIT Pulse Board** (Read-only display) — share version `0.5.7`.
+AIT Pulse is part of the [AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection). This is the source for Control, Server and Board. **0.7.2 has no release tag or published installer.** See the [changelog](CHANGELOG.md) and [deployment guide](deploy/README.md) (Chinese).
 
-> **Verification boundary:** Source builds, unit/API/concurrency tests, synthetic demo workflows, and isolated user-session Control / Server / Board coordination are verified on Windows 10/11 x64. Windows SCM system-service installation (`PulseService.cs`) and code-signed enterprise deployment require separate administrator/environment qualification.
+## Choose a workspace
 
-## Changes in 0.5.8
+| Where you work | How to start |
+| --- | --- |
+| One Windows PC | Open Control (`AIT-Pulse`) with its local workspace. Load the synthetic rehearsal or import a four-column Excel plan. Open the built-in lobby on a second display. |
+| A shared test | Start one Windows user center, Windows service or Linux container. In Server, verify the HTTPS address and fingerprint. Issue a separate one-time code for each Lead, Operator or Viewer. On a native client, verify the fingerprint before pairing. |
+| A browser | Use the center's trusted HTTPS address with `/control` for controllers or `/board` for viewers. Sign out when finished. The optional `/hall` projection requires no code once explicitly enabled. |
 
-Edit scheduling, program state, highlighting, warnings and interference in one task window. New centers save both sections as one revision with a single undo. With an older center, save one section at a time. Browser boards use a session-only viewer reference and may need to pair again. Compatible remote APIs require public HTTPS destinations. Use the LAN preset for private IPv4 deployments.
+The Lead publishes the live plan. Operators edit within their permissions. Board is read-only and keeps its own view, time range and display settings. The restricted hall exposes counts, dates, numbers, status and timing to anyone who can reach it. Review any optional aliases before enabling them.
 
-## Changes in 0.5.7
+One center owns the live data. Never share a writable data directory between centers. A disconnected client stops remote writes and retains the selected source. Local workspaces do not merge automatically. IP, mDNS, enterprise DNS and router DNS can be combined. Verify the listener, firewall, name resolution and certificate coverage separately. The parallel launcher and example Compose port binding default to loopback.
 
-Program state, interference warnings, library selection, display preferences, language and confirmations use a shared dialog layout. Controls stack in narrow windows. Only the body scrolls, keeping the actions available. Interference targets appear when you select specific teams.
+## Run and review a test
 
-This version includes independent display settings, a workload overview with configurable hours before and after now, a resizable window that pauses tracking on manual navigation, automatic edge scrolling during task edits, a left-to-right activity sweep, user center readiness checks, seven task statuses, sequence events, project libraries, a tabbed sidebar with searchable tools and independent conversations, language settings and a read-only MCP adapter. See [field workflows and compatibility](docs/field-contract.md). This source tag does not include Windows installers.
+1. Prepare a draft. Edit task times, parallel groups, execution state, warnings and interference. Reuse an `.aitprofile` roster or an `.aitseq` sequence. Use the workload overview to explore the schedule. Choose **Locate now** to resume tracking after manual navigation.
+2. Start the test as Lead. Server records the session in `sessions/<id>.sqlite` and indexes it in `catalog.sqlite`. A draft alone does not create an executed session. Pause and resume as needed. Resolve running work before finishing normally, or record the reason for aborting.
+3. Review an ended session without replacing the live display. Export an individual session for review or import a compatible Pulse archive up to 32 MiB. Imports stay read-only under `imported/`. Archives may contain task names, teams and notes. Access credentials are stored separately.
 
-### Model connections and task activity
+Each terminal follows its system time zone by default. Task entry accepts UTC or the selected display zone. Exchange keeps the UTC+08:00 plan basis. The center can monitor or apply NTP offsets inside Pulse without changing the OS clock. See [time settings](docs/site-time.md).
+
+### Backups and missing receipts
+
+Automatic backups capture a consistent revision while reads and writes continue. If the backup captured R1 and live activity reached R6, restoring that backup returns R1. Later revisions require a later backup. Validation precedes replacement and retention. Manual backups and restore remain exclusive. Wait for automatic backup to finish before restoring, deleting or clearing archives.
+
+If a save receipt is missing, check the latest plan and revision first. An unchanged retry in the same window, connection and session reuses the original request. Reconnecting does not resend the edit automatically. After a reload, a source change or a new pairing, verify the result before submitting again.
+
+For migration, stop the center and preserve its full protected directory, including configuration, credentials, certificates and recycle data. A session export or application backup alone cannot migrate the whole server. Test restoration in isolation. See [online backup](docs/online-backup-072.md) and [startup recovery](docs/recovery-071.md) (Chinese).
+
+## Model connections and task activity
 
 Open a side chat from the Control sidebar. Local queries can summarize the current workload, selected tasks and interference without a model. For inference, select a provider and enter its connection details. No credentials are bundled.
 
@@ -30,7 +46,7 @@ Open a side chat from the Control sidebar. Local queries can summarize the curre
 | DeepSeek LAN | Enter the private IPv4 or loopback base URL and the model identifier configured by your administrator. The server must expose OpenAI-compatible Chat Completions. Prefer HTTPS. Plain HTTP exposes the entire exchange, including any key, on the network. |
 | DeepSeek API | Supply a DeepSeek key and an available model. The destination is fixed to [DeepSeek Chat Completions](https://api-docs.deepseek.com/). |
 | OpenAI GPT | Supply an OpenAI API key and an available GPT model. Pulse uses the [Responses API](https://developers.openai.com/api/docs/guides/text) with `store: false`. API billing is separate from ChatGPT subscriptions. |
-| Compatible | Enter an HTTPS base or full chat completions URL. Loopback also accepts HTTP. |
+| Compatible | Use a public HTTPS base or Chat Completions endpoint. Loopback also accepts HTTP. Choose DeepSeek LAN for a private IPv4 server. |
 
 LAN and compatible connections default to `/v1/chat/completions`. The standard paths are listed in [the field contract](docs/field-contract.md). To allow an additional deployment, set `AIT_PULSE_MODEL_PATH` to its exact path (for example `/lab/v2/chat/completions`) on the Control host before starting Pulse.
 
@@ -38,58 +54,36 @@ Sending to a model includes your question and recent conversation on that connec
 
 A cyan sweep indicates active execution. Amber pulses indicate that the program has finished and the experiment awaits confirmation. Both keep the running task color and time span. With reduced motion, colored borders distinguish the two states.
 
-## What it does
+## Check the source
 
-- **Control console (`AIT-Pulse`)**: Import 4-column `.xlsx` plans, edit task durations/intervals/parallel groups, manage reusable `.aitprofile` scene rosters and `.aitseq` sequences, track seven scheduling and execution states with undo/redo, and explore the built-in 16-task synthetic light show rehearsal at 12:30 with two interference scopes.
-- **Sync server (`AIT-Pulse-Server`)**: Local HTTPS/TLS synchronization hub with pairing codes, certificate fingerprint pinning, Lead/Operator/Viewer roles, live revision fan-out, and JSON/SQLite backup & restore.
-- **Read-only board (`AIT-Pulse-Board`)**: Fullscreen or multi-monitor display client with enforced read-only permissions at both native IPC and API layers.
-
-## What it does not do
-
-- The default workflow stays local. An explicitly configured assistant model receives a question and an optional user-approved session summary.
-- Does not grant write authority to Board/Viewer clients.
-- Does not bundle third-party Python or Microsoft Visual C++ runtimes inside Git history (provisioned cleanly at build time per `app/THIRD-PARTY.txt`).
-
-## Build from source (Windows x64)
-
-Prerequisites: PowerShell 7+, Git, Node.js 22.12+, Rust 1.85+ (MSVC toolchain), Python 3.11+ (with `openpyxl`, `defusedxml`; plus `cryptography` for Server), .NET Framework 4.x `csc.exe` (for optional SCM worker), and NSIS 3.x (for optional installers).
-
-1. **Build shared packages (`@ait/ait-ui@0.3.0` and `@ait/ait-sdk@0.3.0`)**:
+Use Python 3.11 and Node.js 24 from the repository root. The first command needs no packaged runtime, GUI or npm installation. The Windows loopback tests also need certificate dependencies in an isolated Python environment.
 
 ```powershell
-# Build from pinned GitHub tags with LF checkouts and verify both archives
-./bootstrap.ps1
-
-# Import prebuilt archives. Add -Offline when the npm cache is complete.
-./bootstrap.ps1 -VendorDir <path-to-shared-tarballs>
-
-# Or build directly from clean pinned checkouts of ait-ui and ait-sdk:
-./bootstrap.ps1 -SharedRoot <parent-dir-of-ait-ui-and-ait-sdk>
+python -B qa/source-checks.py
+python -m pip install --only-binary=:all: cryptography==51.0.1 cffi==2.1.1 pycparser==3.12
+python -B qa/source-checks.py --tls-only
 ```
 
-2. **Build shared frontend bundle and run deterministic tests**:
+[Pulse CI](.github/workflows/ci.yml) runs source regressions on Linux and Windows and adds TLS checks on Windows. GitHub manages CodeQL separately. These checks cover synthetic scenarios. Qualify the actual network, certificates, Windows service installation and signed packages separately.
+
+## Build and deploy
+
+For Windows x64, use PowerShell, Git, Node.js with npm, Python 3.11, Rust with MSVC and the Windows SDK, the .NET Framework x64 C# compiler and WebView2. Bootstrap verifies the shared package archives against [libraries.json](libraries.json). It can also use `-VendorDir` for prebuilt tarballs or `-SharedRoot` for clean pinned LF checkouts. Add `-Offline` for a populated local cache.
 
 ```powershell
+./bootstrap.ps1
 node bundle.mjs
 node --test qa/exchange.test.mjs
-cargo test --manifest-path host/Cargo.toml --locked
 ```
 
-3. **Provision app-local Python runtime (`app/runtime` and `app/server-extra`)** from official python.org Windows x64 distributions and PyPI (`openpyxl==3.1.5`, `defusedxml==0.7.1`, and `cryptography` for Server), then run `./build.ps1 -RunTests` to build the three Windows desktop binaries.
+Provision an app-local Windows x64 Python runtime under `app/runtime` with openpyxl 3.1.5, et_xmlfile 2.0.0 and defusedxml 0.7.1. Put the Server certificate and discovery packages in `app/server-extra`. Follow the [component inventory](app/THIRD-PARTY.txt) and [discovery pins](deploy/requirements-win-discovery.txt). Run `./build.ps1 -RunTests` to build the desktop binaries and run the Rust tests. The runtimes and binary payloads are excluded from Git.
 
-## Dependencies
+For the Linux amd64 center, follow the [image build instructions](deploy/README.md#源码构建) and use a persistent volume per center with [Compose](deploy/compose.yaml). Retain the existing project and volume names on upgrades.
 
-- `@ait/ait-ui` `0.3.0` ([OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui), Apache-2.0)
-- `@ait/ait-sdk` `0.3.0` ([OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk), Apache-2.0)
-- Shared Evergreen WebView2 runtime on Windows 10/11 x64
-- Third-party component licenses: [app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
+## Project references
 
-## Architecture & docs
+- [Architecture](ARCHITECTURE.md) · [AIT Meridian](docs/AIT-MERIDIAN.md) · [Windows user mode](user/USER-MODE.md)
+- [Field workflows and compatibility](docs/field-contract.md) · [ait-ui 0.3.0](https://github.com/OpenAstronautics/ait-ui) · [ait-sdk 0.3.0](https://github.com/OpenAstronautics/ait-sdk)
+- [Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [Third-party licenses](app/THIRD-PARTY.txt)
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) (AIT-4L v0.3.0 pinned at `dc5ba6feebb8`)
-- [docs/AIT-MERIDIAN.md](docs/AIT-MERIDIAN.md)
-- [user/USER-MODE.md](user/USER-MODE.md)
-
-## License and data
-
-Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE). All built-in demo plans (`app/samples/demo.*`), templates, and QA fixtures are 100% synthetic.
+The built-in demonstration, templates and QA fixtures use synthetic data.

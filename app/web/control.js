@@ -25,7 +25,7 @@ $('filter').innerHTML=opt('','全部状态')+labels.map((l,n)=>opt(n,l)).join(''
 $('chartMode').onchange=()=>PulseView.set({layout:$('chartMode').value});
 $('sortMode').onchange=()=>PulseView.set({sort:$('sortMode').value});
 $('filter').onchange=$('unit').onchange=$('zoom').onchange=chart;$('search').oninput=chart;
-$('open').onclick=()=>{if(platform.desktop){platform.run('board');return}const b=window.open('/board','pulse_board_'+state.run,'popup,width=1330,height=825');if(!b)note('弹窗被阻止。请复制大屏控制中的地址，在新窗口打开。');else b.focus()};
+$('open').onclick=()=>{if(platform.desktop){platform.run('board');return}const b=window.open(platform.web?'/board?from=control':'/board','pulse_board_'+state.run,'popup,width=1330,height=825');if(!b)note('弹窗被阻止。请复制大屏控制中的地址，在新窗口打开。');else b.focus()};
 $('meta').onclick=()=>{
  const p=state.plan;
  modal('计划信息','<label>套用场景配置<select id="combo"></select></label>'+field('ititle','大厅标题',p.title)+
@@ -35,36 +35,44 @@ $('meta').onclick=()=>{
  })
  attachPresets(true,{model:'imodel',stage:'istage',place:'iplace',serial:'inumber'})
 };
-function clockDialog(){
- modal('校准器时与器上累计时间','<p>北京时间按 UTC+8 显示，不受系统时区影响。两个计时器独立运行，可手动校准、暂停和继续。关闭程序后仍按设定计时。</p>'+['device','elapsed'].map((id,k)=>{
+function clockDialog(slot){
+ const html='<p>两个计时器独立运行，可手动校准、暂停和继续。关闭程序后仍按设定计时。</p>'+['device','elapsed'].map((id,k)=>{
   const c=state.clocks[id],seconds=clockSeconds(c);
   const total=k&&state.prefs.hours!==false
   return '<div class="clockset" ><h3>'+(k?'器上累计时间':'器时')+'　'+esc($(id).textContent)+'</h3><div class="flex">'+
    (total?'<input type="hidden" id="elapsedDay" value="0">':k?field(id+'Day','累计天数',Math.floor(seconds/86400),'number','min="0" max="1157407"'):field(id+'Day','器上日期（可空）',c&&(c.dated??(c.value>=86400))?new Date(seconds*1000).toISOString().slice(0,10):'','date'))+
    (total?field(id+'Val','总小时 : 分 : 秒',AIT.formatDuration(seconds),'text','placeholder="1234:56:07"'):field(id+'Val','时 : 分 : 秒',hms(seconds),'time','step="1"'))+'</div><div class="flex"><button class="main" data-clock="'+id+'" data-do="start">校准并运行</button><button data-clock="'+id+'" data-do="set">设置并暂停</button><button data-clock="'+id+'" data-do="toggle" '+(!c?'disabled':'')+'>'+(c&&c.running?'暂停':'继续')+'</button><button class="danger bare" data-do="reset" data-clock="'+id+'">清除</button></div></div>'
- }).join(''),null);
- for(const button of $('body').querySelectorAll('[data-clock]'))button.onclick=async()=>{
+ }).join('');
+ if(slot){
+  slot.oninput=e=>{const row=e.target.closest('.clockset');if(row)row.dataset.dirty='true'};
+  slot.innerHTML=html+'<div class="clockError" role="alert"></div>';
+  formRev=state.rev
+ }else modal('校准器时与器上累计时间',html,null);
+ const errors=slot?slot.querySelector('.clockError'):document.getElementById('err');
+ for(const button of (slot||$('body')).querySelectorAll('[data-clock]'))button.onclick=async()=>{
   const k=button.dataset.clock,op=button.dataset.do,old=state.clocks[k],val=text(k+'Val'),day=text(k+'Day');
   let data={key:k,running:op==='start'};
   if(op==='toggle')data.running=!old.running;
   else if(op==='reset'){if(!await I18n.confirm('清除此计时器？'))return;data.clear=true}
   else{
-   if(!val){$('err').textContent='请填写有效的时分秒';return}
+   if(!val){errors.textContent='请填写有效的时分秒';return}
    if(k==='elapsed'&&$('elapsedVal').type==='text'){
-    try{data.value=AIT.parseDuration(val,99999999999);data.dated=false}catch{$('err').textContent='总小时请输入 1234:56:07 格式，分钟、秒为 00–59';return}
+    try{data.value=AIT.parseDuration(val,99999999999);data.dated=false}catch{errors.textContent='总小时请输入 1234:56:07 格式，分钟、秒为 00–59';return}
    }else{
    const parts=val.split(':').map(Number);
    const days=k==='elapsed'?Number(day):(day?Date.parse(day+'T00:00:00Z')/86400000:0);
-   if(!Number.isInteger(days)||days<0||days>1157407){$('err').textContent='请输入非负天数，器上日期可填 1970 年以后的日期';return}
+   if(!Number.isInteger(days)||days<0||days>1157407){errors.textContent='请输入非负天数，器上日期可填 1970 年以后的日期';return}
    data.dated=k==='device'&&!!day;
    data.value=days*86400+parts[0]*3600+parts[1]*60+(parts[2]||0)
    }
   }
-  if(await send('clock',data,formRev)){formRev=state.rev;clocks();$('err').textContent='';button.closest('.clockset').querySelector('h3').textContent=(k==='device'?'器时':'器上累计时间')+'　'+$(k).textContent;
+  if(await send('clock',data,formRev)){formRev=state.rev;clocks();errors.textContent='';button.closest('.clockset').querySelector('h3').textContent=(k==='device'?'器时':'器上累计时间')+'　'+$(k).textContent;
+   delete button.closest('.clockset').dataset.dirty;
+   if(slot&&!slot.querySelector('[data-dirty]')&&!document.querySelector('.timeConfig form[data-dirty]'))toolClean();
    const toggle=button.closest('.clockset').querySelector('[data-do="toggle"]');toggle.disabled=!state.clocks[k];toggle.textContent=state.clocks[k]?.running?'暂停':'继续';note('已保存校时 R'+state.rev)}
  }
 }
-$('clockEdit').onclick=clockDialog;
+$('clockEdit').onclick=()=>clockDialog();
 $('logBtn').onclick=()=>modal('变更记录',state.log.map(x=>'<div class="log"><small>R'+x.rev+'　'+esc(x.at)+'</small>'+esc(x.text)+'</div>').join('')||'<p>还没有变更。</p>',null);
 $('undo').onclick=()=>{send('undo')};
 $('viewBtn').onclick=()=>settingsPage('screen');
@@ -77,7 +85,7 @@ function edit(t=null,at=null){
  const sid=state.sid,run=state.run,combined=state.contract?.capabilities?.includes('task-edit-v2');
  const extended=combined||original&&state.contract?.capabilities?.includes('sequence-state');
  const fields=extended?PulseTools.taskFields(t,!original):null;
- let changes,initial;
+ let changes,initial,entry;
  function pane(name){
   if(!fields)return;
   $('taskEditor').dataset.active=name;
@@ -87,7 +95,7 @@ function edit(t=null,at=null){
   const selected=[...new Set([...Array.from($('teams').querySelectorAll('.chosen'),b=>b.dataset.team),...teams(text('extraTeams'))])];
   const team=selected.length===names.length&&selected.every(s=>names.includes(s))?t.team:selected.join('、');
   return {id:t.id,name:text('taskName'),short:text('shortName'),note:text('taskNote'),team,
-   start:readTime(text('start')),minutes:text('minutes')?Number(text('minutes')):null}
+   start:entry.read(),minutes:text('minutes')?Number(text('minutes')):null}
  }
  modal(original?'编辑工作内容':'新增工作内容',
   '<div id="taskEditor" data-active="plan" class="'+(fields?'has-fields':'')+'">'+
@@ -96,16 +104,17 @@ function edit(t=null,at=null){
   (shared?'<div class="note">本项与另 '+(g.length-1)+' 项共享时段。开始、时长、参加单位与备注按整组修改，名称和状态独立。</div>':'')+
   '<label>测试内容（可含原任务编号）<textarea id="taskName" rows="2" maxlength="2000">'+esc(t.name)+'</textarea></label>'+
   field('shortName','大厅简称（留空显示原工作内容）',t.short,'text','maxlength="180"')+
-  '<div class="flex">'+field('start','计划开始',hh(at??t.start).replace('待排时',''),'time',frozen?'disabled':'')+field('minutes','时长（分钟）',t.minutes??'','number','min="1" max="1440" '+(frozen?'disabled':''))+'<label>计划结束<input id="end" readonly></label></div>'+
+  PulseEntry.placeholder+
   (frozen?'<p>已锁定时段，请先核实并解锁。</p>':'')+
   '<b>参加单位</b>　<span class="muted">'+(all.length?'可多选分系统':'未设置名单，可在「场景配置」中添加')+'</span><div id="teams">'+all.map(x=>'<button class="'+(names.includes(x)?'chosen':'')+'" data-team="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'+
   field('extraTeams','临时参加单位','','text','maxlength="500" placeholder="可用顿号分隔，仅加入本任务"')+
   '<label>备注（按原计划保留，指挥端可见）<textarea id="taskNote" rows="2">'+esc(t.note)+'</textarea></label>'+
-  (original?'<div class="flex"><button id="setLock">'+(t.locked?'解锁时段':'锁定时段')+'</button><button id="focusBoard">大屏定位</button>'+(shared?'<button id="detach">拆为独立时段</button>':'')+'<span class="spacer"></span><button class="danger bare" id="del">删除</button></div><p>实际开始 '+esc(t.actual||'—')+'　实际完成 '+esc(t.done||'—')+'</p>':'')+
+  (original?'<div class="flex"><button id="setLock">'+(t.locked?'解锁时段':'锁定时段')+'</button><button id="focusBoard">大屏定位</button>'+(shared?'<button id="detach">拆为独立时段</button>':'')+'<span class="spacer"></span><button class="danger bare" id="del">删除</button></div><p>UTC+08:00 · 实际开始 '+esc(t.actual||'—')+'　实际完成 '+esc(t.done||'—')+'</p>':'')+
   '</section>'+(fields?'<section id="taskProgram"><h3>程序状态、干涉与警告</h3>'+fields.html+'</section>':'')+'</div></div>',
   async()=>{
    if(sid!==state.sid||run!==state.run)throw Error('任务已更新，请关闭后重新打开。');
-   const data=basic();
+   let data;
+   try{data=basic()}catch(e){pane('plan');throw e}
    function invalid(id,message){pane('plan');$(id).focus();throw Error(message)}
    if(!data.name)invalid('taskName','请输入工作内容');
    if(data.start!==null&&data.minutes===null)invalid('minutes','指定开始时也请给出时长');
@@ -127,10 +136,9 @@ function edit(t=null,at=null){
   for(const b of $('taskSections').querySelectorAll('button'))b.onclick=()=>{pane(b.dataset.section);$('err').textContent='';$('body').scrollTop=0};
   $('taskEditor').addEventListener('focusin',e=>{if(e.target.closest('#taskPlan,#taskProgram'))pane(e.target.closest('#taskPlan')?'plan':'program')})
  }
+ entry=PulseEntry.mount('start',at??t.start,{frozen,duration:{value:t.minutes}});
  initial=JSON.stringify(basic());
  $('teams').onclick=e=>{if(e.target.tagName==='BUTTON')e.target.classList.toggle('chosen')};
- const calc=()=>{$('end').value=text('start')&&text('minutes')?hh(readTime(text('start'))+Number(text('minutes'))):'待排时'};
- $('start').oninput=$('minutes').oninput=calc;calc();
  if(!original){const button=document.createElement('button');button.textContent='从项目库快速添加…';button.onclick=()=>PulseTools.openLibrary();$('taskPlan').querySelector('h3').after(button);$('taskName').focus();return}
  const single=async(op,params)=>{
   if(op!=='delete'&&typeof switchable==='function'&&!await switchable())return;
@@ -142,13 +150,15 @@ function edit(t=null,at=null){
 }
 $('add').onclick=()=>edit();
 $('arrange').onclick=()=>{
- modal('为待排任务指定起点','<p>只处理备注中明确写有串行或并行、已知时长且尚未安排的任务。已排时段保持不变。共享时段只排一次。</p>'+field('base','当日计划起点','08:30','time')+
+ let entry;
+ modal('为待排任务指定起点','<p>只处理备注中明确写有串行或并行、已知时长且尚未安排的任务。已排时段保持不变。共享时段只排一次。</p>'+PulseEntry.placeholder+
  '<label><input type="checkbox" id="parallel"> 所有待排的并行项均从该起点开始</label><p>串行项按行序接在已读时段的最晚结束之后。此选项不判断分系统冲突，仍需指挥员在图上复核。</p><div id="suggest" class="note"></div>',
- ()=>send('arrange',{start:readTime(text('base')),parallel:$('parallel').checked},formRev),'确认排入');
+ ()=>send('arrange',{start:entry.read(),parallel:$('parallel').checked},formRev),'确认排入');
+ entry=PulseEntry.mount('base',510,{required:true});
  const show=()=>{const g=groups().filter(t=>!timed(t)&&t.start==null&&t.minutes&&!t.entries.some(protectedItem));$('suggest').textContent='符合条件的串行时段 '+g.filter(t=>t.note.includes('串行')).length+' 个，勾选后同时排入的并行时段 '+g.filter(t=>t.note.includes('并行')).length+' 个。'};
  show()
 };
-async function mark(t,st){if(t&&state.kind==='live'&&t.status!==st&&!await send('status',{id:t.id,status:st}))chart()}
+async function mark(t,st){if(t&&state.kind==='live'&&PulseLifecycle.editable(state)&&t.status!==st&&!await send('status',{id:t.id,status:st}))chart()}
 function getRow(el){return rowList[Number(el.closest('[data-row]')?.dataset.row)]}
 function toggle(t){if(opened.has(t.group))opened.delete(t.group);else opened.add(t.group);chart()}
 let suppressUntil=0;

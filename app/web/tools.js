@@ -121,7 +121,7 @@ async function switchable(){if(!dirty)return true;if(!await I18n.confirm('放弃
 function newDay(d){
  const p=state.plan,copyMode=d.copy;
  modal('新建测试日', '<p>'+(copyMode?'从 '+esc(planLabel(p))+' 复制任务。清空状态、实际起止与校时，请重新核对位置。':'先建草稿，核对完工作内容再设为现场。')+'</p>'+
- '<label>场景配置<select id="combo"></select></label>'+field('newDate','测试日期',dated(beijing()),'date')+field('newModel','型号',copyMode?p.model:state.prefs.defaultModel)+field('newLocation','航天器所在位置','','text','list="locations"')+places()+'<div class="flex">'+field('phase','测试阶段',copyMode?p.stage:'')+field('serial','期号 / 器号',copyMode?p.serial:'')+'</div>'+formExtras(copyMode?p:{workspaceName:p.workspaceName}),
+ '<label>场景配置<select id="combo"></select></label>'+field('newDate','测试日期 (UTC+08:00)',dated(beijing()),'date')+field('newModel','型号',copyMode?p.model:state.prefs.defaultModel)+field('newLocation','航天器所在位置','','text','list="locations"')+places()+'<div class="flex">'+field('phase','测试阶段',copyMode?p.stage:'')+field('serial','期号 / 器号',copyMode?p.serial:'')+'</div>'+formExtras(copyMode?p:{workspaceName:p.workspaceName}),
  async()=>{
   if(!text('newDate'))throw Error('请填写测试日期');
   if(!await send('new',{copy:!!copyMode,workspaceName:text('newSpace'),shift:text('newShift'),defaultTeam:text('newTeam'),teamOptions:teams(text('newTeamOptions')).join('、'),day:text('newDate'),model:text('newModel'),place:text('newLocation'),stage:text('phase'),serial:text('serial')},formRev))return false;
@@ -131,14 +131,16 @@ function newDay(d){
 function schedule(opts){
  const rows=opts.ids.map(task);if(!rows.length||rows.includes(undefined))return note('任务已失效，请重新选择');
  const waiting=rows.filter(t=>t.start==null),missing=rows.filter(t=>!t.minutes),starts=rows.filter(t=>t.start!=null).map(t=>t.start);
- modal('排入时段 · '+rows.length+' 项','<p>已排任务按最早开始时间整体平移，保留间隔。待排任务按下方方式安排。共享时段仅计一次。</p>'+field('base','起点',hh(opts.start??(starts.length?Math.min(...starts):510)),'time')+
+ let entry;
+ modal('排入时段 · '+rows.length+' 项','<p>已排任务按最早开始时间整体平移，保留间隔。待排任务按下方方式安排。共享时段仅计一次。</p>'+PulseEntry.placeholder+
  (missing.length?field('duration',missing.length+' 项缺少时长，统一补齐（分钟）','','number','min="1" max="1440"'):'')+
  (waiting.length?'<label>待排任务<select id="how"><option value="serial">按行序串行</option><option value="parallel">从起点并行</option></select></label>':'')+
  '<p>'+rows.map(t=>pad(t.source)+'　'+esc(t.name)+' · '+esc(times(t))).join('<br>')+'</p>',()=>{
   if(!text('base'))throw Error('请设置开始时刻');
   const duration=missing.length?Number(text('duration')):null;if(missing.length&&(!Number.isInteger(duration)||duration<=0||duration>1440))throw Error('请填写 1 至 1440 分钟的整数时长');
-  return batch('plan',opts.ids,{start:readTime(text('base')),parallel:$('how')?.value==='parallel',duration},formRev)
- },'应用到选中项')
+  return batch('plan',opts.ids,{start:entry.read(),parallel:$('how')?.value==='parallel',duration},formRev)
+ },'应用到选中项');
+ entry=PulseEntry.mount('base',opts.start??(starts.length?Math.min(...starts):510),{required:true})
 }
 function detailPanel(d){
  const list=d.ids?.map(task).filter(Boolean)||[];
@@ -148,17 +150,36 @@ function detailPanel(d){
 function audit(){
  modal('变更记录',state.log.map(x=>'<div class="log"><small>R'+x.rev+'　'+esc(x.at)+'　'+esc(x.actor||'')+'</small>'+esc(x.text)+(x.changes?.length?'<details><summary>查看变化</summary>'+x.changes.map(t=>'<div>'+pad(t.seq)+'　'+Object.keys(t.after).map(k=>esc(({start:'计划起点',minutes:'时长',status:'状态',actual:'实际开始',done:'完成时间'})[k]||k)+' '+esc(k==='status'?labels[t.before[k]]:k==='start'?hh(t.before[k]):t.before[k])+' → '+esc(k==='status'?labels[t.after[k]]:k==='start'?hh(t.after[k]):t.after[k])).join('，')+'</div>').join('')+'</details>':'')+'</div>').join('')||'暂无变更',null,true)
 }
+let targetGeneration=0,detailPolling=false;
 async function retarget(d){
  if(dirty&&!await switchable())return;
  activeOptions=d;
- try{if(platform.tool!=='guide'||!d.about)await loadNow(d.sid||'')}
+ const gen=++targetGeneration;
+ try{
+  if(platform.tool!=='guide'||!d.about){
+   // A lost initial GET used to leave a blank editor. Never retry commands,
+   // re-open an old selection, or rebuild a form the user started editing.
+   for(let attempt=0;gen===targetGeneration&&!dirty;attempt++){
+    try{await loadNow(d.sid||'');break}
+    catch(e){
+     if(gen!==targetGeneration||dirty)return;
+     if(platform.tool==='settings'||!(e.code==='TIMEOUT'||e.code>=500||e instanceof TypeError))throw e;
+     note(I18n.language==='en'?'Could not load the task. Reconnecting…':'任务读取失败，正在重连…');
+     await delay(Math.min(1300,175*2**Math.min(attempt,3))+Math.random()*90)
+    }
+   }
+  }
+ }
  catch(e){
+  if(gen!==targetGeneration||dirty)return;
   if(platform.tool==='settings'){
    $('configPage').hidden=false;$('configPage').innerHTML='<aside><h2>软件设置</h2></aside><article><div class="settingsInner"></div></article>';
    connectionPanel($('configPage').querySelector('.settingsInner'));note(e.message);return
   }
   note(e.message);return
  }
+ if(['settings','period','task','detail','audit'].includes(platform.tool))await PulseTime.ready;
+ if(gen!==targetGeneration||dirty)return;
  switch(platform.tool){
   case 'settings':settingsPage(d.tab||'appearance');break;
   case 'plan':if(d.demo)replacePlan('demo');else newDay(d);break;
@@ -197,6 +218,7 @@ function initWorkspace(){
 document.oncontextmenu=context;document.addEventListener('keydown',shortcuts);
 if(platform.tool){
  document.addEventListener('input',e=>{
+  if(e.target.closest('.zoneControl')||e.target.id==='entryMode')return;
   // Selection and live preferences have no pending form to save.
   if(e.target.closest('dialog,.pv-hall')||e.target.type==='file'||e.target.matches('#following,#pulse-lang,#pv-language,#pv-priority,[data-pv],.pv-profile-list input'))return;
   markDirty(true)
@@ -205,5 +227,16 @@ if(platform.tool){
  window.retarget=retarget;
  platform.channel.onmessage=e=>{if(platform.tool==='detail'&&activeOptions.follow&&e.data.action==='selection')retarget({...e.data,follow:true})};
  retarget(activeOptions);
- if(['detail','audit'].includes(platform.tool))setInterval(async()=>{try{let d=await api('/api/state?sid='+scoped);if(d.rev!==state.rev){accept(d,true);if(platform.tool==='audit')audit();else detailPanel(activeOptions)}}catch{}},1500)
+ if(['detail','audit'].includes(platform.tool))setInterval(async()=>{
+  if(detailPolling||!state||dirty)return;
+  const gen=targetGeneration;
+  detailPolling=true;
+  try{
+   const d=await api('/api/state?sid='+encodeURIComponent(scoped));
+   if(gen===targetGeneration&&!dirty&&state&&(d.rev!==state.rev||d.run!==state.run)){
+    accept(d,true);
+    if(platform.tool==='audit')audit();else detailPanel(activeOptions)
+   }
+  }catch{}finally{detailPolling=false}
+ },1500)
 }else initWorkspace();

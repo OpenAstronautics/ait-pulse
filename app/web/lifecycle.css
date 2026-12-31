@@ -1,0 +1,27 @@
+#pulse-lifecycle{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border,#45536b);background:var(--paper,#18243a);min-height:42px}
+.pulse-lifecycle-spacer{flex:1}
+.pulse-lifecycle-phase{display:inline-flex;align-items:center;max-width:100%;white-space:nowrap;border:1px solid currentColor;border-radius:7px;padding:3px 9px;color:var(--teal);background:rgba(42,191,164,.1);font-weight:650}
+.pulse-lifecycle-phase[data-phase="paused"]{color:color-mix(in srgb,var(--text) 55%,#d58300);background:rgba(255,194,91,.11)}
+.pulse-lifecycle-phase[data-phase="ended"]{color:var(--minor);background:rgba(178,196,216,.12)}
+.pulse-lifecycle-phase[data-phase="aborted"]{color:color-mix(in srgb,var(--text) 45%,#de472e);background:rgba(246,168,157,.11)}
+.pulse-lifecycle-phase[data-phase="idle"],.pulse-lifecycle-phase[data-phase="draft"]{color:var(--minor);background:rgba(148,178,201,.1)}
+.pulse-lifecycle-time{font-size:.88em;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#pulse-lifecycle button{white-space:nowrap}
+#pulse-board-phase{margin-inline:8px;flex-shrink:0}
+.pulse-lifecycle-dialog{box-sizing:border-box;width:min(600px,94vw);max-height:min(680px,90vh);overflow:auto;padding:24px;border:1px solid var(--border,#45536b);border-radius:12px;color:var(--text,#ecf3fc);background:var(--paper,#18243a)}
+.pulse-lifecycle-dialog::backdrop{background:rgba(0,8,19,.68)}
+.pulse-lifecycle-dialog h2{margin:0 0 12px}
+.pulse-lifecycle-warning{padding:12px;border-left:3px solid #ffc86a;background:rgba(255,194,91,.11)}
+.pulse-lifecycle-dialog ul{max-height:130px;overflow:auto}
+.pulse-lifecycle-reason{display:flex;flex-direction:column;gap:7px;margin:18px 0}
+.pulse-lifecycle-reason textarea{box-sizing:border-box;width:100%;resize:vertical}
+.pulse-lifecycle-error{color:color-mix(in srgb,var(--text) 45%,#de472e);min-height:1.3em}
+.pulse-lifecycle-actions{display:flex;justify-content:flex-end;gap:9px}
+.pulse-replay-browser{width:min(1200px,96vw);max-height:94vh}
+.pulse-replay-browser .pulse-lifecycle-actions{justify-content:space-between;align-items:center}
+.pulse-replay-browser .pulse-lifecycle-actions h2{margin:0}
+.pulse-replay-list{display:grid;gap:8px;margin-top:12px}
+.pulse-replay-list input[type="search"]{width:100%;box-sizing:border-box}
+.pulse-replay-list>div{display:grid;gap:6px;max-height:60vh;overflow:auto}
+.pulse-replay-item{width:100%;text-align:left;white-space:normal}
+.pulse-replay-host{min-height:370px}

@@ -2,6 +2,23 @@
 /* Locale dictionaries can be extended independently of the data and protocol. */
 const I18n=(()=>{
  const en={
+ '暂停测试':'Pause test','继续测试':'Resume test','结束测试':'End test','异常终止':'Aborted','当前状态不允许此操作':'Action not allowed in this phase',
+ '仅限总指挥回访':'Only the lead can review test archives','回访仅可读取档案':'Review access is read only',
+ '请填写管理员操作原因':'Enter the reason for this administrative action','请填写异常终止原因':'Enter the reason for aborting',
+ '说明不能超过 1000 字':'Notes cannot exceed 1,000 characters','现场已更新，请重新核对':'The live session changed. Check it again.',
+ '请先处理运行中的任务和程序':'Resolve all running tasks and programs first','测试已暂停或结束，禁止修改':'Paused and closed tests cannot be edited',
+ '请先结束或终止当前测试':'End or abort the current test first','测试仍在进行，请结束后回访':'End the current test before opening its history',
+ '旧档案没有历史帧':'This legacy archive has no recorded steps','当前现场受保护':'The current session is protected',
+ '当前现场尚无可导出的测试':'No current test to export','场次已变化，请刷新':'Session changed. Refresh to continue.',
+ '管理员应急操作':'Emergency action','中心管理':'Server administrator','测试场次管理':'Session management',
+
+ '已更新中心设置':'Center preferences updated','网络设置已保存，重启后生效':'Network settings saved. Restart to apply.','已保存网络设置，重启生效':'Network settings saved. Restart to apply.','设置已应用':'Settings applied','设置没有变化':'No changes',
+ '请检查访问模式':'Check the preferred address','请检查 mDNS 发布设置':'Check mDNS advertisement','请检查 mDNS 主机名':'Check the mDNS host name','请检查 DNS 地址列表':'Check the DNS name list','DNS 地址不能超过 16 个':'Use up to 16 DNS names','请填写首选的完整 DNS 名称':'Enter a fully qualified preferred DNS name',
+
+ '时间设置':'Time settings','器时与器上累计时间':'Device clock and elapsed time','仅现场总指挥可校时。':'Only the live lead controller can set these clocks.',
+ '两个计时器独立运行，可手动校准、暂停和继续。关闭程序后仍按设定计时。':'Calibrate, pause or resume each clock independently. Running clocks include time while the app is closed.',
+ '显示时区默认跟随系统。新增、编辑或批量排程时可切换校时时区与标准 UTC。':'Display time follows the system by default. Choose the configured zone or standard UTC when adding, editing or scheduling tasks.',
+ '时间与授时':'Time & synchronization','更新现场授时设置':'Updated site clock settings',
  '任务信息':'Task details','程序与干涉':'Program & interference','置顶此任务':'Pin this task',
  '跟随排时':'Follow schedule','旧版中心不支持同时保存两部分，请分开修改或升级中心。':'This center can save one section at a time. Edit them separately or update the center.',
  '计划与参与单位':'Schedule and teams',
@@ -90,6 +107,29 @@ const I18n=(()=>{
  "服务已重新启动。请保留未保存的输入后刷新。": "Service restarted. Keep a copy of unsaved input before reloading.",
  "上次同步": "Last sync",
  "正在重连": "Reconnecting",
+ "数据可能已过期，正在重连。请等待同步后再确认进度。": "Data may be out of date. Reconnecting. Wait for sync before confirming progress.",
+ "中心地址解析超时": "Center address lookup timed out",
+ "中心请求超时": "Center request timed out",
+ "无效的显示确认序号": "Invalid display acknowledgment number",
+ "正在核对现场版本…": "Checking the live revision…",
+ "服务已重启。请保留未保存的输入，关闭编辑窗口后将自动同步。": "The server restarted. Keep a copy of unsaved input. Sync will resume when you close the editor.",
+ "请求等待过久，未执行本次提交，请核对现场后重试": "The request expired before execution. Check the current session and try again.",
+ "正在备份或维护档案，请稍后重试": "Backup or archive maintenance is in progress. Try again shortly.",
+ "在线快照超时，已保留上次备份": "Online snapshot timed out. The last backup was retained.",
+ "当前场次文件缺失": "The active recording is missing.",
+ "场次目录持续变更，请稍后重新备份": "The session library is changing. Retry backup later.",
+ "备份目录与场次末帧不一致": "Backup catalog and recording disagree.",
+ "当前场次与目录标识不符": "The session ID differs from the catalog.",
+ "现场标识不一致": "The live session ID differs.",
+ "场次记录不连续": "Recording frames are not consecutive.",
+ "现场数据尚未同步，请核对后再提交。": "Live data is out of sync. Check it before submitting.",
+ "现场已切换，请核对原任务的保存结果。": "The session changed. Check whether the original task was saved.",
+ "连接暂不可用，正在重连…": "Connection unavailable. Reconnecting…",
+ "未收到保存回执，请核对任务状态后再提交。": "Save not confirmed. Check the task before submitting again.",
+ "正在连接现场…": "Connecting to the live session…",
+ "连接超时，请检查本机服务或中心服务器": "Connection timed out. Check the local service or center server.",
+ "看板授权不可用，请在「连接与显示」中重新注册。": "Board access expired. Register again in Connection & Display.",
+ "指挥端授权不可用，请在「连接与协同」中重新连接。": "Control access expired. Reconnect in Connection & Collaboration.",
  "正在提交上一项，请稍后再试": "A change is pending. Try again shortly.",
  "没有保存回执，正在核对现场版本": "No save receipt. Checking the live revision.",
  "共享时段": "Shared slot",
@@ -922,7 +962,10 @@ const I18n=(()=>{
  "启动失败。请检查 WebView2 和安装目录。": "Startup failed. Check WebView2 and the installation folder.",
  "找不到程序目录": "Program directory not found",
  "找不到当前用户目录": "Current user directory not found",
- "使用说明 · AIT Pulse 0.5.8": "User guide · AIT Pulse 0.5.8",
+ "使用说明 · AIT Pulse 0.7.2": "User guide · AIT Pulse 0.7.2",
+ "开始测试": "Start test",
+ "请先结束当前测试": "End the current test first",
+ "请先结束当前测试，再开始下一场。": "End the current test before starting the next one.",
  "全局干涉": "All teams",
  "局部干涉": "Selected teams",
  "画布预览": "Preview canvas",
@@ -1074,7 +1117,7 @@ const I18n=(()=>{
  "局部干涉 · 共享选区": "Selected teams · Shared selection"
 };
  Object.assign(en,{
-  'Ctrl+B 打开左侧导航，Ctrl+I 打开任务详情。按 Win + P 选择扩展，再点打开大厅。两端共享任务，各自保存显示设置。页脚报告大屏回执，连接中断后请先核实状态。北京时间按 UTC+8 显示。器时和器上累计时间由指挥校准。':'Use Ctrl+B for navigation and Ctrl+I for task details. Press Win+P and choose Extend, then Open board. Tasks are shared, with separate display settings. Check the board receipt in the footer after any disconnect. Beijing time uses UTC+8. Control manages the device clock and elapsed time.',
+  'Ctrl+B 打开左侧导航，Ctrl+I 打开任务详情。按 Win + P 选择扩展，再点打开大厅。两端共享任务，各自保存显示设置。页脚报告大屏回执，连接中断后请先核实状态。显示时区默认跟随系统。新增、编辑或批量排程时可切换校时时区与标准 UTC。器时和器上累计时间由指挥校准。':'Use Ctrl+B for navigation and Ctrl+I for task details. Press Win+P and choose Extend, then Open board. Tasks are shared, with separate display settings. Check the board receipt in the footer after any disconnect. The clock follows your time zone. Enter schedules in UTC+08:00. Control manages the device clock and elapsed time.',
   '当前视图排序':'Sort this view','按导入序号、手动位置或执行状态排列当前视图。':'Sort this view by source, manual position or execution status.','扩展':'Extend','切换导航栏':'Toggle navigation','局部干涉':'Selected teams','跟随系统':'System default',
   '编辑配置':'Edit profile','启用配置':'Activate profile','删除所选配置':'Delete selected profiles','确认并关闭':'Confirm and close'
  });
@@ -1123,9 +1166,86 @@ const I18n=(()=>{
   "点击右侧新标签页中的侧边聊天打开 AI 对话。模型由用户显式配置；默认只执行本地查询。":"Open a new tab and choose Side chat. Queries stay local unless you configure a model."
  });
  Object.assign(en,{"仅调整本机内置大厅，独立看板在各自终端设置。":"Applies to the built-in board only. Configure standalone boards on their own devices.","应用到大厅":"Apply to board","尚未应用":"Pending changes","展示与轮播":"Display & paging","时间范围":"Time range","界面尺寸":"Sizing","排序与标记":"Order & markers","看板内容":"Board content","分页轮播":"Page rotation","尺寸与比例":"Sizes and scale","标记与动效":"Markers and motion","显示顺序":"Display order","默认场景只用于新建测试日，已有计划保持不变。":"The default profile applies only to new test days. Existing plans stay unchanged.","场景库":"Profile library","默认":"Default","已选":"Selected","暂无配置。新建场景或导入 .aitprofile 文件。":"Create a profile or import an .aitprofile file.","编辑配置":"Edit profile","新建配置":"New profile","上移":"Move up","下移":"Move down","干涉来源":"Interference source","来源":"Source","局部干涉":"Selected teams","全局干涉":"All teams","未显示在本页":"Off this page","聚焦干涉来源":"Highlight source","设为默认":"Set default","取消默认":"Clear default","全选":"Select all","干涉扩散":"Interference waves"});
+ Object.assign(en,{"已开启":"Enabled","已关闭":"Disabled","运行概览":"Overview","网络与访问":"Network & access","终端授权":"Terminals","数据备份":"Backups","事件日志":"Event log","管理":"Manage","维护":"Maintenance","＋ 接入终端":"+ Add terminal","中心访问地址":"Center address","复制接入信息":"Copy connection details","运行方式":"Mode","Windows 用户会话":"Windows user session","Windows 系统服务":"Windows service","启动时间":"Started","当前场次":"Live session","复制指挥端地址":"Copy control URL","已接入终端":"Registered terminals","管理终端 ›":"Manage terminals ›","复制授权看板地址":"Copy board URL","复制大厅地址":"Copy public URL","访问方式":"Address mode","计算机名":"Computer name","企业 DNS":"Corporate DNS","路由器 DNS":"Router DNS","mDNS 主机名":"mDNS hostname","完整域名":"Fully qualified name","免配对大厅":"Public board","允许显示大厅简称":"Allow short names","预览公开内容":"Preview public data","开启免配对大厅":"Open public board","关闭免配对大厅":"Disable public board","内网中心":"Network center","单机工作库":"Local workspace","选择工作库":"Select workspace","仅本机":"Local only","● 运行中":"● Running","连接":"Connect","中心接入地址":"Center URL","填入连接信息":"Fill connection details","访问权限":"Access","接入方式":"Client","最近心跳":"Last seen","● 在线":"● Online","退出登录":"Sign out","退出当前浏览器会话？":"Sign out of this browser session?","暂无已授权终端。选择「接入终端」签发一次性注册码。":"No terminals yet. Choose Add terminal to issue a one-time code.","指挥端":"Control","授权看板":"Authorized board","接入指挥端":"Connect to Control","接入授权看板":"Connect to Board","终端名称":"Terminal name","一次性注册码":"One-time code","请向管理员申请对应角色的注册码。本浏览器会话最长持续 8 小时，离开时请退出登录。":"Request a role-specific code from the administrator. Sessions last up to eight hours. Sign out when finished.","返回中心":"Back to center","免配对大厅已关闭":"The public board is closed","可粘贴管理端复制的连接信息，核对来源后使用。也可手动填写下方各项。":"Paste the connection details from your administrator or enter them below. Verify the source before connecting.","中心主机 IPv4 或主机名":"Center IPv4 or hostname","仅当前浏览器会话有效，最长 8 小时。退出登录前请导出需要保留的场景配置。":"Session only, up to eight hours. Export any profiles you want to keep before signing out.","仅本机 · 未广播":"Loopback only · No advertisement","同一网段使用 .local 地址。仅监听本机时不广播。":"Use a .local address on the same subnet. No advertising on loopback.","网络内能访问此地址的人均可查看日期、项目编号、状态和时段。中心重启或保存网络设置后自动关闭。":"Anyone who can reach this URL can see dates, project numbers, status and times. Saving network settings or restarting the server disables public access.","请通过可信渠道单独交付一次性注册码。Web 端需要可信的 HTTPS 证书。修改访问名称后请核对证书。":"Share one-time codes separately via a trusted channel. Web access requires a trusted HTTPS certificate. Check the certificate after changing the name."});
+ Object.assign(en,{"此电脑":"This computer","输入地址":"Enter address","独立于内网中心，支持内置大厅":"Separate from the network center, with built-in board support","切换工作库？两边的计划不会自动合并。":"Switch workspaces? Schedules will remain separate.","序号　公开项目":"No.   Public item","Web 端仅使用本地查询，不连接外部模型。":"Web uses local queries only. External models are unavailable.","已开启":"On","秒前":"s ago","请确认终端能解析这台计算机的名称。":"Check that clients can resolve the computer name.","请由管理员先在企业 DNS 添加地址记录。":"Ask the administrator to create a corporate DNS record first.","请先在路由器配置本地域名和固定地址。":"Configure a local name and fixed address on your router first.","直接使用 IP 地址，不发布名称。":"Use the IP address directly without advertising a name.","正在发布 mDNS":"Announcing via mDNS","mDNS 已发布":"mDNS advertised","mDNS 发布失败 · 已回退到 IP":"mDNS unavailable · Using IP address","设置待重启生效":"Restart to apply changes","证书不包含当前访问名称":"Access name missing from certificate","请从终端核对地址":"Verify the address on a client","请通过可信渠道核对指纹，确认后测试连接。":"Verify the fingerprint via a trusted channel before testing the connection.","所有能访问中心的人将看到编号、日期、状态与时段。确认公开？":"Anyone who can reach the center will see item numbers, dates, status and times. Publish?","所有能访问中心的人将看到大厅简称、日期、状态与时段。确认公开？":"Anyone who can reach the center will see short names, dates, status and times. Publish?"});
+ Object.assign(en,{
+  "当前接入地址": "Current access addresses",
+  "启用 IPv4 / 计算机名访问": "Enable IPv4 / hostname access",
+  "启用 mDNS 发布": "Enable mDNS publishing",
+  "启用企业 DNS": "Enable corporate DNS",
+  "启用路由器 DNS": "Enable router DNS",
+  "IPv4 / 计算机名": "IPv4 / hostname",
+  "数据维护": "Data maintenance",
+  "DNS 地址列表（每行一个）": "DNS names, one per line",
+  "首选完整域名": "Preferred full domain",
+  "首选推荐地址": "Preferred address",
+  "复制地址和证书指纹": "Copy address and certificate fingerprint",
+  "启用": "Enable",
+  "备份失败": "Backup failed",
+  "备份校验通过": "Backup verified",
+  "管理连接": "Management connection",
+  "中心已停止。需要继续联动时点“启动中心”。": "Center stopped. Select Start center to reconnect.",
+  "已保留": "Retained",
+  "返回码": "Exit code",
+  "未完成": "Incomplete",
+  "服务运行中": "Service running",
+  "在线": "Online",
+  "终端": "Terminal",
+  "请检查 DNS 地址列表": "Check the list of DNS names",
+  "请填写完整的 DNS 名称": "Enter a fully qualified DNS name",
+  "请检查接入方式配置": "Check the access method settings",
+  "请检查接入方式开关": "Check the access method switches",
+  "请填写路由器 DNS 完整名称": "Enter a full router DNS name",
+  "请填写企业 DNS 完整名称": "Enter a full corporate DNS name",
+  "首选地址必须使用已开启的接入方式": "Enable the preferred access method first",
+  "请至少开启一种接入方式": "Enable at least one access method",
+  "企业 DNS 与路由器 DNS 名称不能重复": "Corporate DNS and router DNS names must be different",
+  "DNS 名称不能使用 mDNS 保留的 .local 域": "The .local suffix is reserved for mDNS",
+  "历史修订不存在": "Revision not found",
+  "历史场次不存在": "Historical session not found",
+  "历史数据已变化，请重新预览": "History changed. Preview again.",
+  "历史来源无效": "Invalid historical source",
+  "导入文件过大": "File too large",
+  "已保存单场归档": "Session archive saved",
+  "已删除归档": "Archives deleted",
+  "已导入只读回访": "Imported for read-only review",
+  "已清空归档": "Archives cleared",
+  "归档不存在": "Archive not found",
+  "归档内容无效": "Invalid archive contents",
+  "归档内容校验失败": "Archive checksum failed",
+  "归档数据已变化，请重新预览": "Archives changed. Preview again.",
+  "归档文件无效": "Invalid archive file",
+  "归档文件无效或过大": "Invalid or oversized archive",
+  "归档标识不匹配": "Archive ID mismatch",
+  "归档标识无效": "Invalid archive ID",
+  "归档校验失败": "Archive verification failed",
+  "归档格式无效": "Invalid archive format",
+  "归档版本不受支持": "Unsupported archive version",
+  "归档编码无效": "Invalid archive encoding",
+  "操作范围不匹配": "Operation scope mismatch",
+  "操作预览已过期，请重新预览": "Preview expired. Preview again.",
+  "归档 SQLite 文件无效": "Invalid SQLite archive",
+  "未知归档命令": "Unknown archive operation",
+  "测试快照无效": "Invalid session snapshot",
+  "测试数据超过单场归档容量": "Session exceeds the archive size limit",
+  "测试标识或版本无效": "Invalid session ID or revision",
+  "测试类型无效": "Invalid session type",
+  "维护范围已变化，请重新预览": "Scope changed. Preview again.",
+  "维护范围无效": "Invalid maintenance scope",
+  "请选择有效的单场 SQLite 归档": "Select a valid Pulse SQLite session archive",
+  "请选择要删除的归档": "Select archives for deletion",
+  "场次已归档，独立文件尚未生成": "Archived online. The session file could not be created",
+  "时间设置": "Time settings",
+  "网络与访问": "Network and access",
+  "企业 DNS": "Corporate DNS",
+  "路由器 DNS": "Router DNS",
+  "mDNS 主机名": "mDNS host name"
+});
+ Object.assign(en,{"IPv4 地址":"IPv4 address","发布 IPv4 推荐地址":"Publish recommended IPv4 URL","计算机名入口继续保留，以兼容旧版终端。":"The hostname URL remains available for older clients."});
+ Object.assign(en,{"保存备份策略":"Save backup policy","备份策略已保存":"Backup policy saved","损坏或不支持的归档":"Damaged or unsupported archive","独立场次归档未生成":"Could not create the session archive","网络内能访问此地址的人均可查看日期、项目编号、状态和时段。中心重启或接入范围变更后自动关闭。":"Anyone who can reach this URL can see the date, task numbers, status and schedule. Restarting or changing network exposure closes the public board."});
  const catalogs={'zh-CN':{},en};
  const hasHost=typeof platform!=='undefined',path=location.pathname;
- const role=['/standalone','/boardprefs'].includes(path)?'standalone':path==='/board'||!hasHost?'board':path==='/manager'?'manager':'control';
+ const role=path==='/hall'?'hall':['/standalone','/boardprefs'].includes(path)?'standalone':path==='/board'||!hasHost?'board':path==='/manager'?'manager':'control';
  const key='pulse-language-'+role;
  let preference=hasHost?(platform.initial?.language||platform.local.language):null;
  try{preference??=localStorage.getItem(key)}catch{}
@@ -1204,11 +1324,22 @@ const I18n=(()=>{
  function panel(root){root.innerHTML='<h2>语言</h2><label>语言设置<select id="pulse-lang"><option value="system">跟随系统</option>'+Object.keys(catalogs).map(k=>'<option value="'+k+'">'+(k==='zh-CN'?'简体中文':k==='en'?'English':k)+'</option>').join('')+'</select></label>';root.querySelector('select').value=preference;root.querySelector('select').onchange=e=>set(e.target.value);scan(root)}
  const queue=new Set();let pending=false;
  new MutationObserver(changes=>{
+   // The DOM source language needs no per-mutation traversal. refresh()
+   // still restores saved originals on an explicit switch back to Chinese.
+   if(lang==='zh-CN')return;
    for(const change of changes){
     const el=change.target.nodeType===3?change.target.parentElement:change.target;
     if(el)queue.add(el)
    }
-   if(!pending){pending=true;queueMicrotask(()=>{pending=false;const roots=[...queue];queue.clear();for(const el of roots)scan(el)})}
+   if(!pending){pending=true;queueMicrotask(()=>{
+    pending=false;const roots=new Set(queue);queue.clear();
+    if(lang==='zh-CN')return;
+    for(const el of roots){
+     let parent=el.parentElement;
+     while(parent&&!roots.has(parent))parent=parent.parentElement;
+     if(!parent)scan(el)
+    }
+   })}
  }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
  refresh();
  window.addEventListener('languagechange',refresh);

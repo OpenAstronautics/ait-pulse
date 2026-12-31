@@ -291,9 +291,10 @@ const PulseTools=(()=>{
    endpoint:'模型地址',model:'模型名称',credential:'接口密钥',optIn:'发送以下统计摘要',
    prompt:'询问任务状态、当前负荷或潜在干涉',send:'发送',cancel:'取消',clear:'清空对话',busy:'正在生成…',user:'我',assistant:'助手',local:'本地查询',remote:'外部模型',
    error:'模型请求失败，请检查地址、模型和授权。',missingModel:'请输入模型名称',missingKey:'请输入官方 API Key。',invalidAddress:'请检查模型地址和连接模式。'};
+  if(platform.web)labels.description='Web 端仅使用本地查询，不连接外部模型。';
   for(const k in labels)labels[k]=I18n.t(labels[k]);
   const names={'deepseek-lan':'DeepSeek 局域网',deepseek:'DeepSeek 官方 API',openai:'OpenAI 官方 API · GPT',compatible:'兼容接口'};
-  const providers=AIT.assistantProviders.map(item=>({...item,label:I18n.t(names[item.id]),
+  const providers=(platform.web?[]:AIT.assistantProviders).map(item=>({...item,label:I18n.t(names[item.id]),
    placeholder:item.id==='deepseek-lan'?'http://127.0.0.1:8000/v1':'https://example.org/v1',
    hint:I18n.t(item.requiresKey?'使用官方 API Key，按 API 用量计费。':item.id==='deepseek-lan'?'填写内网 IP 和部署模型名。HTTP 为明文，仅在可信网络使用，建议 HTTPS。':'填写 HTTPS 基址或完整的聊天补全地址。')}));
   const suggestions=['当前负载如何？','哪些任务存在干涉风险？','查看选中任务'].map(s=>I18n.t(s));

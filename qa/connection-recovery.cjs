@@ -2,7 +2,9 @@
 const {launch,root,until,errors,sleep}=require('./lab.cjs');
 const fs=require('node:fs'),path=require('node:path'),net=require('node:net'),assert=require('node:assert/strict');
 const programs=path.join(process.env.LOCALAPPDATA,'Programs');
-const folders=process.argv[2]?[...['user','control','standalone'].map(r=>path.join(process.argv[2],r))]:
+const layout=process.argv[2]&&fs.existsSync(path.join(process.argv[2],'02-AIT-Pulse-Server-User'))?
+ ['02-AIT-Pulse-Server-User','01-AIT-Pulse','03-AIT-Pulse-Board']:['user','control','standalone'];
+const folders=process.argv[2]?layout.map(r=>path.join(process.argv[2],r)):
  ['AIT Pulse Server (User)','AIT Pulse','AIT Pulse Board'].map(f=>path.join(programs,f));
 const data=path.join(root,'term91','AIT-Pulse','UserServer');
 const published=()=>fs.existsSync(path.join(data,'manager.json'));

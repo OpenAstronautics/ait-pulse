@@ -462,3 +462,24 @@ body.board #chart .pv-nav-right #pv-now{padding-inline:3px}
 #inspector .pv-assistant .ait-assistant-preview{color:var(--text)}
 #inspector .pv-assistant .ait-message.user{background:color-mix(in srgb,var(--teal) 13%,var(--paper))}
 #workspace #inspector .pv-assistant{overflow:auto}
+
+/* Title-bar actions have text, unlike the square window controls. */
+body #mainBar :is(#sourcePicker,#webSession,#manager-language){
+ width:auto!important;min-width:max-content;max-width:none;flex:0 0 auto;height:26px;
+ margin:0 2px;padding:3px 10px;line-height:18px;font-size:12px;border-radius:5px;
+ color:var(--teal);background:var(--highlight);border:1px solid transparent;white-space:nowrap
+}
+body #mainBar :is(#sourcePicker,#webSession,#manager-language):hover{border-color:var(--teal)}
+#workspacePicker{box-sizing:border-box;width:min(510px,94vw);padding:30px;border:1px solid var(--border);background:var(--strip);color:var(--text);border-radius:13px}
+#workspacePicker::backdrop{background:rgba(3,10,20,.65)}
+#workspacePicker img{display:block;margin:0 auto}
+#workspacePicker h2{text-align:center;margin:10px 0 24px}
+#workspacePicker p{font-size:13px;color:var(--minor);margin:18px 0 8px}
+#workspacePicker #dismissPicker{position:absolute;right:14px;top:12px;background:none;border:0;font-size:18px}
+.workspaceGroup{border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.workspaceGroup button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:5px;width:100%;border:0;border-radius:0;padding:15px 20px;background:var(--paper);color:var(--text);height:auto}
+.workspaceGroup button+button{border-top:1px solid var(--border)}
+.workspaceGroup button:hover{background:var(--highlight)}
+.workspaceGroup button:after{content:"›";grid-area:1 / 2 / 3 / 3;align-self:center;color:var(--teal);font-size:20px}
+.workspaceGroup span{color:var(--minor);font-size:13px}
+.workspaceGroup b,.workspaceGroup span{overflow-wrap:anywhere;white-space:normal}

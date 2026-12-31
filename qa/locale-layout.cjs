@@ -1,13 +1,11 @@
 const {chromium}=require(process.env.PULSE_PLAYWRIGHT||'playwright-core');
-const {spawn}=require('child_process'),assert=require('assert/strict'),fs=require('fs'),os=require('os'),path=require('path'),net=require('net');
+const {spawn}=require('child_process'),assert=require('assert/strict'),fs=require('fs'),os=require('os'),path=require('path');
 (async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pulse-v050-field-'));
- const listener=net.createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
- const base='http://127.0.0.1:'+port;
- const child=spawn(path.resolve('app/runtime/python.exe'),['-B','-X','utf8','server.py','--data',dir,'--port',String(port),'--demo','--no-open'],{cwd:path.resolve('app'),windowsHide:true});
+ const child=spawn(path.resolve('app/runtime/python.exe'),['-B','-X','utf8','server.py','--data',dir,'--port','0','--demo','--no-open'],{cwd:path.resolve('app'),windowsHide:true});
  child.stderr.on('data',x=>console.error(x.toString()));
  let browser;try{
-  for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
+  const base=await require('./loopback-ready.cjs').ready(child);
   browser=await chromium.launch({channel:'msedge',headless:true});
   const context=await browser.newContext({locale:'zh-CN',viewport:{width:1600,height:930}});
   context.setDefaultTimeout(60000);
@@ -66,8 +64,15 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    }
    await pg.setViewportSize({width:1480,height:880});
   }
-  await p.bringToFront();await p.evaluate(()=>panel('rail',true));
-  await p.waitForFunction(()=>document.querySelector('#rail').clientWidth>=210&&document.querySelector('#newDay').clientWidth>150,null,{timeout:5000});
+  // Bringing the background control back after a viewport change can
+  // defer the compact layout and CSS transitions until the next frame.
+  await p.bringToFront();
+  await p.waitForFunction(()=>!document.hidden&&innerWidth===1480&&!PulseView.compact()&&window.panelsReady);
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+  const beforeRail=Date.now();
+  await p.evaluate(()=>panel('rail',true));
+  await p.waitForFunction(()=>document.querySelector('#rail').clientWidth>=210&&document.querySelector('#newDay').clientWidth>150);
+  console.log('Expanded rail verified in',Date.now()-beforeRail,'ms');
   await inspect(p,'navigation-expanded',true);
   await p.evaluate(()=>panel('rail',false));await p.click('#pv-settings');await inspect(p,'display-en',true);await p.click('#pv-done');
   await p.evaluate(()=>panel('inspector',true));await p.click('#pv-newtab');await inspect(p,'new-tab-en',true);await p.click('[data-open=ai]');await p.fill('#pv-question','risk');await p.click('#pv-ask');
@@ -88,7 +93,7 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    await tool.goto(base+'/'+kind+'#'+encodeURIComponent(JSON.stringify(options)));await tool.waitForTimeout(300);
    if(kind==='settings'){
     for(const k of ['appearance','plan','clock','connect','screen','presets','removed','data','language','interfaces']){
-     await tool.click('[data-tab='+k+']',{timeout:3000});await inspect(tool,'settings-'+k,['screen','presets','appearance','language'].includes(k));
+     await tool.click('[data-tab='+k+']');await tool.waitForSelector('[data-tab='+k+'].selected');await inspect(tool,'settings-'+k,['screen','presets','appearance','language'].includes(k));
     }
    }else{await inspect(tool,kind+'-en',true)}
    await tool.close()

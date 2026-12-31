@@ -1,0 +1,89 @@
+const {launch,root,until,errors}=require('./lab.cjs');
+const fs=require('node:fs'),net=require('node:net'),path=require('node:path'),assert=require('node:assert/strict');
+const dir=path.resolve(process.argv[2]),cfg=path.join(root,'term91','AIT-Pulse','UserServer');
+const running=[];
+async function open(role,folder,i){
+ const env={APPDATA:path.join(root,'roam'+i)};
+ fs.mkdirSync(env.APPDATA,{recursive:true});
+ const d=await launch(role,path.join(dir,folder),i,env);running.push(d);return d
+}
+(async()=>{
+ fs.mkdirSync(cfg,{recursive:true});
+ const s=net.createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));
+ fs.writeFileSync(path.join(cfg,'service.json'),JSON.stringify({bind:'127.0.0.1',mode:'mdns',port,interval:60,retention:3}));
+ let manager;
+ try{
+  manager=await open('manager','02-AIT-Pulse-Server-User',91);
+  const p=manager.page;
+  await p.waitForFunction(()=>activeCenter?.version==='0.6.3',null,{timeout:90000});
+  await p.click('[data-view=network]');
+  assert.equal(await p.isChecked('#mdns'),true);
+  await p.click('#toggleHall');await p.click('dialog [data-accept]');await p.waitForFunction(()=>activeCenter.hall);
+  await p.fill('#interval','38');await p.click('#configure');
+  await p.waitForFunction(()=>activeCenter.config.interval===38&&activeCenter.hall);
+  await p.selectOption('#mode','ip');await p.click('#configure');
+  await p.waitForFunction(()=>activeCenter.endpoint.mode==='ip'&&activeCenter.config.mdns&&activeCenter.hall&&!activeCenter.pending);
+  await p.fill('#domains','alpha.example.org\nbeta.example.org');await p.click('#configure');await p.click('dialog [data-accept]');
+  await p.waitForFunction(()=>!activeCenter.hall&&activeCenter.pending&&activeCenter.config.domains.length===2);
+  console.log('PASS server live preference, backup, mDNS, aliases, hall boundary');
+  await p.click('#manager-language');await p.selectOption('#pulse-lang','en');await p.click('dialog [data-close]');
+  for(const section of ['network','siteTime']){
+   await p.click('[data-view='+section+']');
+   if(section==='siteTime')await p.waitForSelector('.timeConfig form',{timeout:30000});
+   await p.waitForTimeout(500);
+   const residual=await p.evaluate(()=>document.body.innerText.split('\n').filter(l=>/\p{Script=Han}/u.test(l)));
+   console.log(section,'untranslated',residual.map(l=>l.slice(0,70)));
+   assert.deepEqual(residual,[])
+  }
+  await p.selectOption('[data-zone-choice]','Asia/Tokyo');await p.waitForFunction(()=>document.querySelector('.zoneControl small').textContent==='Saved');
+  await p.selectOption('[name=basis]','day');await p.click('.timeButtons button');
+  await p.waitForFunction(()=>document.querySelector('.timeButtons span').innerText==='Applied');
+  console.log('PASS server time settings, English, zone and day basis');
+  const control=await open('control','01-AIT-Pulse',92);
+  await control.page.waitForFunction(()=>!!state&&!!PulseTime.now());
+  await control.page.click('#clockEdit');
+  const form=await control.get('settings');await form.waitForSelector('.timeConfig form');
+  await form.waitForSelector('#deviceVal');await form.selectOption('[data-zone-choice]','UTC');
+  await control.page.waitForFunction(()=>document.getElementById('localTime').previousElementSibling.textContent==='UTC+00:00');
+  await form.fill('#elapsedVal','12:34:56');await form.click('[data-clock=elapsed][data-do=start]');
+  await control.page.waitForFunction(()=>state.clocks.elapsed?.running);
+  await form.click('[data-clock=elapsed][data-do=toggle]');
+  await control.page.waitForFunction(()=>state.clocks.elapsed&&!state.clocks.elapsed.running);
+  await form.selectOption('[data-zone-choice]','Asia/Kolkata');
+  await control.page.waitForFunction(()=>PulseTime.zoneLabel(Date.now())==='UTC+05:30');
+  await form.selectOption('#defaultEntryMode','utc');
+  await control.page.waitForFunction(()=>PulseTime.entryMode==='utc');
+  await form.click('#back');
+  await control.page.click('#add');
+  const task=await control.get('task');
+  await task.waitForSelector('#entryMode');
+  assert.equal(await task.inputValue('#entryMode'),'utc');
+  await task.fill('#taskName','Synthetic local rehearsal');
+  await task.fill('#start','01:15');
+  await task.selectOption('#entryMode','zone');
+  assert.equal(await task.inputValue('#start'),'06:45');
+  await task.click('#ok');
+  await control.page.waitForFunction(()=>state.plan.tasks.some(x=>x.name==='Synthetic local rehearsal'&&x.start===555));
+  await until(()=>task.isClosed());
+  await control.page.evaluate(()=>editWindow(state.plan.tasks.find(x=>x.name==='Synthetic local rehearsal')));
+  const again=await control.get('task');await again.waitForSelector('#entryMode');
+  assert.equal(await again.inputValue('#entryMode'),'utc');
+  assert.equal(await again.inputValue('#start'),'01:15');
+  await again.click('#cancel');
+  console.log('PASS native UTC and configured entry, saved minute, reopened task and local default');
+  console.log('PASS native control, zone propagation, clock start and pause');
+  const board=await open('standalone','03-AIT-Pulse-Board',93);
+  const pref=await board.get('boardprefs');
+  await pref.waitForSelector('#boardZone select');await pref.selectOption('#boardZone select','America/New_York');
+  await pref.waitForFunction(()=>document.querySelector('#boardZone small').textContent.match(/Saved|已保存/));
+  await board.page.waitForFunction(()=>document.getElementById('localTime').previousElementSibling.textContent.includes('UTC−0'));
+  await Promise.all([pref.waitForEvent('close'),pref.evaluate(()=>{void platform.run('close')}).catch(e=>{if(!pref.isClosed())throw e})]);
+  console.log('PASS native standalone preferences and role isolation');
+  assert.deepEqual(errors,[])
+ }finally{
+  for(const d of running.reverse()){
+   if(d===manager&&fs.existsSync(path.join(cfg,'manager.json')))await d.page.evaluate(()=>api('service',{cmd:'stop'})).catch(()=>{});
+   await d.stop()
+  }
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});

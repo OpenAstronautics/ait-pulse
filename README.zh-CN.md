@@ -5,23 +5,39 @@
 
 <p align="center">简体中文 · <a href="README.md">English</a></p>
 
-## 当前状态
+## 0.7.2 · 未发布
 
-源码版本 **v0.5.8**（`Apache-2.0`），隶属 [OpenAstronautics AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。指挥端（**AIT Pulse**）、同步服务管理端（**AIT Pulse Server**）与只读看板（**AIT Pulse Board**）三端共用统一版本 `0.5.7`。
+AIT Pulse 属于 [AIT Software Collection](https://github.com/OpenAstronautics/AITSoftwareCollection)。这里提供指挥端、服务器端和看板端的源码。**0.7.2 尚未打标签，也没有发布安装包。** 详见[更新日志](CHANGELOG.zh-CN.md)和[部署与验收指南](deploy/README.md)。
 
-> **验证边界：** 已在 Windows 10/11 x64 上验证源码构建、单元/接口/并发测试、内置 16 项合成演示流程，以及隔离环境下的用户会话模式三端联动。Windows SCM 系统服务注册（`PulseService.cs`）与签名安装包交付仍需按目标环境单独完成管理员级验证。
+## 选择工作方式
 
-## 0.5.8 更新
+| 使用场景 | 起步方式 |
+| --- | --- |
+| Windows 单机 | 在指挥端（`AIT-Pulse`）打开单机工作库，载入合成演示或导入四列 Excel 计划。第二块屏幕可打开内置大厅。 |
+| 多人协同 | 选择 Windows 用户中心、Windows 服务或 Linux 容器之一。核对中心 HTTPS 地址和证书指纹，为总指挥、协同指挥和只读看板分别签发一次性注册码。桌面端先核对指纹再配对。 |
+| 浏览器 | 使用受信任的中心 HTTPS 地址。指挥人员访问 `/control`，只读终端访问 `/board`，用完退出登录。管理员明确开放后，`/hall` 可免配对访问。 |
 
-任务编辑窗口合并了排时、程序状态、高亮、警告和干涉设置。新版中心一次保存整项修改，一次撤销即可还原。连接旧中心时请分开保存两部分。浏览器看板改用仅限当前会话的只读标识，升级后可能需要重新配对。兼容接口使用公网 HTTPS 地址，内网 IPv4 部署请选择局域网模式。
+总指挥负责发布现场，协同指挥按权限编辑。看板只读，视图、时间范围和显示设置独立保存。免配对大厅会向所有能访问的人展示数量、日期、编号、状态和时段。若开放大厅简称，请先逐项确认内容适合公开。
 
-## 0.5.7 更新
+同一现场只由一个中心写入。多个中心不能共用可写数据目录。断线时客户端保留原数据源，停止远程写入。单机工作库不会自动合并。IP、mDNS、企业 DNS 和路由器 DNS 可以组合启用。请分别核对监听范围、防火墙、名称解析和证书覆盖。并行启动器和 Compose 示例的宿主端口默认仅供本机访问。
 
-程序状态、干涉与警告、项目库选取、显示设置、语言和操作确认统一采用工作内容编辑器的布局。窗口变窄时表单自动转为单列，仅正文滚动。干涉范围为“选定分系统”时，可使用多选按钮指定影响对象。
+## 开始测试与回访
 
-现有功能包括独立显示设置、可分别设置当前时间前后时长的并行负载总览、手动暂停与恢复跟随、任务拖动时的边缘滚动和编辑留白、程序运行时从左向右的充能动效、用户中心就绪检测、七种任务状态、程序序列事件、候选项目库、可搜索的右侧标签页与独立对话、语言设置和只读 MCP 适配器。详见 [现场工作流与兼容协议](docs/field-contract.md)。本次源码标签不包含 Windows 安装包。
+1. 新建草稿，编排任务时段和并行组，设置程序状态、警告与干涉范围。可复用 `.aitprofile` 场景名单与 `.aitseq` 序列。拖动负载概览上的滑窗查看计划，点「定位现在」恢复跟随。
+2. 总指挥启动测试后，中心在 `sessions/<场次标识>.sqlite` 持续记录本场测试，在 `catalog.sqlite` 中建立索引。仅保存草稿不会生成已执行场次。测试可暂停、继续。正常结束前处理仍在运行的任务和程序，异常终止需填写原因。
+3. 已结束场次可在「历史档案」中回访、导出。通过「导入与回访」打开兼容的 Pulse 单场 SQLite 文件，大小上限为 32 MiB。导入副本在 `imported/` 中只读保存，不替换当前现场。授权信息独立保存，档案仍可能含有任务名称、参加单位和备注。
 
-### 模型连接与任务动效
+各终端默认跟随系统时区，录入时可选择 UTC 或显示时区。计划存储和交换沿用 UTC+08:00 基准。中心可监测 NTP 偏差或在应用内校时，操作系统时钟保持不变。详见[时间设置](docs/site-time.md)。
+
+### 备份和未收到保存回执时的处理
+
+自动备份取一个一致的修订点，期间可以继续读写。例如开始取快照时为 R1，备份完成时现场已到 R6，恢复这份备份会回到 R1。之后的修改需要后续备份覆盖。通过校验后才替换文件并轮换旧备份。手动备份和恢复仍为排他操作。自动备份期间如需整库恢复、删除或清空档案，请等备份结束再操作。
+
+未收到保存回执时，先核对最新计划和修订号。在同一窗口、连接和场次中原样重试，会复用原请求。重连不会自动重发修改。刷新窗口、切换数据源或重新配对后，请核对结果再提交。
+
+整机迁移前请停服，另行妥善保存整个数据目录，包含配置、授权、证书和回收区。单场导出或应用内备份无法单独完成整机迁移。请在独立目录验证恢复。详见[在线备份与写入确认](docs/online-backup-072.md)和[启动恢复](docs/recovery-071.md)。
+
+## 模型连接与任务动效
 
 在指挥端右侧新建侧边聊天。默认本地查询可读取负载、选中任务和干涉提示。使用模型时需自行选择连接并填写配置。
 
@@ -30,7 +46,7 @@
 | DeepSeek 局域网 | 填写内网 IPv4 或回环地址、端口和部署模型名。服务需支持 OpenAI 兼容的 Chat Completions。建议使用 HTTPS，HTTP 会明文传输问题、回答和可能填写的密钥。 |
 | DeepSeek 官方 API | 使用 DeepSeek 的 API Key 和可用模型名，固定调用[官方对话接口](https://api-docs.deepseek.com/)。 |
 | OpenAI 官方 API · GPT | 填写 OpenAI API Key 和可用的 GPT 模型名。[Responses API](https://developers.openai.com/api/docs/guides/text) 请求设置 `store: false`，API 用量与 ChatGPT 订阅分开计费。 |
-| 兼容接口 | 填写 HTTPS 基址或完整的聊天补全地址。回环地址也支持 HTTP。 |
+| 兼容接口 | 填写公网 HTTPS 基址或完整的聊天补全地址。回环地址也支持 HTTP。内网私有 IPv4 服务请选择 DeepSeek 局域网模式。 |
 
 局域网和兼容接口默认使用 `/v1/chat/completions`，常用路径见[接口说明](docs/field-contract.md)。如需其他前缀，请在启动指挥端前将本机环境变量 `AIT_PULSE_MODEL_PATH` 设为完整路径，例如 `/lab/v2/chat/completions`。
 
@@ -38,58 +54,36 @@
 
 青蓝色向右充能代表程序运行中，琥珀色双环脉动代表程序完成、实验待确认。两者保持任务运行底色和时间跨度。关闭动态效果后仍保留不同的边框标记。
 
-## 功能范围
+## 源码检查
 
-- **指挥端（`AIT-Pulse`）**：导入四列 `.xlsx` 工作计划、可视化编排任务时段与共享并行组、管理可复用 `.aitprofile` 场景名单与 `.aitseq` 序列、支持七种排程与执行状态与撤销重做，并内置 16 项合成灯光联排演示（固定在 12:30），含全局及局部干涉阴影。
-- **同步中心（`AIT-Pulse-Server`）**：本机 HTTPS/TLS 同步中心，支持配对码签发、证书指纹校验、总指挥/操作员/只读三类角色授权、并发推送与 JSON/SQLite 备份恢复。
-- **独立看板（`AIT-Pulse-Board`）**：面向第二屏幕或大厅投影的只读看板，在原生 IPC 与服务端接口双层强制拒绝写操作。
-
-## 明确不做
-
-- 默认工作流保持本地运行。用户主动配置模型并发送请求时，模型收到问题及用户选择发送的场次摘要。
-- 不向只读看板授予任何计划修改或备份导出权限。
-- 不在 Git 历史中提交第三方 Python 运行时或安装器二进制（构建期按 `app/THIRD-PARTY.txt` 准备）。
-
-## 从源码构建（Windows x64）
-
-前置工具：PowerShell 7+、Git, Node.js 22.12+、Rust 1.85+（MSVC）、Python 3.11+（含 `openpyxl`、`defusedxml`，Server 另需 `cryptography`）、.NET Framework 4.x `csc.exe`（可选 SCM 工作进程）与 NSIS 3.x（可选安装包）。
-
-1. **准备共享包（`@ait/ait-ui@0.3.0` 与 `@ait/ait-sdk@0.3.0`）**：
+在仓库根目录使用 Python 3.11 和 Node.js 24。第一条命令无需打包运行时、图形界面或 npm 安装。后两条用于 Windows 本机回环 HTTPS 测试，建议使用独立 Python 环境。
 
 ```powershell
-# 从 GitHub 按标签以 LF 换行检出，核对提交、包大小及哈希
-./bootstrap.ps1
-
-# 从本地导入共享包。npm 缓存齐全时可追加 -Offline。
-./bootstrap.ps1 -VendorDir <共享包目录>
-
-# 或直接从保留 LF 的干净 ait-ui / ait-sdk 指定提交检出构建：
-./bootstrap.ps1 -SharedRoot <两库共同父目录>
+python -B qa/source-checks.py
+python -m pip install --only-binary=:all: cryptography==51.0.1 cffi==2.1.1 pycparser==3.12
+python -B qa/source-checks.py --tls-only
 ```
 
-2. **构建前端共享包并运行确定性测试**：
+[Pulse CI](.github/workflows/ci.yml) 在 Linux 和 Windows 运行源码回归，并在 Windows 追加 TLS 测试。GitHub 单独管理 CodeQL。自动检查使用合成数据。现场网络、证书信任、Windows 系统服务安装和签名包需要另行验收。
+
+## 构建与部署
+
+Windows x64 构建需要 PowerShell、Git、Node.js 与 npm、Python 3.11、Rust MSVC 工具链、Windows SDK、.NET Framework x64 C# 编译器及 WebView2。引导脚本会按 [libraries.json](libraries.json) 校验共享包。也可用 `-VendorDir` 指定预构建包，或用 `-SharedRoot` 指定保持 LF 换行的干净依赖仓。缓存齐全时可加 `-Offline`。
 
 ```powershell
+./bootstrap.ps1
 node bundle.mjs
 node --test qa/exchange.test.mjs
-cargo test --manifest-path host/Cargo.toml --locked
 ```
 
-3. **准备本地 Python 运行时（`app/runtime` 与 `app/server-extra`）**：按 `app/THIRD-PARTY.txt` 从 python.org 与 PyPI 准备运行环境后，执行 `./build.ps1 -RunTests` 构建三端桌面程序。
+在 `app/runtime` 准备 Windows x64 应用本地 Python 运行时，包含 openpyxl 3.1.5、et_xmlfile 2.0.0 和 defusedxml 0.7.1。按[组件清单](app/THIRD-PARTY.txt)及[发现依赖锁定文件](deploy/requirements-win-discovery.txt)在 `app/server-extra` 准备证书和发现依赖。执行 `./build.ps1 -RunTests` 编译三端并运行 Rust 测试。运行时和构建产物不纳入 Git。
 
-## 依赖说明
+Linux amd64 中心按[镜像构建步骤](deploy/README.md#源码构建)准备，使用 [Compose](deploy/compose.yaml) 为每个中心分配独立持久卷。升级时沿用原工程名和卷名。
 
-- `@ait/ait-ui` `0.3.0`（[OpenAstronautics/ait-ui](https://github.com/OpenAstronautics/ait-ui)，Apache-2.0）
-- `@ait/ait-sdk` `0.3.0`（[OpenAstronautics/ait-sdk](https://github.com/OpenAstronautics/ait-sdk)，Apache-2.0）
-- Windows 10/11 x64 系统共享 Evergreen WebView2 运行时
-- 第三方组件许可清单：[app/THIRD-PARTY.txt](app/THIRD-PARTY.txt)
+## 相关资料
 
-## 架构与文档
+- [架构说明](ARCHITECTURE.md) · [AIT Meridian](docs/AIT-MERIDIAN.md) · [Windows 用户模式](user/USER-MODE.md)
+- [现场工作流与兼容性](docs/field-contract.md) · [ait-ui 0.3.0](https://github.com/OpenAstronautics/ait-ui) · [ait-sdk 0.3.0](https://github.com/OpenAstronautics/ait-sdk)
+- [Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · [第三方许可](app/THIRD-PARTY.txt)
 
-- [ARCHITECTURE.md](ARCHITECTURE.md)（AIT-4L v0.3.0，固定标准提交 `dc5ba6feebb8`）
-- [docs/AIT-MERIDIAN.md](docs/AIT-MERIDIAN.md)
-- [user/USER-MODE.md](user/USER-MODE.md)
-
-## 许可证与数据边界
-
-本仓库采用 [Apache License 2.0](LICENSE) 开源许可，详见 [NOTICE](NOTICE)。所有内置演示（`app/samples/demo.*`）、空表模板与测试夹具均使用完全虚构的合成数据。
+内置演示、模板和自动验收样例均使用合成数据。

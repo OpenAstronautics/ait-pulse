@@ -4,7 +4,7 @@ const selection=new Set(),historyTrail=[''],viewCache=new Map();
 let anchorId='',focusId='',trailPos=0,ctxFocus,ctxTargets=[],localMode='',liveLabel='',rememberedTab='',navBusy=false;
 const task=id=>state.plan.tasks.find(r=>r.id===id);
 const planLabel=p=>[p.day.replaceAll('-','.'),p.model||'型号待确认',p.place||'位置待确认'].join(' · ');
-const editable=()=>state&&['draft','live'].includes(state.kind),onAir=()=>state?.kind==='live',isLead=()=>state?.role!=='operator';
+const editable=()=>PulseLifecycle.editable(state),onAir=()=>state?.kind==='live',isLead=()=>state?.role!=='operator';
 const places=()=>'<datalist id="locations">'+(state.prefs.locations||'').split(/[、,，\n]/).filter(Boolean).map(v=>opt(v,v)).join('')+'</datalist>';
 const openInfo=$('meta').onclick,doExport=$('save').onclick,logOpen=$('logBtn').onclick,autoArrange=$('arrange').onclick;
 function resetSelection(){selection.clear();anchorId=focusId='';opened.clear()}
@@ -62,17 +62,20 @@ function listDays(){
 function refreshWorkspace(){
  $('appName').textContent=planLabel(state.plan)+'  ▾';$('appName').title=planLabel(state.plan)+' · 当天测试';
  $('navBack').disabled=trailPos<=0;$('navForward').disabled=trailPos>=historyTrail.length-1;
- $('dayNotice').hidden=onAir();
+ $('dayNotice').hidden=onAir();PulseLifecycle.renderControl(state);
  if(!onAir()){
-  $('dayNotice').innerHTML='<b>'+(editable()?'草稿 · 尚未发布':'历史回看 · 只读')+'</b><span>现场时钟与大厅仍跟随 '+esc(planLabel(state.days[0]))+'</span><span class="spacer"></span>'+(editable()&&isLead()?'<button id="publish">设为现场</button>':'')+'<button id="backLive">返回现场</button>';
+  const canStart=['idle','ended','aborted'].includes(PulseLifecycle.phase(state.days[0]));
+  $('dayNotice').innerHTML='<b>'+(editable()?'草稿 · 尚未发布':'历史回看 · 只读')+'</b><span>现场时钟与大厅仍跟随 '+esc(planLabel(state.days[0]))+'</span><span class="spacer"></span>'+(editable()&&isLead()?'<button id="publish" '+(canStart?'':'disabled title="请先结束当前测试"')+'>'+I18n.t(canStart?'开始测试':'请先结束当前测试')+'</button>':'')+'<button id="backLive">返回现场</button>';
   $('backLive').onclick=()=>visit('');if($('publish'))$('publish').onclick=async()=>{
-   const d=state.days[0];if(!await I18n.confirm('切换大厅和所有指挥端的现场？\n原现场　'+planLabel(d)+'　未完成 '+d.left+' 项\n新现场　'+planLabel(state.plan)+'　共 '+state.plan.tasks.length+' 项\n将归档原现场并使用新场次的校时基准。'))return;
+   const d=state.days[0];if(!['idle','ended','aborted'].includes(PulseLifecycle.phase(d))){note(I18n.t('请先结束当前测试，再开始下一场。'));return}
+   const prompt=I18n.language==='en'?`Start the new test and switch every Control and Board?\nCurrent ${planLabel(d)} · ${d.left} unfinished\nNext ${planLabel(state.plan)} · ${state.plan.tasks.length} tasks\nThe current session will be archived. The new time basis will apply.`:'开始新测试并切换大厅和所有指挥端？\n原现场　'+planLabel(d)+'　未完成 '+d.left+' 项\n新现场　'+planLabel(state.plan)+'　共 '+state.plan.tasks.length+' 项\n将归档原现场并使用新场次的校时基准。';
+   if(!await I18n.confirm(prompt))return;
    if(await send('publish',{liveRev:d.rev,liveId:d.sid}))visit('')
   }
  }
  for(const k of ['chartMode','sortMode','add','undo','redo'])$(k).disabled=!editable();
  $('chartMode').disabled=false;$('sortMode').disabled=false;$('newDay').disabled=!isLead();$('undo').disabled=!editable()||!state.rev;
- $('clockEdit').disabled=!onAir()||!isLead();
+ $('clockEdit').disabled=!onAir()||!isLead()||!editable();
  listDays();paintSelection()
 }
 function scopeRows(){return sortedRows().filter(match)}
@@ -103,14 +106,14 @@ function paintSelection(){
   const ck=el.querySelector('.pick');if(ck){ck.checked=count===a.length;ck.indeterminate=count>0&&count<a.length}
  }
  $('selectedCount').textContent='已选 '+n+(n?' ×':'');$('selectedCount').disabled=!n;
- $('setStatus').disabled=$('align').disabled=!n||!onAir();$('arrange').disabled=!n||!editable();
+ $('setStatus').disabled=$('align').disabled=!n||!onAir()||!editable();$('arrange').disabled=!n||!editable();
  $('counts').textContent='已选 '+n+' / '+visible.size+' 项　'+state.plan.tasks.filter(t=>!timed(t)).length+' 项待排时';
  if(!platform.tool)platform.channel.postMessage({action:'selection',sid:state.sid,ids:[...selection]});
  renderDetails()
 }
 function selectAll(on){selection.clear();if(on)scopeRows().forEach(t=>selection.add(t.id));anchorId='';paintSelection()}
 function selectedTasks(){return sortedRows().filter(t=>selection.has(t.id))}
-function describe(t){return '<h3>'+esc(t.name)+'</h3><span class="pill s'+t.status+'">'+labels[t.status]+'</span><dl>'+[['计划时段',times(t)],...(PulseView.extended(t)?[['图示时段',PulseView.displayTime(t)]]:[]),['参加单位',teams(t.team).join('、')],['备注',t.note],['实际开始',t.actual],['实际完成',t.done]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v||'—')+'</dd>').join('')+'</dl>'}
+function describe(t){return '<h3>'+esc(t.name)+'</h3><span class="pill s'+t.status+'">'+labels[t.status]+'</span><dl>'+[['计划时段',times(t)],...(PulseView.extended(t)?[['图示时段',PulseView.displayTime(t)]]:[]),['参加单位',teams(t.team).join('、')],['备注',t.note],['实际开始 (UTC+08:00)',t.actual],['实际完成 (UTC+08:00)',t.done]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v||'—')+'</dd>').join('')+'</dl>'}
 function renderDetails(){
  const list=selectedTasks(),t=list[0]||scopeRows().find(x=>x.id===focusId)||scopeRows().find(x=>x.status===1)||scopeRows()[0];
  $('popDetail').disabled=!t;if(!$('details').hidden)$('inspectorLabel').textContent=list.length>1?'批量选择':'任务详情';
@@ -188,7 +191,7 @@ function context(e){
  if(target.closest('#inspector')&&$('details').hidden)return;
  if(target.closest('#inspector'))return menu(e,[['复制字段',()=>copy($('details').innerText)],['独立打开',()=>$('popDetail').click()],['关闭右栏',()=>panel('inspector',false)]]);
  if(target.closest('#workbar,#mainBar'))return menu(e,[['查看当天测试',()=>$('meta').click()],['打开大厅',()=>$('open').click()]]);
- if(target.closest('.axis .lane'))return menu(e,[['定位北京时间',()=>{const r=$('chart').querySelector('.now:not([hidden])');if(r)r.scrollIntoView({inline:'center',block:'nearest'});else note('当前时刻在显示范围外') }],...Array.from($('zoom').options,o=>[o.textContent,()=>{$('zoom').value=o.value;chart()}])]);
+ if(target.closest('.axis .lane'))return menu(e,[['定位现在',()=>{const r=$('chart').querySelector('.now:not([hidden])');if(r)r.scrollIntoView({inline:'center',block:'nearest'});else note('当前时刻在显示范围外') }],...Array.from($('zoom').options,o=>[o.textContent,()=>{$('zoom').value=o.value;chart()}])]);
  menu(e,[['全选当前结果',()=>selectAll(true)],['清空选择',()=>selectAll(false)],['清除筛选',clearFilter],null,...Object.entries(sortNames).map(([mode,name])=>[name,editable()&&(()=>PulseView.set({sort:mode}))]),['新增任务…',editable()&&(()=>editWindow(null))]])
 }
 function shortcuts(e){

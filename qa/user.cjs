@@ -32,7 +32,7 @@ async function launchUserPanel(){
  assert.match(await gui.innerText('#appName'),/用户模式/);
  assert.equal(await gui.inputValue('#bind'),'127.0.0.1');
  assert.equal(await gui.inputValue('#port'),String(port));
- assert(fs.existsSync(path.join(data,'pulse.sqlite')));
+ assert(fs.existsSync(path.join(data,'catalog.sqlite')));
  console.log('normal Tauri user center ready on loopback',port);
 }
 async function stopWorker(){

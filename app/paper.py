@@ -1,10 +1,6 @@
 """Read and emit the single-sheet daily report. No workbook code is executed."""
 import datetime as dt, json, io, re, uuid, zipfile, copy, math
 from pathlib import Path
-from openpyxl import load_workbook
-from openpyxl.styles import Border, Side, Alignment, Font
-from openpyxl.utils import get_column_letter
-from defusedxml import ElementTree as etree
 TEMPLATES=Path(__file__).parent/'templates'
 TEMPLATE=TEMPLATES/'AIT-Pulse-工作内容空表.xlsx'
 HEAD=['序号','测试内容','参加单位','备注']
@@ -33,6 +29,9 @@ def length(note):
  return val if 1<=val<=1440 else None
 
 def parse(raw):
+ # Keep spreadsheet imports off the startup path of all four hosts.
+ from openpyxl import load_workbook
+ from defusedxml import ElementTree as etree
  try:
   with zipfile.ZipFile(io.BytesIO(raw)) as z:
    files=z.infolist()
@@ -112,7 +111,9 @@ def sample():
                          status=row['status'],short='',actual=actual,done=done,**row['meta']))
  return p
 def excel(state,mode):
- from openpyxl.styles import PatternFill
+ from openpyxl import load_workbook
+ from openpyxl.styles import PatternFill, Alignment, Font
+ from openpyxl.utils import get_column_letter
  w=load_workbook(TEMPLATE);sh=w.active
  tasks=state['plan']['tasks']
  def hm(m):

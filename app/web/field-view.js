@@ -2,21 +2,36 @@
 /* Local display state. The time navigator lives in the same grid as the timeline. */
 const PulseView=(()=>{
  const defaults={layout:'task',sort:'running',timeMode:'relative',beforeMinutes:480,afterMinutes:240,spanMinutes:180,pastMinutes:120,linked:true,autoResume:false,resumeSeconds:60,autoPad:true,edgePan:true,padMinutes:0,priority:[3,2,0,5,6,4],rotate:true,period:15,dense:false,showPlace:true,showRisk:true,riskWaves:true,showNotes:true,motion:true,usePins:true,uiScale:100,font:100,controls:100,titleScale:100,headerScale:100,metricScale:100,toolbarScale:100,timeScale:100,axisScale:100,statusScale:100,sidebarScale:100,tabScale:100,name:null,ops:null,row:null,manual:[]};
- const role=['/standalone','/boardprefs'].includes(location.pathname)?'standalone':location.pathname==='/board'?'board':'control';
+ const role=location.pathname==='/hall'?'hall':['/standalone','/boardprefs'].includes(location.pathname)?'standalone':location.pathname==='/board'?'board':'control';
  const key='Pulse-view-'+role;
  const channel=new BroadcastChannel('pulse-display-'+role);
- let current={...defaults},loaded=false,timer,rangeDrag,resizeDrag;
+ let current={...defaults},loaded=false,loading=null,loadRetry=null,retryDelay=800,localRevision=0,timer,rangeDrag,resizeDrag;
  try{Object.assign(current,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
  async function load(){
-  if(loaded)return;loaded=true;
-  if(platform.desktop||role!=='standalone')try{Object.assign(current,await api('/api/viewprefs?role='+role));normalize(current);if(current.language&&role!=='control')I18n.adopt(current.language);if(state&&!platform.tool)render()}catch{}
+  if(loaded||loading||loadRetry)return loading;
+  if(role==='hall'||!platform.desktop&&role==='standalone'){loaded=true;return}
+  const revision=localRevision;
+  loading=api('/api/viewprefs?role='+role).then(remote=>{
+   if(revision===localRevision){
+    Object.assign(current,remote);normalize(current);
+    if(current.language&&role!=='control')I18n.adopt(current.language);
+   }
+   loaded=true;retryDelay=800;
+   if(state&&!platform.tool)render()
+  }).catch(()=>{
+   if(retryDelay===800)note(I18n.language==='en'?'Display preferences are unavailable. Retrying.':'显示设置暂不可用，正在重试。');
+   loadRetry=setTimeout(()=>{loadRetry=null;load()},retryDelay);
+   retryDelay=Math.min(8000,retryDelay*2)
+  }).finally(()=>{loading=null});
+  return loading
  }
  function save(){
-  delete current.showCurve;
+  localRevision++;
+  delete current.showCurve;delete current.timeZone;delete current.entryMode;
   localStorage.setItem(key,JSON.stringify(current));channel.postMessage(current);clearTimeout(timer);
-  if(platform.desktop||role!=='standalone')timer=setTimeout(()=>api('/api/viewprefs?role='+role,current).catch(e=>note(e.message)),300)
+  if(role!=='hall'&&(platform.desktop||role!=='standalone'))timer=setTimeout(()=>api('/api/viewprefs?role='+role,current).catch(e=>note(e.message)),300)
  }
- channel.onmessage=e=>{Object.assign(current,e.data);normalize(current);pausedAt=Date.now();if(current.language&&role!=='control'&&current.language!==I18n.preference)I18n.adopt(current.language);if(state&&!platform.tool)render()};
+ channel.onmessage=e=>{localRevision++;Object.assign(current,e.data);normalize(current);pausedAt=Date.now();if(current.language&&role!=='control'&&current.language!==I18n.preference)I18n.adopt(current.language);if(state&&!platform.tool)render()};
  const presets={
   command:['现场指挥',480,240,180],next:['即将执行',120,360,120],
   review:['历史回顾',720,0,180],fine:['精细调度',120,120,60],day:['全天计划']
@@ -81,12 +96,21 @@ const PulseView=(()=>{
   root.classList.toggle('pulse-no-motion',!current.motion);root.style.setProperty('--pv-rail', (current.rail||220)+'px');root.style.setProperty('--pv-inspector',(current.inspector||390)+'px');
  }
  const demoClock=()=>state.plan.sample&&Number.isInteger(state.plan.demoMinute);
- const minute=()=>demoClock()?state.plan.demoMinute:(Date.now()+clockOffset-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;
+ const minute=()=>demoClock()?state.plan.demoMinute:(siteMillis()-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;
  function end(t){
   if(!timed(t))return null;
   if(t.parent&&t.entries?.length)return Math.max(...t.entries.filter(timed).map(end));
   const planned=t.start+t.minutes;
-  if(t.status===1&&(state.kind==='live'||board||demoClock()))return Math.max(planned,minute());
+  if(t.status===1){
+   const life=state.lifecycle||{},phase=life.phase;
+   if(phase==='paused'||phase==='ended'||phase==='aborted'){
+    const at=Date.parse(phase==='paused'?life.pausedAt:life.endedAt);
+    if(Number.isFinite(at))return Math.max(planned,(at-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000);
+    // A partial public summary must never keep extending an inactive run.
+    return planned;
+   }
+   if(state.kind==='live'||board||demoClock())return Math.max(planned,minute());
+  }
   if(t.observedEnd){const value=(Date.parse(t.observedEnd.replace(' ','T')+'+08:00')-Date.parse(state.plan.day+'T00:00:00+08:00'))/60000;return Math.max(planned,Number.isFinite(value)?value:planned)}
   return planned
  }
@@ -187,7 +211,8 @@ const PulseView=(()=>{
   if(!board)area.style.setProperty('--row',Math.max(current.row||47,Math.ceil(36*current.font/100)+6)+'px');
   return width
  }
- function hhmm(n){const t=Math.floor(n),day=Math.floor(t/1440),m=((t%1440)+1440)%1440;return (day?(day>0?'+':'')+day+'d ':'')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+ function hhmm(n){return planHH(window.PulseTime?.planMinute(n)??n)}
+ function planHH(n){const t=Math.floor(n),day=Math.floor(t/1440),m=((t%1440)+1440)%1440;return (day?(day>0?'+':'')+day+'d ':'')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
  let focusRisk='';
  function traceRisk(id){
   focusRisk=id;
@@ -277,7 +302,7 @@ const PulseView=(()=>{
  }
  function tooltip(t){return [t.name,times(t),extended(t)?'实际延长至 '+hhmm(end(t)):'',t.sequenceState&&t.sequenceState!=='idle'?seqLabel(t.sequenceState):'',t.warning,t.risk?(t.risk.scope==='all'?'全部分系统':t.risk.teams.join('、'))+' · '+t.risk.reason:'',t.note].filter(Boolean).join('\n')}
  const seqLabel=k=>({idle:'未运行',running:'程序运行中',paused:'程序暂停',finished:'程序完成 · 待确认',aborted:'程序中止',unknown:'程序状态未知',unplanned:'未安排',deferred:'延后'})[k]||'';
- function effect(t){if(t.parent){const seq=t.entries.find(x=>x.status===1&&x.sequenceState==='running')||t.entries.find(x=>x.status===1&&x.sequenceState==='finished');if(seq)t=seq}return (t.status===1&&t.sequenceState==='running'?' pv-program-running':t.status===1&&t.sequenceState==='finished'?' pv-program-finished':t.sequenceState==='paused'?' pv-program-paused':t.sequenceState==='aborted'?' pv-program-aborted':'')+(t.highlight&&t.highlight!=='none'?' pv-highlight-'+t.highlight:'')}
+ function effect(t){if(t.parent){const seq=t.entries.find(x=>x.status===1&&x.sequenceState==='running')||t.entries.find(x=>x.status===1&&x.sequenceState==='finished');if(seq)t=seq}const frozen=['paused','ended','aborted'].includes(state.lifecycle?.phase);return (frozen?'':t.status===1&&t.sequenceState==='running'?' pv-program-running':t.status===1&&t.sequenceState==='finished'?' pv-program-finished':t.sequenceState==='paused'?' pv-program-paused':t.sequenceState==='aborted'?' pv-program-aborted':'')+(t.highlight&&t.highlight!=='none'?' pv-highlight-'+t.highlight:'')}
  function clip(t){return Math.max(0,Math.min(zoomMax,end(t))-Math.max(zoomMin,t.start))}
  const navHeight=()=>Math.max(66,Math.round(72*current.timeScale/100));
  function header(){
@@ -303,20 +328,27 @@ const PulseView=(()=>{
  function draw(){
   const track=document.getElementById('pv-track');if(!track||!state)return;
   const lo=+track.dataset.lo,hi=+track.dataset.hi;
+  const selection=document.getElementById('pv-selection'),c=document.getElementById('pv-load');
+  if(!selection||!c)return;
+  // Read geometry and theme before changing any DOM style. A read after each
+  // running risk width used to force a full layout on every clock tick.
+  const selectedWidth=selection.clientWidth,selectedLeft=selection.offsetLeft;
+  const trackWidth=track.clientWidth,w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;
+  const style=getComputedStyle(track),tone=style.getPropertyValue('--teal').trim()||'#007869',ink=style.color;
+  const tasks=new Map(state.plan.tasks.map(t=>[t.id,t]));
   for(const node of document.querySelectorAll('.pv-risk[data-origin]')){
-   const t=state.plan.tasks.find(x=>x.id===node.dataset.origin);
+   const t=tasks.get(node.dataset.origin);
    if(t?.status===1){
     const [a,b]=track.contains(node)?[lo,hi]:[zoomMin,zoomMax];
-    node.style.width=Math.max(0,Math.min(b,end(t))-Math.max(a,t.start))/(b-a)*100+'%';
+    const width=Math.max(0,Math.min(b,end(t))-Math.max(a,t.start))/(b-a)*100+'%';
+    if(node.style.width!==width)node.style.width=width;
    }
   }
   const mark=document.getElementById('pv-track-now'),now=minute();
   mark.hidden=now<lo||now>hi;mark.style.left='clamp(0px,'+(now-lo)/(hi-lo)*100+'%,100% - 2px)';
-  const selection=document.getElementById('pv-selection');
-  selection.classList.toggle('pv-selection-small',selection.clientWidth<26);
-  selection.classList.toggle('pv-at-start',selection.offsetLeft<9);
-  selection.classList.toggle('pv-at-end',track.clientWidth-selection.offsetLeft-selection.clientWidth<9);
-  const c=document.getElementById('pv-load'),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;
+  selection.classList.toggle('pv-selection-small',selectedWidth<26);
+  selection.classList.toggle('pv-at-start',selectedLeft<9);
+  selection.classList.toggle('pv-at-end',trackWidth-selectedLeft-selectedWidth<9);
   if(w<1||h<1)return;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
   const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -331,18 +363,17 @@ const PulseView=(()=>{
   for(const at of [...changes.keys()].sort((a,b)=>a-b)){
    points.push([at,count]);count+=changes.get(at);points.push([at,count]);peak=Math.max(peak,count)
   }
-  const tone=getComputedStyle(track).getPropertyValue('--teal').trim()||'#007869';
   const y=n=>floor-n*(floor-7)/Math.max(peak,1);
   ctx.beginPath();ctx.moveTo(0,floor);for(const [at,n] of points)ctx.lineTo(x(at),y(n));
   ctx.fillStyle=tone;ctx.globalAlpha=.21;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=tone;ctx.lineWidth=1.7;ctx.stroke();
-  ctx.font='10px Consolas, monospace';ctx.fillStyle=getComputedStyle(track).color;
+  ctx.font='10px Consolas, monospace';ctx.fillStyle=ink;
   const gap=lo<0||hi>=1440?80:54;
   const step=[15,30,60,120,180,240,360,720,1440].find(n=>n*w/(hi-lo)>=gap)||1440;
   const ticks=[lo];for(let n=Math.ceil(lo/step)*step;n<hi;n+=step)if(x(n)>gap&&w-x(n)>gap)ticks.push(n);
   if(w>gap*1.55)ticks.push(hi);
   for(const n of ticks){
    ctx.textAlign=n===lo?'left':n===hi?'right':'center';
-   ctx.fillText(n===1440&&lo===0?'24:00':hhmm(n),n===lo?4:n===hi?w-4:x(n),h-4);
+   ctx.fillText(n===1440&&lo===0&&hhmm(n)==='+1d 00:00'?'24:00':hhmm(n),n===lo?4:n===hi?w-4:x(n),h-4);
    if(n!==hi&&n!==lo){ctx.globalAlpha=.14;ctx.fillRect(Math.round(x(n)),0,1,floor);ctx.globalAlpha=1}
   }
   c.dataset.peak=String(peak);
@@ -610,6 +641,11 @@ const PulseView=(()=>{
   for(const b of box.querySelectorAll('[data-page]'))b.onclick=()=>show(b.dataset.page);
   show('clock');
   bindClock(box);
+  if(board){
+   const slot=document.createElement('div');
+   box.querySelector('[data-pane="clock"]').prepend(slot);
+   window.PulseTime?.zoneControl(slot)
+  }
   box.querySelector('#pv-language').value=I18n.preference;
   box.querySelector('#pv-language').onchange=e=>{I18n.set(e.target.value);if(role!=='control')set({language:e.target.value},false)};
   for(const input of box.querySelectorAll('[data-pv]'))input.oninput=()=>{const k=input.dataset.pv,value=input.type==='checkbox'?input.checked:input.type==='number'||input.type==='range'?Number(input.value):input.value;if(!input.checkValidity()||input.value==='')return;if(input.previousElementSibling?.tagName==='OUTPUT')input.previousElementSibling.value=value;set({[k]:value});
@@ -624,6 +660,10 @@ const PulseView=(()=>{
   if(board&&current.autoResume&&current.timeMode==='manual'&&Date.now()-pausedAt>=current.resumeSeconds*1000&&minute()>=0&&minute()<1440&&!document.querySelector('dialog[open]')){resume();return}
   const b=bounds(),track=document.getElementById('pv-track');
   if((track&&+track.dataset.hi!==overview()[1])||b[0]!==zoomMin||b[1]!==zoomMax){chart();return}
+  // The lane has the same time transform as each bar. Read its width once
+  // before changing bar styles, then derive label width without forced layout.
+  const lane=document.querySelector('#chart .axis .lane');
+  const laneWidth=lane?.clientWidth||parseFloat($('chart').style.getPropertyValue('--time'))||0;
   const tasks=new Map(state.plan.tasks.map(t=>[t.id,t]));
   for(const group of currentGroups)if(group.parent)tasks.set(group.id,group);
   for(const el of document.querySelectorAll('#chart .bar[data-pv-id]')){
@@ -636,12 +676,16 @@ const PulseView=(()=>{
    if(begin)begin.hidden=t.start<zoomMin;
    if(!diff&&!el.classList.contains('pv-extended')&&t.status!==1&&!t.parent)continue;
    const width=clip(t);
-   el.style.left=pct(Math.max(zoomMin,t.start));el.style.width=width/(zoomMax-zoomMin)*100+'%';
-   el.style.setProperty('--pv-planned',Math.min(100,Math.max(0,(planned-Math.max(zoomMin,t.start))/Math.max(.001,width)*100))+'%');
+   const left=pct(Math.max(zoomMin,t.start)),size=width/(zoomMax-zoomMin)*100+'%';
+   const plannedWidth=Math.min(100,Math.max(0,(planned-Math.max(zoomMin,t.start))/Math.max(.001,width)*100))+'%';
+   if(el.style.left!==left)el.style.left=left;
+   if(el.style.width!==size)el.style.width=size;
+   if(el.style.getPropertyValue('--pv-planned')!==plannedWidth)el.style.setProperty('--pv-planned',plannedWidth);
    el.classList.toggle('pv-extended',diff);
    const caption=el.querySelector('b');
    if(caption&&!el.closest('.teamrow')){
-    const px=el.offsetWidth,label=px>(displayTime(t).length>11?148:board?145:111)?displayTime(t):px>55?displayMinutes(t)+'m':'';
+    const px=Math.max(5,laneWidth*width/(zoomMax-zoomMin));
+    const shown=displayTime(t),label=px>(shown.length>11?148:board?145:111)?shown:px>55?displayMinutes(t)+'m':'';
     if(caption.textContent!==label)caption.textContent=label;
     const hint=el.nextElementSibling;
     if(hint?.classList.contains('barTime')){
@@ -666,5 +710,5 @@ const PulseView=(()=>{
   }
   draw()
  }
- return {get v(){return current},compact,load,apply,set,sorted,move,bounds,afterEdit,widths,demoClock,minute,end,duration,extended,displayTime,displayMinutes,clip,header,navHeight,overview,bind,riskHTML,riskLegend,waves,tooltip,effect,seqLabel,settings,hall,filter,tick,hhmm}
+ return {get v(){return current},compact,load,apply,set,sorted,move,bounds,afterEdit,widths,demoClock,minute,end,duration,extended,displayTime,displayMinutes,clip,header,navHeight,overview,bind,riskHTML,riskLegend,waves,tooltip,effect,seqLabel,settings,hall,filter,tick,hhmm,planHH}
 })();

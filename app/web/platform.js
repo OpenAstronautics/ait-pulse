@@ -1,10 +1,11 @@
 'use strict';
 const platform=(()=>{
+ const web=document.querySelector('meta[name=pulse-web]')?.content||''
  const grant=window.__PULSE_GRANT||'',desktop=!!grant,role=location.pathname.slice(1)||'control'
  const tools=['settings','task','plan','period','importer','exporter','audit','guide','detail','position']
  const tool=tools.includes(role)?role:''
  const core=[...AIT.captionActions,'language'],save=['template','list','result','handover','backup']
- const allowed=AIT.roleActions(role,{control:[...core,...tools,...save,'board','full','windowed'],about:[...core,'projectsite'],manager:[...core,'about','quitmanager','traystatus',document.getElementById('elevate')?'elevate':'startcenter'],board:[...core,'full','windowed'],
+ const allowed=AIT.roleActions(role,{control:[...core,...tools,...save,'board','full','windowed'],about:[...core,'projectsite'],manager:[...core,'about','savearchive','quitmanager','traystatus',...(document.getElementById('elevate')?['elevate']:['startcenter','centerprocess'])],board:[...core,'full','windowed'],
  ...Object.fromEntries(['standalone','boardprefs'].map(k=>[k,[...core,'about','boardprefs','present','monitors','project','autorun','startup','full','windowed']])),
  ...Object.fromEntries(tools.map(k=>[k,[...core,'discard','dirty','clean',...(k==='exporter'?[...save,'sequencefile']:k==='settings'?['profilefile']:k==='guide'?['projectsite']:k==='importer'?['template']:[])]]))})
  const bridge=AIT.windowAdapter(desktop,allowed,(action,context)=>window.__TAURI_INTERNALS__.invoke('pulse',{action,context}))
@@ -14,7 +15,7 @@ const platform=(()=>{
   note('桌面操作失败 · '+action+' · '+reply.error.code);return 'error'
  }
  const by=id=>document.getElementById(id)
- const initial=window.__PULSE_TOOL||JSON.parse(decodeURIComponent(location.hash.slice(1))||'{}')
+ const initial=window.__PULSE_TOOL||(tool||role==='about'||role==='boardprefs'?JSON.parse(decodeURIComponent(location.hash.slice(1))||'{}'):{})
  if(tool)document.body.classList.add('tool')
  document.body.classList.add('ait-fit-window')
  by('body')?.classList.add('ait-scroll-body')
@@ -35,7 +36,7 @@ const platform=(()=>{
    AIT.bindWindowCaption(head,run,v=>AIT.chrome(box,run,v))
   }
  }
- const channel=new BroadcastChannel('pulse-ui')
+ const channel=new BroadcastChannel('pulse-ui'+(web?'-'+web:''))
  function open(kind,options={}){
   const d=JSON.stringify({sid:state?.sid||'',...options})
   if(desktop)return run(kind,d)
@@ -44,7 +45,7 @@ const platform=(()=>{
  }
  let darkSystem=false
  const local=JSON.parse(document.querySelector('meta[name=appearance]')?.content||'{}')
- const display=['board','standalone','boardprefs'].includes(role)
+ const display=['board','standalone','boardprefs','hall'].includes(role)
  let pref=initial?.theme||local[display?'boardTheme':'controlTheme']||'system',snap=0
  function update(){AIT.applyDesktopTheme(document.documentElement,pref,darkSystem)}
  const releaseAppearance=AIT.observeSystemColor(dark=>{darkSystem=dark;update()})
@@ -64,10 +65,10 @@ const platform=(()=>{
   if(role==='manager'||(role==='about'&&!initial.board)){pref=local.controlTheme||'system';update()}
   else if(typeof state!=='undefined'&&state){appearance(state.prefs,display);if(!tool)render();else clocks()}
  }
- const changes=new BroadcastChannel('pulse-local-appearance')
+ const changes=new BroadcastChannel('pulse-local-appearance'+(web?'-'+web:''))
  changes.onmessage=e=>apply(e.data)
  async function savePrefs(x){
-  const res=await fetch('/api/preferences',{method:'POST',headers:{'X-Pulse':grant||document.querySelector('meta[name=pulse]')?.content||'','Content-Type':'application/json'},body:JSON.stringify(x)})
+  const res=await fetch('/api/preferences',{method:'POST',headers:{'X-Pulse-Web':web,'X-Pulse':grant||document.querySelector('meta[name=pulse]')?.content||'','Content-Type':'application/json'},body:JSON.stringify(x)})
   if(!res.ok){note((await res.json()).error||'偏好保存失败');return false}
   apply(x)
   const shared={...x};delete shared.presets;delete shared.locations;delete shared.defaultModel
@@ -81,7 +82,23 @@ const platform=(()=>{
   AIT.about(by('versionCard'),()=>run('close'),()=>run('projectsite'))
   document.addEventListener('keydown',e=>{if(e.key==='Escape')run('close')})
  }
- return {about,run,desktop,grant,appearance,tool,open,channel,initial,savePrefs,local}
+ if(head&&!independent&&['control','standalone'].includes(role)){
+  const b=document.createElement('button');b.id='sourcePicker';b.textContent=web?'内网中心':'选择工作库'
+  b.onclick=()=>web?open('settings',{tab:'connect'}):chooseWorkspace(role)
+  head.insertBefore(b,by('native'))
+  window.addEventListener('DOMContentLoaded',()=>api('/api/connection').then(d=>{
+   b.textContent=d.public?'免配对大厅':d.remote?'内网中心':'单机工作库'
+   b.title=(d.host||location.host)+' · '+(d.person||b.textContent)
+  }).catch(()=>{}))
+ }
+ if(web&&web!=='hall'&&web!=='display'&&head&&!independent){
+  const button=document.createElement('button');button.id='webSession';button.textContent='退出登录'
+  button.onclick=async()=>{
+   if(!await I18n.confirm('退出当前浏览器会话？'))return
+   const r=await fetch('/api/logout',{method:'POST',headers:{'X-Pulse-Web':web,'Content-Type':'application/json'},body:'{}'})
+   if(r.ok||r.status===403)location.replace('/')
+  }
+  head.insertBefore(button,by('native'))
+ }
+ return {web,about,run,desktop,grant,appearance,tool,open,channel,initial,savePrefs,local}
 })()
-
-

@@ -7,10 +7,10 @@ import re
 import zipfile
 from pathlib import Path
 
-VERSION = "0.5.8"
+VERSION = "0.7.2"
 PROTOCOL = "1.1"
 SCHEMA = "1.1"
-CAPABILITIES = ["task-scheduling", "task-edit-v2", "sequence-state", "interference", "test-library", "display-v2", "events-v1"]
+CAPABILITIES = ["task-scheduling", "task-edit-v2", "sequence-state", "interference", "test-library", "display-v2", "events-v1", "site-time-v1", "session-lifecycle-v1", "session-review-v2"]
 STATES = ("未开始", "进行中", "部分完成", "受阻", "已完成", "未安排", "延后")
 SEQUENCE_STATES = ("idle", "running", "paused", "finished", "aborted", "unknown", "unplanned", "deferred")
 HIGHLIGHTS = ("none", "attention", "verify", "anomaly")
@@ -188,7 +188,7 @@ VIEW_NUMBERS = {
     "metricScale": (70, 160), "toolbarScale": (70, 160), "timeScale": (70, 160),
     "axisScale": (70, 160), "statusScale": (70, 160), "sidebarScale": (70, 160), "tabScale": (70, 160)
 }
-VIEW_ENUMS = {"layout": ("task", "group", "team"), "sort": ("source", "running", "manual", "custom", "time"),
+VIEW_ENUMS = {"entryMode": ("zone", "utc"), "layout": ("task", "group", "team"), "sort": ("source", "running", "manual", "custom", "time"),
               "timeMode": ("auto", "day", "manual", "past", "relative"), "language": LANGUAGES}
 VIEW_BOOLS = ("linked", "autoResume", "autoPad", "edgePan", "rotate", "dense", "showPlace", "showRisk", "riskWaves", "showNotes", "motion", "usePins")
 
@@ -206,6 +206,9 @@ def validate_view(value):
                 continue
             if type(val) is not int or not VIEW_NUMBERS[key][0] <= val <= VIEW_NUMBERS[key][1]:
                 raise ValueError("显示设置超出范围")
+        elif key == 'timeZone':
+            if not isinstance(val,str) or len(val)>80 or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_+/-]*",val):
+                raise ValueError("Invalid display zone")
         elif key in VIEW_ENUMS:
             if val not in VIEW_ENUMS[key]:
                 raise ValueError("显示设置选项无效")
@@ -290,16 +293,18 @@ def read_library_archive(raw):
 def center_route(raw):
     """Forward a known API route and only the query fields consumed by that route."""
     import urllib.parse
-    routes = ("/api/hello", "/api/me", "/api/pair", "/api/live", "/api/ack", "/api/state",
-              "/api/change", "/api/history", "/api/events", "/api/import", "/api/export",
+    routes = ("/api/time", "/api/hello", "/api/me", "/api/pair", "/api/live", "/api/ack", "/api/state",
+              "/api/change", "/api/review", "/api/history", "/api/events", "/api/import", "/api/export",
               "/template", "/api/admin")
-    allowed = {"/api/state": ("sid", "run", "since", "event"),
+    allowed = {"/api/state": ("sid", "run", "since", "event", "wait"),
                "/api/events": ("after",), "/api/export": ("sid", "mode")}
     url = urllib.parse.urlsplit(raw)
     path = next((item for item in routes if item == url.path), None)
     if not path or url.scheme or url.netloc or url.fragment or not raw.startswith("/") or raw.startswith("//"):
         raise ValueError("请求不可用")
     params = dict(urllib.parse.parse_qsl(url.query, max_num_fields=32))
+    if path == "/api/state" and "wait" in params and params["wait"] != "2":
+        raise ValueError("无效的订阅等待时间")
     query = urllib.parse.urlencode([(key, params[key]) for key in allowed.get(path, ()) if key in params])
     return path + "?" + query if query else path
 

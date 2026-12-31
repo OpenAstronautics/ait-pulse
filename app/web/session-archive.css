@@ -1,0 +1,17 @@
+/* Server data maintenance. Colors and control treatments inherit AIT shared UI tokens. */
+.sa-root{min-width:0}.sa-root h2{margin:0 0 8px}.sa-root .sa-intro{margin:0 0 18px;max-width:75ch}
+.sa-root .sa-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:18px}
+.adminBody #archive .sa-tabs button{width:auto;margin:0;padding:9px 13px;justify-content:center}.sa-tabs button[aria-selected=true]{background:var(--highlight);color:var(--teal);border-color:var(--teal)}
+.sa-root .sa-message:empty{display:none}.sa-root .sa-message{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--faint);margin-bottom:14px;overflow-wrap:anywhere}.sa-root .sa-message[data-error=true]{border-color:var(--border);color:var(--text)}
+.sa-root .sa-heading{margin:24px 0 10px}.sa-root .sa-heading:first-child{margin-top:0}.sa-root .sa-heading h3{margin:0}.sa-root .sa-heading p{margin:4px 0 0;max-width:76ch}
+.sa-root .sa-card,.sa-root .sa-list,.sa-root .sa-preview{background:var(--paper);border:1px solid var(--border);border-radius:9px}.sa-root .sa-card{padding:15px;display:flex;flex-direction:column;gap:6px}.sa-root small,.sa-root .sa-count{color:var(--minor);font-size:12px}.sa-root .sa-empty{padding:20px;border:1px dashed var(--border);border-radius:8px}
+.sa-root .sa-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.sa-root .sa-toolbar input[type=search]{flex:1 1 230px;min-width:0}.sa-root .sa-toolbar .sa-count{margin-right:auto;white-space:nowrap}.sa-root .sa-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.sa-root .sa-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-top:1px solid var(--border);min-width:0}.sa-root .sa-row:first-child{border-top:0}.sa-root .sa-record{min-width:120px;flex:1;overflow-wrap:anywhere;font-weight:600}.sa-root .sa-record small{display:block;font-weight:400;margin-top:4px}.sa-root .sa-check{flex:none}
+.sa-root .sa-actions,.sa-root .sa-footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sa-root .sa-footer{margin-top:18px;justify-content:flex-end}.adminBody #archive :is(.sa-actions,.sa-footer,.sa-toolbar) button{width:auto;margin:0;padding:7px 11px;justify-content:center;white-space:normal}
+.sa-root .sa-table-wrap{max-width:100%;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:14px}.adminBody #archive .sa-table{margin:0;min-width:680px}.sa-table td,.sa-table th{max-width:260px;overflow-wrap:anywhere}
+.sa-root .sa-preview{margin-top:20px;padding:18px;background:var(--faint)}.sa-root .sa-preview h3{margin:0}.sa-root .sa-preview p{max-width:75ch}.sa-root .sa-preview ul{max-height:145px;overflow:auto;margin:8px 0 18px;padding-left:25px}.sa-root .sa-preview .sa-actions{justify-content:flex-end}
+@media(max-width:760px){.sa-root .sa-row{align-items:flex-start;flex-wrap:wrap}.sa-root .sa-row .sa-actions{width:100%;padding-left:28px}.sa-root .sa-toolbar .sa-count{width:100%}}
+.sa-root .sa-replay{min-width:0;max-width:100%;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--paper);padding:14px}
+.sa-root .sa-check:disabled{cursor:not-allowed;opacity:.55}
+.sa-root .sa-message[data-error=true]{border-color:#c77d56;color:#c77d56}
+.sa-root .sa-preview{border-color:#c77d56}

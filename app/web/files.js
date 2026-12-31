@@ -17,7 +17,7 @@ async function download(kind){
  }
  try{
   const url=kind==='template'?'/template':'/api/export?mode='+kind+'&sid='+state.sid;
-  const r=await fetch(url,{headers:{'X-Pulse':token},cache:'no-store'});
+  const r=await fetch(url,{headers:{'X-Pulse':token,'X-Pulse-Web':platform.web},cache:'no-store'});
   if(!r.ok)throw Error((await r.json()).error);
   const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());
   a.download=decodeURIComponent(r.headers.get('Content-Disposition').split("''")[1]);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -67,7 +67,7 @@ async function readFile(input,backup){
   const plan=backup?data.plan:data;
   const draft=state.kind==='draft',base=draft?state.plan:{workspaceName:state.plan.workspaceName,model:state.prefs.defaultModel}
   const scene=backup?'<p>将恢复计划、执行状态、顺序和两只计时器。保留本机外观与显示偏好。</p>':
-   '<label>场景配置<select id="combo"></select></label><div class="flex">'+field('importDay','测试日期',base.day||plan.day,'date')+field('importTitle','大厅标题',base.title||plan.title)+'</div>'+
+   '<label>场景配置<select id="combo"></select></label><div class="flex">'+field('importDay','测试日期 (UTC+08:00)',base.day||plan.day,'date')+field('importTitle','大厅标题',base.title||plan.title)+'</div>'+
    '<div class="flex">'+field('importModel','型号',base.model)+field('importPlace','航天器所在位置',base.place,'text','list="locations"')+places()+'</div>'+
    '<div class="flex">'+field('phase','测试阶段',base.stage)+field('serial','期号 / 器号',base.serial)+'</div>'+formExtras(base)
   modal(backup?'恢复进度 · '+plan.day:'核对工作内容',scene+review(plan),()=>{
@@ -123,7 +123,7 @@ async function previewSequence(input){
   if(!input.isConnected)return
   const p={...doc,title:'当日测试执行计划',workspaceName:state.plan.workspaceName||'默认工作区',sections:Object.fromEntries(Object.keys(state.plan.sections).map(k=>[k,[]]))}
   modal('核对测试编排序列','<p>'+(p.sample?'演示序列。':'')+'新建草稿，所有任务从未开始状态起步。当前计划和现场保持不变。</p>'+
-   '<label>场景配置<select id="combo"></select></label><div class="flex">'+field('newDate','测试日期',dated(beijing()),'date')+field('newModel','型号',state.prefs.defaultModel||'')+'</div>'+
+   '<label>场景配置<select id="combo"></select></label><div class="flex">'+field('newDate','测试日期 (UTC+08:00)',dated(beijing()),'date')+field('newModel','型号',state.prefs.defaultModel||'')+'</div>'+
    field('newLocation','航天器所在位置','','text','list="locations"')+places()+'<div class="flex">'+field('phase','测试阶段')+field('serial','期号 / 器号')+'</div>'+formExtras(p)+review(p),
    async()=>{
     p.day=text('newDate');if(!p.day)throw Error('请选择日期')

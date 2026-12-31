@@ -1,10 +1,10 @@
 param([string[]]$Products=@('control','standalone','manager'),[switch]$RunTests,[switch]$CheckDesktop)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$env:PULSE_BUILD=if($env:PULSE_BUILD){$env:PULSE_BUILD}else{'0.5.8-public'}
+$env:PULSE_BUILD=if($env:PULSE_BUILD){$env:PULSE_BUILD}else{'0.7.2-public'}
 node bundle.mjs
 if($LASTEXITCODE){throw 'shared frontend build failed'}
-New-Item -Force -Type Directory -Path 'binaries'|Out-Null
+New-Item -Force -ItemType Directory -Path 'binaries','host/icons'|Out-Null
 Get-ChildItem -LiteralPath app/web -Filter '*.js'|ForEach-Object {node --check $_.FullName;if($LASTEXITCODE){throw "syntax error: $_"}}
 & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /platform:x64 /optimize+ /reference:System.ServiceProcess.dll /win32icon:app/assets/brand/server.ico /out:binaries/AIT-Pulse-Worker.exe PulseService.cs
 if($LASTEXITCODE){throw 'Service host compile failed'}

@@ -101,12 +101,12 @@ const {spawn}=require('child_process'),assert=require('assert/strict'),fs=requir
    if(width===1440)await q.screenshot({path:path.join(shots,'compact-board.png')})
   }
   const crossing=await q.evaluate(()=>{
-   const saved=clockOffset,sample=state.plan.sample;
+   const saved=PulseTime.now,sample=state.plan.sample;let simulated;PulseTime.now=()=>simulated;
    try{
-    state.plan.sample=false;clockOffset=Date.parse(state.plan.day+'T00:00:00+08:00')+1493*60000-Date.now();
+    state.plan.sample=false;simulated=Date.parse(state.plan.day+'T00:00:00+08:00')+1493*60000;
     PulseView.set({timeMode:'auto'});const t=state.plan.tasks[6],bar=document.querySelector('[data-pv-id="'+t.id+'"]'),stamp=document.querySelector('[data-pv-stamp="'+t.id+'"]');
     return [stamp.innerText,t.minutes,Math.abs(bar.getBoundingClientRect().right-document.querySelector('.axis .now').getBoundingClientRect().left),stamp.scrollWidth-stamp.clientWidth]
-   }finally{clockOffset=saved;state.plan.sample=sample;chart()}
+   }finally{PulseTime.now=saved;state.plan.sample=sample;chart()}
   });
   assert.ok(crossing[0]==='11:25–+1d 00:53'&&crossing[1]===50&&crossing[2]<3&&crossing[3]<2,JSON.stringify(crossing));
   console.log('Live midnight overtime label/extent and original plan PASS',crossing);

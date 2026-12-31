@@ -1,12 +1,13 @@
 """Transactional session library and multi-operator command log."""
 import json,uuid,copy,time,datetime as dt,re,sqlite3,hashlib
-import paper,field
+import paper,field,session_store
 def enc(x):return json.dumps(x,ensure_ascii=False,separators=(',',':'))
 def unique():return uuid.uuid4().hex
 def title(p):return ' · '.join([p['day'].replace('-','.'),p.get('model') or '型号待确认',p['place'] or '位置待确认'])
 def stamp():return dt.datetime.now(paper.BJ).strftime('%Y-%m-%d %H:%M:%S')
 def opened(db,default,verify):
- db.execute('PRAGMA journal_mode=WAL')
+ # A single rollback journal transaction spans the catalog and the run file.
+ db.execute('PRAGMA journal_mode=DELETE')
  db.executescript("""
  CREATE TABLE IF NOT EXISTS metadata(k TEXT PRIMARY KEY,v TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS shelf(sid TEXT PRIMARY KEY,kind TEXT,payload TEXT);
@@ -43,6 +44,9 @@ class Plans:
  def __init__(self,db,default,verify,change):
   self.db=db;self.default=default;self.verify=verify;self.change=change
   self.live=opened(db,default,verify);self.counter=0
+  self.recorder=session_store.Recorder(db)
+  self.recorder.hydrate(self.live)
+  self.clock_value=None
   with db:
    db.execute("INSERT OR IGNORE INTO metadata VALUES('workspace',?)",(unique(),))
  @property
@@ -52,7 +56,9 @@ class Plans:
   if not sid or sid==self.live['sid']:return self.live
   r=self.db.execute('SELECT payload FROM shelf WHERE sid=?',(sid,)).fetchone()
   if not r:raise ValueError('测试日不存在，请返回现场')
-  s=json.loads(r[0]);self.verify(s['plan']);return s
+  s=json.loads(r[0]);self.verify(s['plan'])
+  s.setdefault('lifecycle',dict(phase='draft' if s['kind']=='draft' else 'legacy'))
+  return s
  def store(self,s):
   if s['kind']=='live':
    self.db.execute('INSERT INTO versions VALUES(?,?)',(s['rev'],enc(s)))
@@ -61,7 +67,7 @@ class Plans:
  def index(self):
   def info(s):
    p=s['plan']
-   return dict(teamOptions=p.get('teamOptions',''),defaultTeam=p.get('defaultTeam',''),shift=p.get('shift',''),workspaceName=p.get('workspaceName','默认工作区'),prior=s.get('prior',''),sid=s['sid'],kind=s['kind'],day=p['day'],model=p.get('model',''),place=p['place'],stage=p['stage'],serial=p['serial'],count=len(p['tasks']),left=sum(t['status']!=4 for t in p['tasks']),rev=s['rev'],sample=p['sample'])
+   return dict(lifecycle=s.get('lifecycle',dict(phase='draft' if s['kind']=='draft' else 'legacy')),teamOptions=p.get('teamOptions',''),defaultTeam=p.get('defaultTeam',''),shift=p.get('shift',''),workspaceName=p.get('workspaceName','默认工作区'),prior=s.get('prior',''),sid=s['sid'],kind=s['kind'],day=p['day'],model=p.get('model',''),place=p['place'],stage=p['stage'],serial=p['serial'],count=len(p['tasks']),left=sum(t['status']!=4 for t in p['tasks']),rev=s['rev'],sample=p['sample'])
   return [info(self.live)]+[info(json.loads(r[0])) for r in self.db.execute('SELECT payload FROM shelf ORDER BY rowid DESC')]
  def apply(self,d,actor,level,run):
   if d.get('run')!=run:raise RuntimeError('服务或连接已变化，请刷新后重试')
@@ -78,6 +84,15 @@ class Plans:
   if not sid or d.get('kind')!=before['kind']:raise RuntimeError('场次已变化，请重新打开')
   if before['kind'] in ('old','archived','trash') and op not in ('new','import','archive','restore','demo','filePlan','trashPlan','recoverPlan'):raise ValueError('历史场次只读')
   if before['kind']=='draft' and (op in ('status','clock','prefs','sequenceEvent') or (op=='batch' and d['mode']=='status')):raise ValueError('草稿不能改变执行状态或现场校时')
+  phase=before.get('lifecycle',{}).get('phase','idle')
+  transition=op in ('pause','resume','finish','abort')
+  if transition and before['kind']!='live':raise ValueError('仅可操作当前现场')
+  if op=='publish' and self.live['lifecycle']['phase'] not in ('idle','ended','aborted'):
+   raise ValueError('请先结束或终止当前测试')
+  if before['kind']=='live' and phase in ('paused','ended','aborted') and not transition:
+   if op not in ('new','import','restore','archive','demo','prefs','screen'):
+    raise ValueError('测试已暂停或结束，禁止修改')
+  if op in ('filePlan','trashPlan') and before['kind']=='live':raise ValueError('当前现场受保护')
   ids=d.get('ids') or [d.get('id')]
   if not isinstance(ids,list) or len(ids)>500 or len(set(ids))!=len(ids):raise ValueError('选区无效')
   current=before['plan']['tasks'];lookup={r['id']:r for r in current}
@@ -91,9 +106,31 @@ class Plans:
    if not can:raise RuntimeError('此记录已由其他窗口或指挥更新，未覆盖更改。请核对最新内容。')
   s=copy.deepcopy(before);p=s['plan'];rows=p['tasks'];v=s['screen'];now=stamp()
   track=True;swap=False;prev=before;changed=[]
-  with self.db:
-   if op in ('new','import','restore','demo','archive'):
-    s=self.default();s.update(kind='draft',sid=unique(),rev=0)
+  with self.recorder.transaction():
+   if transition:
+    allowed={'pause':('running',),'resume':('paused',),'finish':('running','paused'),'abort':('running','paused')}
+    if phase not in allowed[op]:raise ValueError('当前状态不允许此操作')
+    reason=d.get('reason','')
+    if not isinstance(reason,str) or len(reason)>1000:raise ValueError('说明不能超过 1000 字')
+    reason=reason.strip()
+    if op=='abort' and not reason:raise ValueError('请填写异常终止原因')
+    if op=='finish' and any(t['status']==1 or t.get('sequenceState')=='running' for t in rows):
+     raise ValueError('请先处理运行中的任务和程序')
+    lc=s['lifecycle']
+    at=session_store.now()
+    lc.update(phase={'pause':'paused','resume':'running','finish':'ended','abort':'aborted'}[op],reason=reason,changedAt=at)
+    if op=='pause':lc['pausedAt']=at
+    if op=='resume':lc.pop('pausedAt',None)
+    if op in ('finish','abort'):
+     lc['endedAt']=at
+     lc['closedBy']=actor
+     for c in s['clocks'].values():
+      if c and c.get('running'):
+       c.update(value=self.clock_value(c) if self.clock_value else c['value']+int(max(0,time.time()-c['anchor'])),running=False)
+    action={'pause':'暂停测试','resume':'继续测试','finish':'结束测试','abort':'异常终止'}[op]
+    track=False
+   elif op in ('new','import','restore','demo','archive'):
+    s=self.default();s.update(kind='draft',sid=unique(),rev=0,lifecycle=dict(phase='draft'))
     if op=='new':
      if d.get('copy'):
       s['plan']=copy.deepcopy(p)
@@ -128,7 +165,7 @@ class Plans:
      s['removed']=validate_removed(d.get('removed',[]),s['plan'],self.verify)
      if d.get('sourceRef'):s['sourceRef']=validate_source(d['sourceRef'],s)
     for t in s['plan']['tasks']:t['ver']=s['rev']+1
-    if not self.live['plan']['tasks'] and op=='demo' and before['kind']=='live':
+    if self.live['lifecycle']['phase']=='idle' and not self.live['plan']['tasks'] and op=='demo' and before['kind']=='live':
      s.update(kind='live',sid=sid,rev=before['rev'],prefs=before['prefs'])
     action={'new':'新建测试日','import':'导入工作内容','demo':'载入合成演示','restore':'恢复交接备份','archive':'恢复历史归档'}[op];track=False
    elif op in ('filePlan','trashPlan','recoverPlan'):
@@ -169,15 +206,15 @@ class Plans:
     if before['kind']!='draft' or d.get('liveRev')!=self.live['rev'] or d.get('liveId')!=self.live['sid']:raise RuntimeError('现场已更新，请再次核对新旧场次')
     if not rows or not p.get('model') or not p.get('place'):raise ValueError('请先补全型号、航天器所在位置和测试内容')
     old=copy.deepcopy(self.live);old['kind']='old'
-    if old['plan']['tasks']:
+    if old['lifecycle']['phase'] in session_store.TERMINAL or old['plan']['tasks'] or old.get('removed'):
      self.store(old)
-     self.db.execute('INSERT OR REPLACE INTO archives VALUES(?,?,?,?,?)',(old['rev'],old['plan']['day'],old['updated'],len(old['plan']['tasks']),enc(old)))
-     self.db.execute('DELETE FROM archives WHERE rev NOT IN (SELECT rev FROM archives ORDER BY rev DESC LIMIT 60)')
+     # The shelf is the sole history projection for a new run. Legacy
+     # revisions stay available without duplicating every new session.
     self.db.execute('DELETE FROM shelf WHERE sid=?',(sid,))
     s.update(kind='live',rev=self.live['rev'],prefs=self.live['prefs'],screen={**self.live['screen'],'focus':'','seq':self.live['screen']['seq']+1,'page':0,'layout':'task'})
     for t in rows:t['ver']=s['rev']+1
     self.db.execute('DELETE FROM history WHERE sid=?',(sid,))
-    action='设为现场 · '+title(p);track=False;swap=True
+    action='开始测试 · '+title(p);track=False;swap=True
    elif op in ['undo','redo']:
     redo=int(op=='redo')
     r=self.db.execute('SELECT id,actor,before,after FROM history WHERE sid=? AND undone=? ORDER BY id '+('ASC' if redo else 'DESC')+' LIMIT 1',(sid,redo)).fetchone()
@@ -277,11 +314,16 @@ class Plans:
      self.db.execute('INSERT INTO history(sid,actor,rev,before,after) VALUES(?,?,?,?,?)',(sid,actor,s['rev']+1,enc({k:before[k] for k in keys}),enc({k:s[k] for k in keys})))
      self.db.execute('DELETE FROM history WHERE sid=? AND id NOT IN (SELECT id FROM history WHERE sid=? ORDER BY id DESC LIMIT 40)',(sid,sid))
    if not track and op in ['delete','fileTask','restoreTask','import','demo','new','restore','archive']:self.db.execute('DELETE FROM history WHERE sid=?',(s['sid'],))
+   first=s['kind']=='live' and (swap or (phase=='idle' and bool(s['plan']['tasks'])))
+   if first:
+    s['lifecycle']=dict(phase='running',startedAt=session_store.now(),startedBy=actor,endedAt=None,reason='',implicit=not swap)
    s['rev']+=1;s['updated']=now
    record=dict(at=now,rev=s['rev'],text=action,actor=actor,sid=s['sid'])
    self.db.execute('INSERT INTO events(at,actor,sid,rev,detail) VALUES(?,?,?,?,?)',(now,actor,s['sid'],s['rev'],enc({**record,'changes':changed})))
    record['changes']=[{k:v for k,v in r.items() if k in ['seq','before','after']} for r in changed[:30]] if op in ('status','batch') else []
    s['log']=([record]+s['log'])[:150]
+   if s['kind']=='live' and op not in ('screen','prefs'):
+    self.recorder.record(s,actor,action,first=first)
    self.store(s)
    self.db.execute('INSERT INTO requests VALUES(?,?,?,?)',(actor,key,digest,s['sid']))
   if s['kind']=='live':self.live=s

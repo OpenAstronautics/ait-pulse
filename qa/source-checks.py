@@ -47,7 +47,7 @@ def check_source(python):
     for name in ("entry-civil", "clock-monotonic", "poll-cadence-071", "frame-fence-066"):
         run("node", f"qa/{name}.cjs")
     for name in ("clock-monotonic", "clock-preferences", "site-time", "network-modes-066",
-                 "combined-access", "archive-070", "backup-070", "migration-070",
+                 "combined-access", "session-archive-066", "archive-070", "backup-070", "migration-070",
                  "lifecycle-070", "startup-contention-071", "snapshot-072"):
         run(*python, f"qa/{name}.py")
 

@@ -41,7 +41,13 @@ with tempfile.TemporaryDirectory(prefix='pulse-session-qa-') as name:
  assert 'prefs' not in opened['snapshot'] and 'sourceRef' not in opened['snapshot'] and 'log' not in opened['snapshot']
  exported=archive.execute({'op':'session-export','id':ident});content=base64.b64decode(exported['base64'])
  assert hashlib.sha256(content).hexdigest()==exported['sha256']
- imported=archive.execute({'op':'session-import','base64':exported['base64']})['id']
+ # Current centers deduplicate a reimport of an identical legacy snapshot.
+ duplicate=archive.execute({'op':'session-import','base64':exported['base64']})
+ assert duplicate['duplicate'] and duplicate['id']==ident and duplicate['readonly']
+ # The independent revision export remains readable if the saved file is damaged.
+ other=archive.execute({'op':'session-import','base64':direct['base64']})
+ assert not other['duplicate']
+ imported=other['id']
  assert imported!=ident and archive.execute({'op':'session-open','id':imported})['readonly']
  try:archive.execute({'op':'session-import','base64':base64.b64encode(b'not SQLite').decode()})
  except ValueError:pass

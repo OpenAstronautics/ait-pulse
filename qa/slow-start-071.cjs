@@ -21,10 +21,10 @@ async function stop(child){
  catch(e){child.kill();await wait(()=>child.exitCode!==null||child.signalCode,10000,'child termination');throw e}
  assert.equal(child.exitCode,0)
 }
-function health(pair){
+function health(pair,ca){
  return new Promise(resolve=>{
   const req=https.get({hostname:'127.0.0.1',port:pair.port,path:'/health',timeout:850,
-   rejectUnauthorized:false,agent:false},res=>{
+   ca,agent:false},res=>{
    const cert=res.socket.getPeerCertificate(true).raw;
    if(!cert||crypto.createHash('sha256').update(cert).digest('hex')!==pair.pin){res.resume();resolve(null);return}
    let body='';res.setEncoding('utf8');res.on('data',s=>body+=s);
@@ -82,8 +82,9 @@ async function run(root,build){
   browser=await chromium.launch({channel:'msedge',headless:true,args:['--no-proxy-server']});
   const [control,board]=await Promise.all([client('control'),client('standalone')]);
   await sleep(3200);
+  const ca=fs.readFileSync(path.join(folder,'center','pulse.pem'));
   const restarted=center('restart');
-  const start=await wait(()=>{assert.equal(restarted.exitCode,null);return health(pair)},30000,'verified health');
+  const start=await wait(()=>{assert.equal(restarted.exitCode,null);return health(pair,ca)},30000,'verified health');
   const target={run:start.run,rev:pair.rev,sid:pair.sid,id:pair.taskId,status:pair.status};
   async function frame(page){
    await page.waitForFunction(t=>state?.run===t.run&&state.sid===t.sid&&state.rev===t.rev&&

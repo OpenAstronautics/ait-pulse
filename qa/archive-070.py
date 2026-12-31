@@ -34,6 +34,15 @@ with tempfile.TemporaryDirectory(prefix='pulse-archive-070-') as name:
  plans=Plans(db,snapshot);audit=[];backups=root/'backups';backups.mkdir()
  def backup(label):return label+'.sqlite'
  archive=SessionArchive(root,plans,backup,audit.append,backups)
+ # A canonical ID retains leading zeroes. Neither lookup accepts a filename
+ # or a case-folded alias in place of the exact ID issued by the center.
+ zero='0'*31+'a'
+ assert archive.path(zero)==archive.imported/(zero+'.sqlite')
+ for invalid in (None,0,'',zero.upper(),zero+'\n',zero+'.sqlite',zero[1:]):
+  for lookup in (archive.path,lambda key:archive.recover({'id':key})):
+   try:lookup(invalid)
+   except ValueError:pass
+   else:raise AssertionError('Noncanonical archive ID accepted')
  active=archive.folder/(sid+'.sqlite')
  session_store.new_file(active,snapshot)
  assert archive.execute(dict(op='session-list'))['sessions']==[]

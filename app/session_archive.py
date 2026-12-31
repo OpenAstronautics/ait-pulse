@@ -17,6 +17,13 @@ def sha_file(path):
   for block in iter(lambda:stream.read(1024*1024),b''):value.update(block)
  return value.hexdigest()
 
+def session_filename(ident):
+ # Construct one fixed-width basename from a numeric ID. Never join an API
+ # parameter as a relative path, including on case-insensitive filesystems.
+ if not isinstance(ident,str) or not ID.fullmatch(ident):raise ValueError('归档标识无效')
+ return f"{int(ident,16):032x}.sqlite"
+
+
 class SessionArchive:
  def __init__(self,folder,plans,backup,audit,backups):
   self.folder=Path(folder)/'sessions';self.folder.mkdir(parents=True,exist_ok=True)
@@ -27,10 +34,11 @@ class SessionArchive:
    raise ValueError('测试档案目录无效')
   self.previews={};self.index_cache={}
  def path(self,ident):
-  if not isinstance(ident,str) or not ID.fullmatch(ident):raise ValueError('归档标识无效')
-  p=self.folder/(ident+'.sqlite')
-  if not p.exists():p=self.imported/(ident+'.sqlite')
-  if p.is_symlink():raise ValueError('归档文件无效')
+  name=session_filename(ident)
+  for directory in (self.folder,self.imported):
+   p=directory/name
+   if directory.is_symlink() or p.is_symlink():raise ValueError('归档文件无效')
+   if p.exists():return p
   return p
  def _paths(self):
   for directory in (self.folder,self.imported):
@@ -194,8 +202,9 @@ class SessionArchive:
  def save_source(self,source_id):
   _,_,s=self.source(source_id)
   ident=s['sid']
-  if ID.fullmatch(ident) and (self.folder/(ident+'.sqlite')).is_file():
-   data=self._read_any(self.folder/(ident+'.sqlite'))
+  path=self.folder/session_filename(ident) if ID.fullmatch(ident) else None
+  if path is not None and path.is_file():
+   data=self._read_any(path)
    if data['sid']!=ident:raise ValueError('独立场次标识与历史记录不符')
    return ident
   ident=self.create(s,source_id);self.audit('已保存单场归档 '+ident)
@@ -234,7 +243,7 @@ class SessionArchive:
     raise ValueError('当前现场尚无可导出的测试')
   else:
    _,_,s=self.source(source_id);ident=s['sid']
-   path=self.folder/(ident+'.sqlite') if ID.fullmatch(ident) else None
+   path=self.folder/session_filename(ident) if ID.fullmatch(ident) else None
    if path is None or not path.is_file():
     # A legacy online source has no independent database. Build a temporary
     # compatible file and discard it after the download has been assembled.
@@ -317,7 +326,7 @@ class SessionArchive:
    moved=[]
    try:
     for item in items:
-     src=self.path(item['id']);dst=self.backups/('session-delete-'+item['id']+'-'+secrets.token_hex(4)+'.sqlite')
+     src=self.path(item['id']);dst=self.backups/('session-delete-'+src.stem+'-'+secrets.token_hex(4)+'.sqlite')
      os.replace(src,dst);moved.append((src,dst));backups.append('session-recovery/'+dst.name)
    except OSError:
     for src,dst in reversed(moved):
@@ -337,14 +346,17 @@ class SessionArchive:
  def recover(self,d):
   ident=d.get('id')
   if not isinstance(ident,str) or not RECOVERY.fullmatch(ident):raise ValueError('恢复标识无效')
-  src=self.backups/ident
-  if src.is_symlink() or not src.is_file():raise ValueError('回收档案不存在')
-  original=RECOVERY.fullmatch(ident).group(1)
+  # Only restore an entry from this center's recovery directory.
+  if self.backups.is_symlink():raise ValueError('测试档案目录无效')
+  src=next((p for p in self.backups.iterdir() if p.name==ident),None)
+  if src is None or src.is_symlink() or not src.is_file():raise ValueError('回收档案不存在')
+  original=RECOVERY.fullmatch(src.name).group(1)
   data=self._read_any(src,verify_all=True)
   if self._protected(original):raise ValueError('该场次正被使用，不能恢复覆盖')
   # An imported file has a distinct local ID. Keep that provenance on restore.
   directory=self.folder if data['version']==2 and data['sid']==original else self.imported
-  dest=directory/(original+'.sqlite')
+  if self.imported.is_symlink() or directory.is_symlink():raise ValueError('测试档案目录无效')
+  dest=directory/session_filename(original)
   if dest.exists() or dest.is_symlink():
    original=secrets.token_hex(16);dest=self.imported/(original+'.sqlite')
   os.replace(src,dest)

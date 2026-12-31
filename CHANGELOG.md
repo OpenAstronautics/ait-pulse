@@ -10,6 +10,7 @@ Version headings describe source milestones. Only a Git tag identifies a tagged 
 - The center verifies the backup and session history before replacing a file or rotating older backups. A failed copy leaves the previous backup intact. Restore, delete and clear requests are rejected while automatic backup is active. Manual backup remains exclusive.
 - Before admitting a remote edit, the center rechecks authorization, revision and elapsed time. Edits that have already waited four seconds are rejected. An admitted transaction still commits or rolls back.
 - After a lost receipt, an unchanged retry in the same window, session and connection reuses the request ID and original payload. Check the live revision first. Reconnection alone does not resubmit.
+- Updated the Windows and Linux mDNS dependency to zeroconf 0.149.16 and pinned the platform-specific wheels. Rebuild both deployments to pick up the change.
 - Archive access now builds canonical filenames from validated IDs. Recovery selects an existing entry in the local recycle directory. Loopback health checks validate the test certificate and its fingerprint.
 - Added regression coverage for delayed and interrupted backups, restore consistency, simultaneous edits, stale writes and duplicate submissions. See [backup details](docs/online-backup-072.md).
 

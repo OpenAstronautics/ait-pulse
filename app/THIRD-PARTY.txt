@@ -90,8 +90,8 @@ SOFTWARE.
 
 
 Server discovery components (unmodified, separate Python packages):
-  zeroconf 0.148.0, LGPL-2.1-or-later, https://github.com/python-zeroconf/python-zeroconf
-  See zeroconf-0.148.0.dist-info/licenses/COPYING and the source archive under ThirdParty.
+  zeroconf 0.149.16, LGPL-2.1-or-later, https://github.com/python-zeroconf/python-zeroconf
+  See zeroconf-0.149.16.dist-info/licenses/COPYING and the source archive under ThirdParty.
   ifaddr 0.2.0, MIT, https://github.com/ifaddr/ifaddr
   See ifaddr-0.2.0.dist-info/LICENSE.txt and the source archive under ThirdParty.
   Use the supplied source and rebuild the payload to replace a component.

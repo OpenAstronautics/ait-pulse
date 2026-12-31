@@ -68,7 +68,7 @@ async function live(d,role){
 // after the center has already become available, so it is not a timing anchor.
 async function health(pin){
  return new Promise((resolve,reject)=>{
-  const request=https.get({hostname:'127.0.0.1',port,path:'/health',agent:false,ca:fs.readFileSync(path.join(data,'pulse.pem')),timeout:1000},response=>{
+  const request=https.get({hostname:'127.0.0.1',port,path:'/health',agent:false,secureContext:require('./center-tls.cjs')(data,pin),timeout:1000},response=>{
    const certificate=response.socket.getPeerCertificate(true).raw;
    if(!certificate||crypto.createHash('sha256').update(certificate).digest('hex')!==pin.toLowerCase()){
     response.resume();reject(Error('isolated center certificate fingerprint changed'));return

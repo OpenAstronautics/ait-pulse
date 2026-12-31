@@ -64,7 +64,7 @@ python -m pip install --only-binary=:all: cryptography==51.0.1 cffi==2.1.1 pycpa
 python -B qa/source-checks.py --tls-only
 ```
 
-[Pulse CI](.github/workflows/ci.yml) runs source regressions on Linux and Windows and adds TLS checks on Windows. GitHub manages CodeQL separately. These checks cover synthetic scenarios. Qualify the actual network, certificates, Windows service installation and signed packages separately.
+[Pulse CI](.github/workflows/ci.yml) runs source regressions on Linux (Python 3.12) and Windows (Python 3.11). Both jobs verify the platform wheel hashes and run `python -B qa/mdns-loopback.py` using only the loopback interface. Windows adds TLS recovery and concurrent writes. GitHub manages CodeQL separately. These checks cover synthetic scenarios. Qualify the actual network, certificates, Windows service installation and signed packages separately.
 
 ## Build and deploy
 

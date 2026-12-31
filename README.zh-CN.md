@@ -64,7 +64,7 @@ python -m pip install --only-binary=:all: cryptography==51.0.1 cffi==2.1.1 pycpa
 python -B qa/source-checks.py --tls-only
 ```
 
-[Pulse CI](.github/workflows/ci.yml) 在 Linux 和 Windows 运行源码回归，并在 Windows 追加 TLS 测试。GitHub 单独管理 CodeQL。自动检查使用合成数据。现场网络、证书信任、Windows 系统服务安装和签名包需要另行验收。
+[Pulse CI](.github/workflows/ci.yml) 在 Linux（Python 3.12）和 Windows（Python 3.11）运行源码回归。两端均校验平台依赖哈希，并通过 `python -B qa/mdns-loopback.py` 在回环接口检查发现功能。Windows 另测 TLS 重连和并发写入。GitHub 单独管理 CodeQL。自动检查使用合成数据。现场网络、证书信任、Windows 系统服务安装和签名包需要另行验收。
 
 ## 构建与部署
 
